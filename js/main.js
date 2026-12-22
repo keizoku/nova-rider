@@ -1,0 +1,239 @@
+'use strict';
+// NOVA RIDER の進行。画面、入力、場面の切り替え、記録。
+// 場面は2つ。Space（宇宙、js/space.js）と Speeder（森、js/speeder.js）が、それぞれ update と draw を持つ
+const $ = (id) => document.getElementById(id);
+// 同じ場所に置いたほかのゲームの記録と混ざらないように、名前の頭に nova: を付ける
+const store = { get(k, d) { try { return localStorage.getItem('nova:' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nova:' + k, v); } catch {} } };
+const C = { vermilion: [0.93, 0.29, 0.18], yellow: [0.98, 0.77, 0.20] };
+const BEAM_COLOR = [0.35, 0.82, 0.98];
+const input = { jumpPressed: false, dashPressed: false }, keys = new Set();
+const Player = { p: [0, 0, 0], v: [0, 0, 0], yaw: 0, pitch: 0 };
+
+// 遊び方。stage は「いくつ目の面か」。作戦では宇宙と森が交互に来るので、難しさ（wave）は2面ごとに上がる
+const MODES = {
+  story: { name: '作戦', scene: (n) => n % 2 ? Space : Speeder, wave: (n) => Math.ceil(n / 2) },
+  space: { name: '宇宙', scene: () => Space, wave: (n) => n },
+  forest: { name: '森', scene: () => Speeder, wave: (n) => n },
+};
+const OLD = { space: 'spaceBest', forest: 'riderBest' };      // Big Jump の中にあった時の記録も引き継ぐ
+
+// WebGL の入れ物。描き方は js/cosmos.js と js/grove.js
+const Render = {
+  scale: 1,
+  init(canvas) {
+    const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) return false;
+    this.canvas = canvas; this.empty = gl.createVertexArray();
+    return true;
+  },
+  program(vs, fs) {
+    const gl = this.gl, p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const sh = gl.createShader(t);
+      gl.shaderSource(sh, s); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(p, sh);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {};
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+      const name = gl.getActiveUniform(p, i).name;
+      u[name.replace('[0]', '')] = gl.getUniformLocation(p, name);
+    }
+    return { p, u };
+  },
+  resize() {
+    const c = this.canvas, r = Math.min(window.devicePixelRatio || 1, 2) * this.scale;
+    const w = Math.max(1, Math.round(c.clientWidth * r)), h = Math.max(1, Math.round(c.clientHeight * r));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  },
+};
+
+const Game = {
+  running: false, time: 0, shake: 0, stop: 0, hp: 100, inv: 0, dead: false, deadT: 0, trip: 0,
+  mode: 'story', stage: 1, scene: Space, score: 0, kills: 0, effects: true, calm: true, sens: 1,
+  get wave() { return MODES[this.mode].wave(this.stage); },
+
+  // stage 面から始める。keep なら得点と撃破数を引き継ぐ（やられた後のやりなおし）
+  start(stage, keep = false) {
+    this.stage = stage;
+    if (!keep) { this.score = this.kills = 0; Speeder.far = 0; }
+    Object.assign(this, { hp: 100, inv: 0, dead: false, deadT: 0, trip: 0, shake: 0, stop: 0, intro: true });
+    $('banner').hidden = $('flash').hidden = $('delta').hidden = true;
+    this.enter(keep);
+  },
+  enter(keep) {
+    this.scene = MODES[this.mode].scene(this.stage); this.locked = null; this._guide = '';
+    input.jumpPressed = input.dashPressed = false;
+    this.scene.reset(keep); labels();
+  },
+  // 面を終えた。作戦で場面が変わる時は true を返し、画面が白くなっている間に入れ替える
+  next() {
+    this.stage++; if (this.stage >= best()) store.set('best-' + this.mode, this.stage);
+    if (MODES[this.mode].scene(this.stage) === this.scene) return false;
+    this.trip = 1; Sound.whoosh(1); Sound.tone(0.2, 90, 420, 1.1, 'sawtooth');
+    return true;
+  },
+  label() { return this.mode === 'story' ? `作戦 ${this.stage}` : `第${this.stage}波`; },
+  news() {
+    const n = this.wave;
+    if (this.scene === Speeder) return n === 1 ? '森を駆け抜けろ！ 追っ手を倒せ' : '新しい追っ手だ！';
+    return n % 3 === 0 ? '大きな砲艦が来る！ 横から撃て' : n % 2 === 0 ? '赤いエースが混ざっている' : '敵の編隊を撃ち落とせ';
+  },
+
+  update(dt) {
+    if (this.trip > 0) {
+      const was = this.trip; this.trip -= Math.min(dt, 0.1) * 0.7; this.inv = Math.max(this.inv, 1);
+      if (was > 0.5 && this.trip <= 0.5) { this.enter(true); this.banner(this.label(), (this.scene === Speeder ? '惑星へ降下。' : '宇宙へ上がれ。') + this.news()); }
+    }
+    this.scene.update(dt);
+    $('wipe').style.opacity = this.trip > 0 ? clamp(1.6 - Math.abs(this.trip - 0.5) * 3.2, 0, 1) : 0;
+  },
+
+  heal(n) { const up = Math.min(100, this.hp + n) - this.hp; this.hp += up; if (up > 0) this.hpMove(up); },
+  hpMove(d) {                                      // 機体の耐久の増減を、画面のふちと数字で知らせる
+    const f = $('flash'), n = $('delta');
+    f.classList.toggle('good', d > 0); this.replay(f);
+    n.textContent = (d > 0 ? '+' : '−') + Math.abs(d); n.classList.toggle('good', d > 0); this.replay(n);
+    if (d < 0 && $('life').animate) $('life').animate([0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), 350);
+  },
+  addShake(a) { this.shake = Math.min(1, this.shake + a); },
+  banner(title, text) { $('banner').innerHTML = `<b>${title}</b><span>${text}</span>`; this.replay($('banner')); },
+  replay(el) { el.hidden = false; el.getAnimations().forEach((a) => { a.cancel(); a.play(); }); },
+  sfx(text, size) {                                // 「3機連続」などの知らせ。左右交互に出して重ならせない
+    if (!this.effects) return;
+    const e = document.createElement('div'), side = this.side = -(this.side || 1);
+    e.className = 'sfx'; e.textContent = text;
+    e.style.left = 50 + side * (17 + Math.random() * 6) + '%'; e.style.top = 26 + Math.random() * 26 + '%'; e.style.fontSize = size * 4.6 + 'vmin';
+    $('sfx').append(e); while ($('sfx').children.length > 2) $('sfx').firstChild.remove();
+    setTimeout(() => e.remove(), 900);
+  },
+  // 世界の点が画面のどこに映るか（中央が 0、端が ±1）。後ろなら null
+  toScreen(p) {
+    const c = this.cam, d = p.map((x, i) => x - c.eye[i]), z = V.dot(d, c.fwd);
+    return z < 0.1 ? null : { x: V.dot(d, c.right) / z / c.tx, y: V.dot(d, c.up) / z / c.ty, z };
+  },
+};
+
+function best(mode = Game.mode) { let old = 0; try { old = +localStorage.getItem(OLD[mode]) || 0; } catch {} return Math.max(mode === Game.mode ? Game.stage : 1, +store.get('best-' + mode, 1), old); }
+
+// ---- 画面と入力 ----
+let everPlayed = false, freeLook = false, everLocked = false, drag = false, last = 0, slow = 0, slowFrom = 0;
+
+// 場面によって変わる、ボタンの名前
+function labels() {
+  const s = Game.scene === Space;
+  document.querySelector('#touch .jump').textContent = s ? '宙返り' : 'ブレーキ';
+  $('eye').textContent = Game.scene.cockpit ? 'うしろ' : s ? '操縦席' : '乗り手';
+}
+function play() {
+  if (Game.dead) Game.start(Game.stage, true); else if (!everPlayed) Game.start(Game.stage);
+  everPlayed = true; Sound.start();
+  if (Touch.on) {
+    const root = document.documentElement;          // Android は全画面・横向きにする（iPad の全画面は下スワイプで終わってしまうので使わない）
+    if (/Android/.test(navigator.userAgent)) try { root.requestFullscreen?.({ navigationUI: 'hide' })?.then(() => screen.orientation?.lock?.('landscape'))?.catch(() => {}); } catch {}
+    resume(); return;
+  }
+  const fail = () => {                            // マウス固定が使えない環境では、ドラッグで狙う
+    if (everLocked) $('note').textContent = 'もう一度クリックしてください';
+    else { freeLook = true; resume(); }
+  };
+  if (freeLook || !Render.canvas.requestPointerLock) { freeLook = true; resume(); return; }
+  try { const r = Render.canvas.requestPointerLock(); if (r && r.catch) r.catch(fail); } catch { fail(); }
+}
+function resume() {
+  Game.running = true; last = 0; $('note').textContent = ''; $('menu').hidden = true; $('hud').hidden = false; document.body.classList.add('playing');
+  if (Game.intro) { Game.intro = false; Game.banner(Game.label(), Game.news()); }
+}
+function pause() {
+  if (!Game.running) return;
+  Game.running = false; keys.clear(); Touch.clear(); Sound.pause(); document.body.classList.remove('playing');
+  menuText(); $('hud').hidden = true; $('sfx').replaceChildren(); $('menu').hidden = false; $('menu').scrollTop = 0; $('go').focus();
+}
+function gameOver() { pause(); if (document.pointerLockElement) document.exitPointerLock(); }
+
+// メニューの見出しとボタンを、いまの状況に合わせる
+function menuText() {
+  const over = Game.dead, G = Game, top = clamp(best(), 10, 50);      // 10 までは最初から選べる。その先は進んだ所まで
+  $('state').textContent = over ? 'やられた…' : everPlayed ? '一時停止' : '';
+  $('state').hidden = !over && !everPlayed;
+  $('result').hidden = !everPlayed; $('lead').hidden = everPlayed;
+  $('result').textContent = `${G.label()} ・ 撃破 ${G.kills} ・ 得点 ${G.score}${Speeder.far > 0 ? ` ・ 森を ${(Speeder.far / 1000).toFixed(1)}km` : ''} ・ これまでの最高 ${G.mode === 'story' ? '作戦 ' + best() : `第${best()}波`}`;
+  $('go').textContent = over ? `${G.label()}からもう一度` : everPlayed ? 'つづける' : '出撃する';
+  $('again').hidden = !everPlayed;
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === G.mode);
+  $('levels').replaceChildren(...Array.from({ length: top }, (_, k) => {
+    const n = k + 1, b = document.createElement('button');
+    b.textContent = n; b.className = MODES[G.mode].scene(n) === Space ? 'space' : 'forest';
+    b.setAttribute('aria-label', `${n} から始める（${b.className === 'space' ? '宇宙' : '森'}）`);
+    if (n === G.stage) b.setAttribute('aria-current', 'true');
+    b.addEventListener('click', () => { G.start(n); everPlayed = true; play(); });
+    return b;
+  }));
+}
+function lookBy(dx, dy, k) {
+  Player.yaw -= dx * k * Game.sens;
+  Player.pitch = clamp(Player.pitch - dy * k * Game.sens, -1.55, 1.55);
+}
+
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement) { everLocked = true; resume(); } else if (!freeLook) pause();
+});
+document.addEventListener('mousemove', (e) => { if (Game.running && !Touch.on && (!freeLook || drag)) lookBy(e.movementX, e.movementY, 0.0022); });
+document.addEventListener('mousedown', (e) => { if (!Game.running || Touch.on) return; drag = true; if (e.button === 0) keys.add('Mouse'); });
+document.addEventListener('mouseup', (e) => { drag = false; if (e.button === 0) keys.delete('Mouse'); });
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('blur', () => { if (!Touch.on) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('keydown', (e) => {
+  if (!Game.running || e.metaKey) return;
+  if (e.code === 'Escape') { pause(); return; }
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  keys.add(e.code);
+  if (e.code === 'Space') input.jumpPressed = true;
+  if (e.code.startsWith('Shift')) input.dashPressed = true;
+  if (e.code === 'KeyM') Sound.toggle();
+  if (e.code === 'KeyV') Game.scene.flip();
+  if (e.code === 'KeyR') { Game.start(1); resume(); }
+});
+document.addEventListener('keyup', (e) => keys.delete(e.code));
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = last ? (now - last) / 1000 : 1 / 60;
+  last = now;
+  if (Game.running) {
+    Game.update(dt);
+    if (dt < 0.08) slow = damp(slow, dt, 1, dt);  // 重い時は解像度を自動で下げる（裏に回った時の間引きは無視）
+    if (slow > 0.021 && Render.scale > 0.5 && slowFrom >= 0) {
+      slowFrom = slowFrom || slow;
+      if (Render.scale < 0.75 && slow > slowFrom * 0.9) { Render.scale = 1; slowFrom = -1; }   // 下げても速くならない（省電力の30fps制限など）なら元に戻す
+      else { Render.scale -= 0.1; slow = 0.016; }
+    }
+  }
+  Game.scene.draw();
+}
+
+function boot() {
+  Game.mode = MODES[store.get('mode', '')] ? store.get('mode') : 'story';
+  Space.cockpit = store.get('cockpit', '0') === '1'; Speeder.cockpit = store.get('handle', '0') === '1';
+  Game.start(1); menuText();
+  try { if (!Render.init($('view'))) throw new Error('WebGL2 を使えません'); }
+  catch (e) { console.error(e); $('note').textContent = 'このブラウザでは3D表示を使えません。最新の Chrome か Safari で開いてください。'; $('go').disabled = true; return; }
+  Game.sens = +store.get('sens', 1) || 1; $('sens').value = Game.sens;
+  $('sens').addEventListener('input', (e) => { Game.sens = +e.target.value; store.set('sens', Game.sens); });
+  Game.effects = store.get('effects', matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '1') === '1';
+  Game.calm = store.get('calm', '1') === '1';
+  for (const [id, k] of [['fx', 'effects'], ['calm', 'calm']]) { $(id).checked = Game[k]; $(id).addEventListener('change', (e) => { Game[k] = e.target.checked; store.set(k, Game[k] ? '1' : '0'); }); }
+  for (const b of $('modes').children) b.addEventListener('click', () => {      // 遊び方を変えたら、その1面から
+    if (Game.mode === b.dataset.m) return;
+    Game.mode = b.dataset.m; store.set('mode', Game.mode); everPlayed = false; Game.start(1); menuText();
+  });
+  $('go').addEventListener('click', play);
+  $('again').addEventListener('click', () => { Game.start(1); play(); });
+  Touch.tap('eye', () => Game.scene.flip()); Touch.init();
+  requestAnimationFrame(loop);
+}
+boot();

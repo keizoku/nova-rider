@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>NOVA RIDER</title>
+<meta name="description" content="戦闘機で宇宙を飛び、空中バイクで巨木の森を駆け抜ける、3Dアクションゲーム">
+<style>
+  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --alert: #ff5a3c;
+    --l: env(safe-area-inset-left); --r: env(safe-area-inset-right); --t: env(safe-area-inset-top); --b: env(safe-area-inset-bottom); }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; overflow: hidden; background: var(--night); color: var(--ice); font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud, #sfx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; text-shadow: 0 0 4px #000, 0 0 10px rgb(0 0 0 / .7); }
+  b { font-variant-numeric: tabular-nums; }
+
+  /* 照準とロックオン */
+  #reticle { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; }
+  #reticle circle { fill: none; stroke-width: 2.5; }
+  #reticle .dot { fill: #fff; }
+  #ring { stroke: var(--amber); stroke-dasharray: 100; transform: rotate(-90deg); transform-origin: center; }
+  #lock { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  #lock i { position: absolute; width: var(--s); height: var(--s); left: calc(var(--s) / -2); top: calc(var(--s) / -2); animation: lock .18s ease-out; --c: var(--alert); --w: 3px; --n: 26%;
+    background: linear-gradient(var(--c) 0 0) 0 0, linear-gradient(var(--c) 0 0) 0 0, linear-gradient(var(--c) 0 0) 100% 0, linear-gradient(var(--c) 0 0) 100% 0, linear-gradient(var(--c) 0 0) 0 100%, linear-gradient(var(--c) 0 0) 0 100%, linear-gradient(var(--c) 0 0) 100% 100%, linear-gradient(var(--c) 0 0) 100% 100%;
+    background-size: var(--n) var(--w), var(--w) var(--n); background-repeat: no-repeat; }
+  @keyframes lock { from { transform: scale(2) rotate(45deg); opacity: 0; } }
+
+  /* 上の計器：面、耐久、エネルギー、残り、得点 */
+  #life { position: absolute; left: 0; right: 0; top: calc(16px + var(--t)); width: min(430px, calc(100% - 40px)); margin: 0 auto; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 14px; align-items: baseline; font-size: 14px; font-weight: 700; }
+  #lv { font-size: 18px; } #left { text-align: center; } #left b, #score b { font-size: 19px; margin: 0 2px; } #score { color: var(--amber); }
+  .bar { grid-column: 1 / -1; position: relative; height: 14px; background: rgb(7 13 24 / .7); border: 1px solid var(--line); overflow: hidden; }
+  .bar i { position: absolute; inset: 0; transform-origin: left; }
+  .bar span { position: absolute; left: 8px; top: 0; font-size: 11px; line-height: 13px; }
+  #hp { background: #3fae74; transition: transform .12s; } #lag { background: #fff; transition: transform .5s .4s; }
+  .mid #hp { background: var(--amber); } .low #hp { background: var(--alert); }
+  #en { height: 7px; } #ebar { background: var(--sky); transition: transform .15s; } #en.low #ebar { background: var(--alert); }
+  #read { position: absolute; left: calc(24px + var(--l)); bottom: calc(20px + var(--b)); display: flex; gap: 22px; font-size: 13px; font-weight: 700; }
+  #read b { font-size: 30px; margin: 0 4px 0 7px; }
+
+  /* 知らせ */
+  #behind { position: absolute; inset: 0; }
+  #behind i { position: absolute; left: 50%; top: 50%; width: 30vmin; height: 9vmin; margin: -4.5vmin 0 0 -15vmin; border-top: 1.2vmin solid var(--alert); border-radius: 50% / 100% 100% 0 0; filter: drop-shadow(0 0 1.2vmin rgb(255 60 30)); display: none; }
+  #behind i.close { border-top-width: 2.4vmin; animation: pulse .3s infinite alternate; }
+  #behind b { position: absolute; left: 50%; bottom: calc(104px + var(--b)); translate: -50%; font-size: 22px; line-height: 1; background: var(--alert); color: #fff; padding: 8px 16px; animation: pulse .3s infinite alternate; text-shadow: none; }
+  @keyframes pulse { to { scale: 1.12; } }
+  #guide { position: absolute; left: 50%; top: calc(104px + var(--t)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); padding: 10px 18px; background: var(--glass); border: 1px solid var(--line); font-size: 15px; font-weight: 700; line-height: 1.55; animation: guide .3s ease-out; }
+  #guide b { color: var(--amber); margin-right: 12px; }
+  @keyframes guide { from { opacity: 0; } }
+  #banner { position: absolute; left: 0; right: 0; top: 25%; text-align: center; animation: banner 3.2s both; }
+  #banner b { display: block; font-size: clamp(34px, 10vmin, 84px); font-weight: 900; line-height: 1.15; letter-spacing: .06em; }
+  #banner span { display: inline-block; margin-top: 10px; padding: 6px 18px; background: var(--glass); border-top: 2px solid var(--amber); font-size: 16px; font-weight: 700; }
+  @keyframes banner { 0% { opacity: 0; letter-spacing: .3em; } 10%, 82% { opacity: 1; letter-spacing: normal; } 100% { opacity: 0; } }
+  #delta { position: absolute; left: 0; right: 0; top: 36%; text-align: center; font-size: 32px; font-weight: 900; color: var(--alert); animation: delta 1.1s ease-out both; } #delta.good { color: #6fe0a0; }
+  @keyframes delta { 0% { opacity: 0; } 12%, 65% { opacity: 1; } 100% { transform: translateY(-12px); opacity: 0; } }
+  .sfx { position: absolute; font-weight: 900; color: #ffd9a0; white-space: nowrap; animation: pop .9s ease-out both; }
+  @keyframes pop { 0% { transform: translate(-50%, -50%) scale(.6); opacity: 0; } 18%, 70% { transform: translate(-50%, -50%); opacity: 1; } 100% { transform: translate(-50%, -50%); opacity: 0; } }
+  #danger { position: absolute; inset: 0; box-shadow: inset 0 0 18vmin rgb(255 70 40 / .65); animation: danger 1s ease-in-out infinite alternate; } @keyframes danger { from { opacity: .35; } }
+  #flash { position: absolute; inset: 0; box-shadow: inset 0 0 32vmin rgb(255 70 40 / .9); animation: flash .8s ease-out both; } #flash.good { box-shadow: inset 0 0 20vmin rgb(64 200 120 / .7); } @keyframes flash { to { opacity: 0; } }
+  #wipe { position: absolute; inset: 0; opacity: 0; background: #f3f0e6; }
+  #tunnel { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, rgb(7 13 24 / 0) 42%, rgb(7 13 24 / .95) 88%); }
+
+  /* スマホの操作 */
+  #touch, .t { display: none; }
+  .touch.playing #touch { display: block; position: fixed; inset: 0; touch-action: none; }
+  .touch .t { display: grid; } .touch .d { display: none; }
+  #touch button { position: absolute; font: inherit; font-weight: 700; color: var(--ice); background: rgb(7 13 24 / .5); border: 2px solid rgb(200 225 245 / .55); border-radius: 50%; padding: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #touch button.down { background: rgb(255 179 71 / .75); color: var(--night); }
+  #touch .beam { width: 104px; height: 104px; font-size: 17px; right: calc(22px + var(--r)); bottom: calc(22px + var(--b)); }
+  #touch .dash, #touch .jump { width: 76px; height: 76px; font-size: 14px; }
+  #touch .dash { right: calc(140px + var(--r)); bottom: calc(20px + var(--b)); }
+  #touch .jump { right: calc(112px + var(--r)); bottom: calc(112px + var(--b)); }
+  #touch #pause, #touch #eye { height: 44px; border-radius: 0; border-width: 1px; font-size: 13px; right: calc(14px + var(--r)); touch-action: manipulation; }
+  #touch #pause { width: 44px; letter-spacing: 2px; text-indent: 2px; top: calc(12px + var(--t)); } #touch #eye { width: 64px; top: calc(64px + var(--t)); }
+  #stick { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+  #stick::before, #stick i { content: ""; position: absolute; border-radius: 50%; border: 2px solid rgb(200 225 245 / .6); }
+  #stick::before { inset: -56px auto auto -56px; width: 112px; height: 112px; background: rgb(7 13 24 / .3); }
+  #stick i { left: -25px; top: -25px; width: 50px; height: 50px; background: rgb(220 232 243 / .7); }
+  .touch #read { left: calc(18px + var(--l)); top: calc(14px + var(--t)); bottom: auto; flex-direction: column; gap: 2px; font-size: 11px; } .touch #read b { font-size: 20px; }
+  .touch #guide { font-size: 13px; top: calc(88px + var(--t)); }
+  @media (max-width: 700px) { .touch #life { margin: 0; left: calc(18px + var(--l)); right: auto; width: calc(100% - 108px - var(--l) - var(--r)); } .touch #read { top: calc(84px + var(--t)); } .touch #guide { top: calc(150px + var(--t)); } }
+
+  /* メニュー */
+  #menu { position: fixed; inset: 0; overflow: auto; display: flex; padding: calc(24px + var(--t)) calc(20px + var(--r)) calc(24px + var(--b)) calc(clamp(20px, 6vw, 90px) + var(--l)); background: linear-gradient(90deg, rgb(7 13 24 / .82), rgb(7 13 24 / .25) 75%); touch-action: pan-y; }
+  #card { width: min(500px, 100%); margin: auto 0; }
+  h1 { font: italic 900 clamp(40px, 9vmin, 70px)/.95 "Avenir Next", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.01em; } h1 em { color: var(--amber); }
+  .lead { margin: 12px 0 20px; font-size: 14px; line-height: 1.7; color: var(--ice); }
+  #state { font-size: 22px; font-weight: 800; color: var(--amber); } #result { margin: 6px 0 16px; font-size: 13px; line-height: 1.6; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  #modes { display: grid; gap: 6px; margin-bottom: 14px; }
+  #modes button { display: grid; grid-template-columns: 5.5em 1fr; align-items: baseline; text-align: left; padding: 11px 14px; background: var(--glass); border: 1px solid var(--line); border-left: 4px solid var(--c); font-weight: 800; font-size: 16px; touch-action: manipulation; }
+  #modes span { font-size: 12px; font-weight: 500; line-height: 1.5; color: var(--ice); }
+  #modes button[aria-pressed=true] { background: rgb(38 58 84 / .92); border-color: var(--c); }
+  #go { width: 100%; padding: 15px; font-size: 19px; font-weight: 800; color: var(--night); background: var(--amber); border: 0; touch-action: manipulation; } #go:hover { background: #ffc673; } #go:disabled { opacity: .4; }
+  #again { margin-top: 8px; padding: 10px 16px; font-size: 14px; background: none; border: 1px solid var(--line); }
+  #note { min-height: 1.4em; margin: 8px 0; font-size: 13px; font-weight: 700; color: var(--amber); }
+  .cap { margin: 4px 0 8px; font-size: 13px; font-weight: 700; } .cap i { font-style: normal; margin-left: 12px; } .cap i::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--c); }
+  #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); }
+  #levels button[aria-current] { background: rgb(38 58 84 / .95); color: var(--amber); } #levels button:hover, #modes button:hover { background: rgb(38 58 84 / .92); }
+  details { margin-top: 16px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--line); } summary { font-size: 14px; font-weight: 700; cursor: pointer; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin-top: 12px; font-size: 13px; line-height: 1.6; } dt { font-weight: 700; color: var(--amber); }
+  .opt { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; } .opt input { accent-color: var(--amber); } .opt [type=range] { flex: 1; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { #banner, #lock i, #behind i, #behind b { animation-duration: 3s; } #behind i.close, #behind b { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="sfx" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <svg id="reticle" viewBox="0 0 56 56"><circle class="dot" cx="28" cy="28" r="2.4"/><circle id="ring" cx="28" cy="28" r="22" pathLength="100"/></svg>
+  <div id="lock" hidden><i></i></div>
+  <div id="tunnel"></div>
+  <div id="danger" hidden></div>
+  <div id="flash" hidden></div>
+  <div id="life"><span id="lv"></span><span id="left"></span><span id="score"></span>
+    <div class="bar"><i id="lag"></i><i id="hp"></i><span>機体 <b id="hpn">100</b></span></div><div id="en" class="bar"><i id="ebar"></i></div></div>
+  <div id="behind"><i></i><i></i><i></i><i></i><b hidden>うしろ!!</b></div>
+  <div id="read"><span>速さ<b id="spd">0</b>km/h</span><span>撃破<b id="kills">0</b></span></div>
+  <div id="guide" role="status" hidden></div>
+  <div id="delta" hidden></div>
+  <div id="wipe"></div>
+  <div id="banner" role="status" hidden></div>
+</div>
+<div id="touch">
+  <div id="stick" hidden><i></i></div>
+  <button class="beam" id="beam" data-b="beam">ビーム</button>
+  <button class="dash" data-b="dash">加速</button>
+  <button class="jump" data-b="jump">宙返り</button>
+  <button id="pause" aria-label="一時停止">II</button>
+  <button id="eye">操縦席</button>
+</div>
+<div id="menu"><div id="card">
+  <h1>NOVA <em>RIDER</em></h1>
+  <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を駆け抜けろ。</p>
+  <p id="state" hidden></p>
+  <p id="result" hidden></p>
+  <div id="modes" role="group" aria-label="遊び方を選ぶ">
+    <button data-m="story" style="--c: var(--amber)">作戦<span>宇宙と森を交互に進む。機体の傷と得点は引き継ぐ</span></button>
+    <button data-m="space" style="--c: var(--sky)">宇宙だけ<span>戦闘機で飛び回り、敵の編隊を撃ち落とす</span></button>
+    <button data-m="forest" style="--c: var(--moss)">森だけ<span>空中バイクで木の間を抜け、追っ手を倒す</span></button>
+  </div>
+  <button id="go">出撃する</button>
+  <button id="again" hidden>最初からやりなおす</button>
+  <p id="note" role="status"></p>
+  <p class="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i></p>
+  <div id="levels"></div>
+  <details><summary>操作と遊び方</summary>
+    <dl class="d">
+      <dt>マウス / 矢印 / WASD</dt><dd>向きを変える。森では、上下で高さを変える</dd>
+      <dt>クリック / E</dt><dd>ビーム。押し続けると連射。赤い枠の敵を自動で狙う</dd>
+      <dt>Shift</dt><dd>加速</dd>
+      <dt>スペース</dt><dd>宇宙では宙返り、森では急ブレーキ。どちらも、後ろの敵を前へ行かせる</dd>
+      <dt>V</dt><dd>操縦席・乗り手の目線に切り替え</dd>
+      <dt>R / M / Esc</dt><dd>最初からやりなおす / 音の切り替え / 一時停止</dd>
+    </dl>
+    <dl class="t">
+      <dt>左側をなぞる</dt><dd>向きを変える。森では、上下で高さを変える</dd>
+      <dt>ビーム</dt><dd>押し続けると連射。赤い枠の敵を自動で狙う</dd>
+      <dt>加速</dt><dd>しばらく速く進む</dd>
+      <dt>宙返り / ブレーキ</dt><dd>後ろの敵を前へ行かせる</dd>
+      <dt>操縦席 / 乗り手</dt><dd>目線の切り替え</dd>
+    </dl>
+    <dl>
+      <dt>宇宙</dt><dd>小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る</dd>
+      <dt>森</dt><dd>横に並んだ敵には体当たり。木にぶつけて倒せる。木をぎりぎりでかわすと得点。倒木は、低い物は上を越え、高い物は下をくぐる</dd>
+    </dl>
+  </details>
+  <label class="opt">狙いの感度<input id="sens" type="range" min="0.3" max="3" step="0.1"></label>
+  <label class="opt"><input id="calm" type="checkbox">酔い止め（揺れと傾きを止め、曲がる時に画面の端を暗くする）</label>
+  <label class="opt"><input id="fx" type="checkbox">迫力の演出を出す</label>
+</div></div>
+<script src="js/math.js?v=f2252527"></script>
+<script src="js/audio.js?v=75eaf377"></script>
+<script src="js/cosmos.js?v=1fea1624"></script>
+<script src="js/space.js?v=f81efd1d"></script>
+<script src="js/grove.js?v=69125c61"></script>
+<script src="js/speeder.js?v=1a4c40ab"></script>
+<script src="js/touch.js?v=a19f547d"></script>
+<script src="js/main.js?v=3415d4a1"></script>
+</body>
+</html>

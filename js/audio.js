@@ -1,0 +1,103 @@
+'use strict';
+// 効果音はすべてその場で合成する（音声ファイルなし）
+const Sound = {
+  ctx: null, muted: false,
+  start() {
+    if (this.ctx) { this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const c = this.ctx = new AC();
+    this.out = c.createGain(); this.out.gain.value = this.muted ? 0 : 0.5;
+    const comp = c.createDynamicsCompressor();
+    this.out.connect(comp); comp.connect(c.destination);
+    this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = this.noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = this.noise; src.loop = true;
+    this.windF = c.createBiquadFilter(); this.windF.type = 'bandpass'; this.windF.Q.value = 0.7;
+    this.windG = c.createGain(); this.windG.gain.value = 0;
+    src.connect(this.windF); this.windF.connect(this.windG); this.windG.connect(this.out); src.start();
+    this.chOsc = c.createOscillator(); this.chOsc.type = 'triangle';
+    this.chG = c.createGain(); this.chG.gain.value = 0;
+    this.chOsc.connect(this.chG); this.chG.connect(this.out); this.chOsc.start();
+  },
+  pause() { if (this.ctx) this.ctx.suspend(); },
+  toggle() { this.muted = !this.muted; if (this.ctx) this.out.gain.value = this.muted ? 0 : 0.5; return this.muted; },
+  update(speed, charge) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, s = clamp((speed - 8) / 70, 0, 1);
+    this.windG.gain.setTargetAtTime(s * 0.55, t, 0.15);
+    this.windF.frequency.setTargetAtTime(250 + s * 1300, t, 0.15);
+    this.chG.gain.setTargetAtTime(charge > 0.1 ? 0.05 + charge * 0.06 : 0, t, 0.03);
+    this.chOsc.frequency.setTargetAtTime(90 + charge * 330, t, 0.02);
+  },
+  burst(vol, f0, f1, len, type = 'bandpass') {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = type;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + len);
+  },
+  tone(vol, f0, f1, len, type = 'sine') {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + len);
+  },
+  thud(p) { this.tone(0.3 + p * 0.9, 80 + p * 60, 30, 0.2 + p * 0.5); this.burst(0.15 + p * 0.7, 900, 70, 0.15 + p * 0.6, 'lowpass'); },
+  explode(p) { this.tone(0.9 * p, 150, 24, 0.9); this.burst(1.1 * p, 2600, 60, 0.9, 'lowpass'); this.burst(0.5 * p, 5000, 900, 0.12); },
+  whoosh(p) { this.burst(0.2 + p * 0.5, 350, 2200, 0.16 + p * 0.25); },
+  ko(p) { this.thud(0.7 * p); this.tone(0.35 * p, 900, 120, 0.22, 'square'); this.burst(0.6 * p, 2600, 500, 0.12); },
+  notes(list, vol, len, type = 'square') { list.forEach(([f, at]) => setTimeout(() => this.tone(vol, f, f, len, type), at * 1000)); },
+  empty() { this.tone(0.2, 220, 140, 0.09, 'square'); },
+  heal() { this.notes([[880, 0], [1320, 0.08]], 0.14, 0.25, 'sine'); },
+  hurt() { this.thud(0.8); this.tone(0.25, 420, 110, 0.25, 'sawtooth'); },
+  shot(p) { this.tone(0.2 * p, 900, 250, 0.18, 'square'); },
+  clank() { this.tone(0.2, 1500, 700, 0.12, 'triangle'); this.burst(0.4, 3000, 900, 0.08); },
+  beat() { this.tone(0.5, 70, 45, 0.12); setTimeout(() => this.tone(0.35, 62, 40, 0.14), 170); },
+  over() { this.notes([[392, 0], [370, 0.22], [349, 0.44], [262, 0.7]], 0.14, 0.4, 'triangle'); },
+};
+
+// 戦っている間の音楽。その場で合成する、このゲームだけの曲。波が進むと速くなる
+const SONG = {
+  1: { bpm: 122, root: [0, 0, -4, -2], bass: 'x..x..x...x.x...', kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.', lead: [[0, 12], [6, 15], [12, 14]] },
+  2: { bpm: 144, root: [0, 3, -4, 1], bass: 'x.xxx.x.x.xxx.xx', kick: 'x.....x.x.....x.', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', lead: [[0, 12], [3, 15], [6, 19], [10, 18], [12, 15]] },
+};
+const Music = {
+  bus: null, n: 0, next: 0, stage: 0,
+
+  want() {                                             // 0 なら鳴らさない
+    const S = Game.scene; return Game.dead || !S.foes.length ? 0 : Game.wave > 3 ? 2 : 1;
+  },
+  step() {
+    const c = Sound.ctx; if (!c) return;
+    if (!this.bus) { this.bus = c.createGain(); this.bus.gain.value = 0; this.bus.connect(Sound.out); }
+    const w = this.want(), t = c.currentTime;
+    if (w !== this.stage) { this.stage = w; if (w) { this.n = 0; this.next = t + 0.06; } this.bus.gain.setTargetAtTime(w ? 0.62 : 0, t, w ? 0.05 : 0.25); }
+    if (!w) return;
+    if (this.next < t - 0.1) this.next = t + 0.02;     // 止まっていた分は飛ばす
+    const S = SONG[w], d = 15 / S.bpm;
+    while (this.next < t + 0.13) { this.play(S, this.n++, this.next, d); this.next += d; }
+  },
+  play(S, n, t, d) {
+    const i = n % 16, bar = Math.floor(n / 16), root = S.root[bar % 4], hz = (k) => 55 * 2 ** ((root + k) / 12);
+    if (S.bass[i] === 'x') this.note(t, hz(0), d * 0.9, 0.2, 'sawtooth', 520);
+    if (S.kick[i] === 'x') this.note(t, 130, 0.16, 0.6, 'sine', 0, 42);
+    if (S.snare[i] === 'x') this.hiss(t, 0.14, 0.26, 1700);
+    if (S.hat[i] === 'x') this.hiss(t, 0.035, i % 4 ? 0.05 : 0.09, 7500);
+    if (bar % 8 > 1) for (const [at, k] of S.lead) if (at === i) this.note(t, hz(k + 12), d * 1.8, 0.07, 'square', 2400);      // 最初の2小節は、低音と太鼓だけ
+  },
+  note(t, f, len, vol, type, cut, to) {
+    const c = Sound.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    if (cut) { const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = cut; o.connect(l); l.connect(g); } else o.connect(g);
+    g.connect(this.bus); o.start(t); o.stop(t + len + 0.02);
+  },
+  hiss(t, len, vol, f) {
+    const c = Sound.ctx, s = c.createBufferSource(), h = c.createBiquadFilter(), g = c.createGain(); s.buffer = Sound.noise; h.type = 'highpass'; h.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(h); h.connect(g); g.connect(this.bus); s.start(t, Math.random()); s.stop(t + len);
+  },
+};
