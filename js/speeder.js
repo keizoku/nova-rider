@@ -46,7 +46,8 @@ const makeRider = (foe) => () => {      // 前かがみの乗り手
 const BIKES = { bike: makeBike(false), rider: makeRider(false), foeBike: makeBike(true), foeRider: makeRider(true) };
 
 const Speeder = {
-    cockpit: false, yaw: 0, roll: 0, spin: 0, speed: 46, energy: 100, score: 0, foes: [], bolts: [], bits: [], booms: [], motes: [],
+    words: { jump: 'ブレーキ', eye: '乗り手', arrive: '惑星へ降下。' },
+  cockpit: false, yaw: 0, roll: 0, spin: 0, speed: 46, energy: 100, score: 0, foes: [], bolts: [], bits: [], booms: [], motes: [],
   reset(keep) {
     Object.assign(Player, { p: [0, landAt(0, 0) + 1.6, 0], v: [0, 0, -RIDER.cruise], yaw: 0, pitch: 0 });
     Object.assign(this, { yaw: 0, roll: 0, spin: 0, nose: 0, speed: 20, slide: 0, energy: 100, cool: 0, side: 1, stopT: -9, stopCool: 0, burst: 0, target: null, wait: 2.2, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], combo: 0, comboT: 0, tail: null, alarm: 0, dist: 0, lift: 1.7, near: new Map(), hurtT: 0, run: 0, drawn: null });

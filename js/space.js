@@ -228,11 +228,19 @@ const Space = {
     c.yaw = damp(c.yaw, want.yaw, 14, dt); c.pitch = damp(c.pitch, want.pitch, 14, dt); c.back = damp(c.back, inside ? 0 : this.looping() ? 2.5 : 1, this.looping() ? 6 : 5, dt);
     c.p = this.looping() ? c.p.map((x, i) => damp(x, P.p[i], 7, dt)) : c.p.map((x, i) => lerp(damp(x, P.p[i], 22, dt), P.p[i], this.loopT < 0 ? 0.55 : 0));
     const sh = G.effects && !Game.calm ? G.shake * G.shake : 0, fwd = this.dir(c.yaw + Math.sin(t * 61) * sh * 0.03, c.pitch + Math.cos(t * 53) * sh * 0.03), right = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], up = V.cross(right, fwd), wide = innerWidth / innerHeight, far = (wide < 0.8 ? 19 : 15) + (this.speed - SPACE.cruise) * 0.04;
-    const eye = c.p.map((x, i) => x - fwd[i] * far * c.back + up[i] * lerp(1.2, 4.4, c.back)), fov = (wide < 0.8 ? 78 : 64) * Math.PI / 180;
-    G.cam = { eye, right, up, fwd, ty: Math.tan(fov / 2), tx: Math.tan(fov / 2) * wide };
-    Cosmos.begin();
+    let eye = c.p.map((x, i) => x - fwd[i] * far * c.back + up[i] * lerp(1.2, 4.4, c.back)), fov = (wide < 0.8 ? 78 : 64) * Math.PI / 180;
+    eye = this.hold(eye); G.cam = { eye, right, up, fwd, ty: Math.tan(fov / 2), tx: Math.tan(fov / 2) * wide };
+    Cosmos.begin(); this.around(t, eye); this.lights(t, eye, c);
+    Cosmos.frame({ p: eye, right, up, fwd, fov, focus: P.p, near: inside ? 0.2 : this.near }, t);
+    this.hud(fov);
+  },
+  // まわりの景色。要塞（js/fortress.js）では、ここが入れ替わる
+  around() {
     for (const r of this.rocks) Cosmos.put('rock' + r.m, r.p, r.q, r.k.map((x) => x * r.r * 1.1), { rock: true, tint: r.c.map((x) => x * 1.7), seed: r.a });
-    const l = clamp((this.speed - 40) * 0.03, 0.12, 3.2), way = V.norm(P.v), hot = BEAM_COLOR.map((x) => x * x * 7 + 0.4), red = [8, 1.5, 0.35];
+  },
+  // 流れるちり、敵、自分の機体、弾、火花、爆発
+  lights(t, eye, c) {
+    const P = Player; const l = clamp((this.speed - 40) * 0.03, 0.12, 3.2), way = V.norm(P.v), hot = BEAM_COLOR.map((x) => x * x * 7 + 0.4), red = [8, 1.5, 0.35];
     for (const d of this.dust) { for (let i = 0; i < 3; i++) { const x = d[i] - eye[i]; d[i] -= Math.round(x / 180) * 180; } Cosmos.light(d, 0.018, [0.5, 0.55, 0.65], 0, way.map((x) => x * l)); }      // 流れるちり。速いほど長くのびる
     for (const e of this.foes) this.foe(e, t);
     if (c.back > 0.35) this.ship(t); else Cosmos.put('cockpit', eye, this.turnTo(c.yaw, c.pitch, clamp(this.roll * 0.10, -0.1, 0.1)), 1, { seed: -1 });
@@ -246,8 +254,6 @@ const Space = {
       Cosmos.light(b.p, b.r * (1 + grow * 4.5), [0.42, 0.24, 0.13], 3, null, k, b.r); Cosmos.light(b.p, b.r * 4, [0.5, 0.2, 0.07].map((x) => x * (1 - k) * (1 - k)));
       if (near < best && b.t < 0.7) { best = near; Cosmos.blast = { p: b.p, c: [9, 4.6, 1.8].map((x) => x * (1 - b.t / 0.7) * b.r / 5) }; }
     }
-    Cosmos.frame({ p: eye, right, up, fwd, fov, focus: P.p }, t);
-    this.hud(fov);
   },
   // 自分の戦闘機。扇のように3枚ずつ開く、鳥のつばさ
   ship(t) {
@@ -267,16 +273,24 @@ const Space = {
   },
 
   // ---- 画面の数字 ----
+  near: 0.2, words: { jump: '宙返り', eye: '操縦席', arrive: '宇宙へ上がれ。' },
+  hold: (eye) => eye,
+  count() { return `あと<b>${this.left}</b>機`; },
+  gauge() { return clamp(1 - this.loopCool / (SPACE.loop + SPACE.loopWait), 0, 1); },
+  tips() {
+    return this.tail ? (Touch.on ? '<b>後ろにつかれた！</b>「宙返り」で振り切れ' : '<b>後ろにつかれた！</b>スペースで宙返りして振り切れ')
+      : this.tip < 9 && Game.kills < 3 ? (Touch.on ? '<b>宇宙</b>左のスティックで向きを変え、「ビーム」を押し続けて撃つ' : '<b>宇宙</b>マウスか矢印キーで向きを変え、クリックか E で撃つ。Shift で加速') : '';
+  },
   hud() {
     const G = Game, P = Player, set = (id, v) => { if (G['_' + id] !== v) { G['_' + id] = v; $(id).innerHTML = v; return true; } };
-    set('lv', Game.label()); set('left', `あと<b>${this.left}</b>機`); set('hpn', Math.ceil(G.hp)); set('score', `★<b>${Game.score}</b>`);
+    set('lv', Game.label()); set('left', this.count()); set('hpn', Math.ceil(G.hp)); set('score', `★<b>${Game.score}</b>`);
     for (const id of ['hp', 'lag']) $(id).style.transform = `scaleX(${G.hp / 100})`;
     const low = G.hp <= 30; $('life').classList.toggle('mid', G.hp <= 60 && !low); $('life').classList.toggle('low', low); $('danger').hidden = !low;
     $('ebar').style.transform = `scaleX(${this.energy / 100})`; $('en').classList.toggle('low', this.energy < 12);
     $('spd').textContent = (this.speed * 3.6).toFixed(0); $('kills').textContent = Game.kills;
     // 照準とロックオンの枠
     const d = this.dir(P.yaw, P.pitch), a = G.toScreen(P.p.map((x, i) => x + d[i] * 260)), T = this.target, s = T && G.toScreen(T.p), L = $('lock');
-    $('reticle').style.transform = a ? `translate(${a.x / 2 * innerWidth}px, ${-a.y / 2 * innerHeight}px)` : ''; $('ring').style.strokeDashoffset = 100 - clamp(1 - this.loopCool / (SPACE.loop + SPACE.loopWait), 0, 1) * 100; $('reticle').classList.remove('full');
+    $('reticle').style.opacity = 1; $('reticle').classList.remove('hot'); $('reticle').style.transform = a ? `translate(${a.x / 2 * innerWidth}px, ${-a.y / 2 * innerHeight}px)` : ''; $('ring').style.strokeDashoffset = 100 - this.gauge() * 100; $('reticle').classList.remove('full');
     if (L.hidden = !s) G.locked = null; else {
       L.style.transform = `translate(${(s.x + 1) / 2 * innerWidth}px, ${(1 - s.y) / 2 * innerHeight}px)`; L.style.setProperty('--s', Math.max(38, T.r * 2.4 / s.z / G.cam.ty * innerHeight / 2) + 'px');
       if (G.locked !== T) { G.locked = T; L.firstElementChild.getAnimations().forEach((x) => { x.cancel(); x.play(); }); }
@@ -286,8 +300,7 @@ const Space = {
     const out = this.foes.map((e) => { const w = e.p.map((x, i) => x - c.eye[i]), q = G.toScreen(e.p); return { on: q && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95, a: Math.atan2(V.dot(w, c.right), V.dot(w, c.up)), d: V.len(w), tail: e === this.tail }; }).filter((o) => !o.on && !G.dead).sort((x, y) => x.d - y.d);
     for (let i = 0; i < 4; i++) { const o = out[i], el = arcs[i]; el.style.display = o ? 'block' : 'none'; if (!o) continue; el.style.transform = `rotate(${o.a}rad) translateY(${-R}px)`; el.style.opacity = clamp(1.05 - o.d / 420, 0.3, 1).toFixed(2); el.classList.toggle('close', o.tail); }
     arcs[4].hidden = !this.tail || G.dead;
-    const tip = G.dead || this.clear ? '' : this.tail ? (Touch.on ? '<b>後ろにつかれた！</b>「宙返り」で振り切れ' : '<b>後ろにつかれた！</b>スペースで宙返りして振り切れ')
-      : this.tip < 9 && Game.kills < 3 ? (Touch.on ? '<b>宇宙</b>左のスティックで向きを変え、「ビーム」を押し続けて撃つ' : '<b>宇宙</b>マウスか矢印キーで向きを変え、クリックか E で撃つ。Shift で加速') : '';
+    const tip = G.dead || this.clear ? '' : this.tips();
     $('guide').hidden = !tip; if (tip && set('guide', tip)) G.replay($('guide')); if (!tip) G._guide = '';
     $('tunnel').style.opacity = Game.calm ? clamp((Math.abs(this.spin) - 1) * 0.35, 0, 0.45) : 0;
   },

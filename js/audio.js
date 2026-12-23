@@ -74,6 +74,9 @@ const Sound = {
   },
   thud(p) { this.tone(0.3 + p * 0.9, 80 + p * 60, 30, 0.2 + p * 0.5); this.burst(0.15 + p * 0.7, 900, 70, 0.15 + p * 0.6, 'lowpass'); },
   explode(p) { this.tone(0.9 * p, 150, 24, 0.9); this.burst(1.1 * p, 2600, 60, 0.9, 'lowpass'); this.burst(0.5 * p, 5000, 900, 0.12); },
+  missile() { this.burst(0.9, 500, 3200, 0.9); this.tone(0.4, 160, 620, 0.9, 'sawtooth'); },
+  siren() { for (const i of [0, 1, 2]) setTimeout(() => this.tone(0.14, 440, 880, 0.3, 'square'), i * 380); },
+  collapse() { this.tone(1, 95, 20, 3.2); this.burst(1.3, 1900, 40, 3.4, 'lowpass'); this.burst(0.7, 5200, 300, 1.2); },
   whoosh(p) { this.burst(0.2 + p * 0.5, 350, 2200, 0.16 + p * 0.25); },
   ko(p) { this.thud(0.7 * p); this.tone(0.35 * p, 900, 120, 0.22, 'square'); this.burst(0.6 * p, 2600, 500, 0.12); },
   notes(list, vol, len, type = 'square') { list.forEach(([f, at]) => setTimeout(() => this.tone(vol, f, f, len, type), at * 1000)); },
@@ -95,7 +98,7 @@ const Music = {
   bus: null, n: 0, next: 0, stage: 0,
 
   want() {                                             // 0 なら鳴らさない
-    const S = Game.scene; return Game.dead || !S.foes.length ? 0 : Game.wave > 3 ? 2 : 1;
+    const S = Game.scene; return Game.dead || !(S.foes.length || S.tense) ? 0 : Game.wave > 3 || S.tense ? 2 : 1;
   },
   step() {
     const c = Sound.ctx; if (!c) return;

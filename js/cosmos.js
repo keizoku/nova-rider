@@ -19,7 +19,7 @@ uniform mat4 uVP; uniform vec3 uP, uS; uniform vec4 uQ; out vec3 vO, vW, vN, vL;
 void main(){ vO = aP; vL = aN; vC = aC; vM = aM; vN = rot(uQ,aN/uS); vW = uP+rot(uQ,aP*uS); gl_Position = uVP*vec4(vW,1.0); }`;
 
 const MODEL_FS = COSMOS_HEAD + `in vec3 vO, vW, vN, vL, vC, vM; out vec4 o;
-uniform vec3 uEye, uSun, uGiant, uTint, uBlastP, uBlastC; uniform vec4 uQ; uniform float uRock, uFlash, uSeed, uSelf, uGlow; uniform mat4 uLVP; uniform sampler2D uSh; uniform samplerCube uNeb;` + COSMOS_GLSL + `
+uniform vec3 uEye, uSun, uGiant, uTint, uBlastP, uBlastC; uniform vec4 uQ; uniform float uRock, uFlash, uSeed, uSelf, uGlow; uniform vec2 uPit; uniform mat4 uLVP; uniform sampler2D uSh; uniform samplerCube uNeb;` + COSMOS_GLSL + `
 float shade(vec3 n){ if(uSelf<0.5) return 1.0; vec3 s = (uLVP*vec4(vW+n*0.03,1.0)).xyz*0.5+0.5; if(any(lessThan(s,vec3(0.0)))||any(greaterThan(s,vec3(1.0)))) return 1.0;
   float k = 0.0; for(int x=-1;x<2;x++) for(int y=-1;y<2;y++) k += step(s.z-0.0012, texture(uSh,s.xy+vec2(x,y)/1024.0).r); return k/9.0; }
 vec3 light(vec3 n, vec3 v, vec3 l, vec3 alb, float ro, vec3 f0, float metal){
@@ -37,11 +37,17 @@ void main(){
     vec3 a = abs(vL); vec2 u = a.x>a.y&&a.x>a.z ? vO.zy : a.y>a.z ? vO.xz : vO.xy; float px = max(length(fwidth(u)),1e-4), fine = 1.0-smoothstep(0.02,0.09,px);
     vec2 g = u*vec2(1.9,1.35); g.x += step(0.5,h1(vec2(floor(g.y),3.0)))*0.5; vec2 id = floor(g), f = abs(fract(g)-0.5); float r = h1(id+uSeed), seam = 0.5-max(f.x,f.y);
     float line = (1.0-smoothstep(0.006,0.012+px*1.6,seam))*fine; vec2 g2 = u*5.0; float r2 = h1(floor(g2)+7.0), seam2 = 0.5-max(abs(fract(g2.x)-0.5),abs(fract(g2.y)-0.5));
+    if(uSeed>99.0){                                             // 要塞：大きな外板。はげた塗装は付けない
+      alb *= (0.55+0.5*r)*(1.0-0.6*line)*(1.0-0.30*step(0.72,r2)*fine)*mix(1.0,0.5,smoothstep(0.42,0.70,fbm(vO*0.7+uSeed))); ro = clamp(ro+(r-0.5)*0.25,0.25,1.0);
+    } else {
     alb *= 0.86+0.22*r; ro = clamp(ro+(r-0.5)*0.22,0.13,1.0); alb *= 1.0-0.62*line; alb *= 1.0-0.35*(1.0-smoothstep(0.01,0.03+px*5.0,seam2))*step(0.72,r2)*fine; alb *= 1.0-0.22*step(0.9,r2)*fine;
     float dirt = fbm(vec3(vO.x*2.2,vO.y*2.2,vO.z*0.8)+uSeed); alb *= mix(1.0,0.45,smoothstep(0.42,0.72,dirt)); ro = mix(ro,0.85,smoothstep(0.42,0.72,dirt)*0.6);
-    float chip = smoothstep(0.76,0.80,n3(vO*14.0)*0.6+dirt*0.55)*fine; alb = mix(alb,vec3(0.32),chip); metal = mix(metal,0.9,chip);
+    float chip = smoothstep(0.76,0.80,n3(vO*14.0)*0.6+dirt*0.55)*fine; alb = mix(alb,vec3(0.32),chip); metal = mix(metal,0.9,chip); }
   }
   vec3 f0 = mix(vec3(0.045),alb,metal), c = light(n,v,uSun,alb,ro,f0,metal)*vec3(3.5,3.25,2.95)*shade(n);
+  if(uPit.x>0.0 && vW.z<uPit.y && vW.y<0.5 && abs(vW.x)<uPit.x+4.0){                                                    // 要塞の溝の中：壁の影と、等間隔の作業灯
+    c *= mix(0.45,1.0,smoothstep(-1.2,1.2,vW.y+uSun.y*max(uPit.x-vW.x,0.0)/uSun.x));
+    for(int i=0;i<2;i++){ vec3 l = vec3(i==0?-uPit.x*0.86:uPit.x*0.86,-27.0,(floor(vW.z/60.0)+0.5)*60.0)-vW; float q = dot(l,l); c += alb*vec3(3.0,1.6,0.75)*(0.25+0.75*max(dot(n,l/sqrt(q+0.01)),0.0))/(1.0+q*0.014); } }
   float up = max(dot(n,uGiant)*0.6+0.4,0.0); c += alb*(1.0-metal*0.6)*(vec3(0.15,0.10,0.065)*up*up+vec3(0.035,0.042,0.065));                 // 惑星からの照り返しと、うすい星明かり
   vec3 rf = reflect(-v,n), env = textureLod(uNeb,rf,1.0+ro*6.0).rgb; env *= env; float fr = pow(1.0-max(dot(n,v),0.0),5.0);
   if(uRock<0.5){ env = env*2.2+vec3(0.05,0.055,0.075)+vec3(0.55,0.36,0.22)*smoothstep(0.80-ro*0.5,1.0,dot(rf,uGiant)); c += env*(f0+(max(vec3(1.0-ro),f0)-f0)*fr); c += vec3(0.05,0.07,0.11)*pow(1.0-max(dot(n,v),0.0),3.0); }
@@ -244,22 +250,22 @@ const Cosmos = {
     this.rc = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, smp, this.fmt[0], w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.rc);
     this.rd = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, smp, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.rd);
   },
-  begin() { this.items.length = 0; this.n = 0; this.blast = null; },
+  begin() { this.items.length = 0; this.n = 0; this.blast = this.pit = null; },
   put(mesh, p, q, s, o = {}) { this.items.push({ mesh, p, q, s: typeof s === 'number' ? [s, s, s] : s, ...o }); },
   // 光。kind 0 玉、2 火の玉、3 輪。axis を渡すと、その向きにのびる筋になる
   light(p, size, col, kind = 0, axis = null, age = 0, seed = 0) { if (this.n < 1400) this.spr.set([p[0], p[1], p[2], axis ? axis[0] : 0, axis ? axis[1] : 0, axis ? axis[2] : 0, size, axis ? 1 : kind, col[0], col[1], col[2], age, seed], this.n++ * 13); },
 
   frame(cam, time) {
     const gl = Render.gl; if (!this.ready) this.init(); Render.resize(); const W = Render.canvas.width, H = Render.canvas.height; this.size(W, H); const w = this.w, h = this.h, asp = w / h, tan = Math.tan(cam.fov / 2), bind = (unit, kind, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(kind, t); };
-    const vp = M4.mul(M4.perspective(cam.fov, asp, 0.2, 5000), M4.view(cam.right, cam.up, cam.fwd, cam.p)), lr = V.norm(V.cross([0, 1, 0], SUN)), lu = V.cross(SUN, lr), lvp = M4.mul(M4.ortho(7.5, 7.5, 24), M4.view(lr, lu, SUN.map((x) => -x), cam.focus));
+    const vp = M4.mul(M4.perspective(cam.fov, asp, cam.near || 0.2, 6500), M4.view(cam.right, cam.up, cam.fwd, cam.p)), lr = V.norm(V.cross([0, 1, 0], SUN)), lu = V.cross(SUN, lr), lvp = M4.mul(M4.ortho(7.5, 7.5, 24), M4.view(lr, lu, SUN.map((x) => -x), cam.focus));
     const draw = (u, it) => { const m = this.mesh[it.mesh]; gl.uniform3fv(u.uP, it.p); gl.uniform4fv(u.uQ, it.q); gl.uniform3fv(u.uS, it.s); gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
     gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
     // 自分の機体が、自分に落とす影
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFbo); gl.viewport(0, 0, 1024, 1024); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(this.depth.p); gl.uniformMatrix4fv(this.depth.u.uVP, false, lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); for (const it of this.items) if (it.self) draw(this.depth.u, it); gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); bind(1, gl.TEXTURE_CUBE_MAP, this.neb); bind(0, gl.TEXTURE_2D, this.shTex);
-    const m = this.model.u; gl.useProgram(this.model.p); gl.uniformMatrix4fv(m.uVP, false, vp); gl.uniformMatrix4fv(m.uLVP, false, lvp); gl.uniform3fv(m.uEye, cam.p); gl.uniform3fv(m.uSun, SUN); gl.uniform3fv(m.uGiant, GIANT); gl.uniform1i(m.uSh, 0); gl.uniform1i(m.uNeb, 1);
+    const m = this.model.u; gl.useProgram(this.model.p); gl.uniformMatrix4fv(m.uVP, false, vp); gl.uniformMatrix4fv(m.uLVP, false, lvp); gl.uniform3fv(m.uEye, cam.p); gl.uniform3fv(m.uSun, SUN); gl.uniform3fv(m.uGiant, GIANT); gl.uniform1i(m.uSh, 0); gl.uniform1i(m.uNeb, 1); gl.uniform2fv(m.uPit, this.pit || [0, 0]);
     gl.uniform3fv(m.uBlastP, this.blast ? this.blast.p : [0, 1e6, 0]); gl.uniform3fv(m.uBlastC, this.blast ? this.blast.c : [0, 0, 0]);
-    const seen = (it) => { const d = it.p.map((x, i) => x - cam.p[i]), z = V.dot(d, cam.fwd), r = Math.max(...it.s) * (it.rock ? 1.3 : 8); return z > -r && Math.abs(V.dot(d, cam.right)) < Math.max(z, 0) * tan * asp + r * 1.6 && Math.abs(V.dot(d, cam.up)) < Math.max(z, 0) * tan + r * 1.6; };
+    const seen = (it) => { const d = it.p.map((x, i) => x - cam.p[i]), z = V.dot(d, cam.fwd), r = it.r || Math.max(...it.s) * (it.rock ? 1.3 : 8); return z > -r && Math.abs(V.dot(d, cam.right)) < Math.max(z, 0) * tan * asp + r * 1.6 && Math.abs(V.dot(d, cam.up)) < Math.max(z, 0) * tan + r * 1.6; };
     for (const it of this.items) { if (!it.self && !seen(it)) continue; gl.uniform1f(m.uRock, it.rock ? 1 : 0); gl.uniform3fv(m.uTint, it.tint || [1, 1, 1]); gl.uniform1f(m.uFlash, it.flash || 0); gl.uniform1f(m.uSeed, it.seed || 0); gl.uniform1f(m.uSelf, it.self ? 1 : 0); gl.uniform1f(m.uGlow, it.glow ?? 1); draw(m, it); }
     const s = this.sky.u; gl.useProgram(this.sky.p); gl.bindVertexArray(Render.empty); gl.depthMask(false); gl.uniform3fv(s.uR, cam.right); gl.uniform3fv(s.uU, cam.up); gl.uniform3fv(s.uF, cam.fwd); gl.uniform3fv(s.uSun, SUN); gl.uniform3fv(s.uGiant, GIANT); gl.uniform3fv(s.uRing, RINGS); gl.uniform2f(s.uTan, tan * asp, tan); gl.uniform1f(s.uPx, 2 * tan / h); gl.uniform1f(s.uTime, time); gl.uniform1i(s.uNeb, 1); gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.sparks(vp, cam);

@@ -1,6 +1,6 @@
 'use strict';
 // NOVA RIDER の進行。画面、入力、場面の切り替え、記録。
-// 場面は2つ。Space（宇宙、js/space.js）と Speeder（森、js/speeder.js）が、それぞれ update と draw を持つ
+// 場面は3つ。Space（宇宙、js/space.js）、Fortress（巨大要塞、js/fortress.js）、Speeder（森、js/speeder.js）が、それぞれ update と draw を持つ
 const $ = (id) => document.getElementById(id);
 // 同じ場所に置いたほかのゲームの記録と混ざらないように、名前の頭に nova: を付ける
 const store = { get(k, d) { try { return localStorage.getItem('nova:' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nova:' + k, v); } catch {} } };
@@ -9,10 +9,12 @@ const BEAM_COLOR = [0.35, 0.82, 0.98];
 const input = { jumpPressed: false, dashPressed: false }, keys = new Set();
 const Player = { p: [0, 0, 0], v: [0, 0, 0], yaw: 0, pitch: 0 };
 
-// 遊び方。stage は「いくつ目の面か」。作戦では宇宙と森が交互に来るので、難しさ（wave）は2面ごとに上がる
+// 遊び方。stage は「いくつ目の面か」。5面ごとに巨大要塞が来る。作戦では宇宙と森が交互に来るので、難しさ（wave）は2面ごとに上がる
+const FORT = 5, isFort = (n) => n % FORT === 0;
 const MODES = {
-  story: { name: '作戦', scene: (n) => n % 2 ? Space : Speeder, wave: (n) => Math.ceil(n / 2) },
-  space: { name: '宇宙', scene: () => Space, wave: (n) => n },
+  story: { name: '作戦', scene: (n) => isFort(n) ? Fortress : (n - Math.floor(n / FORT)) % 2 ? Space : Speeder, wave: (n) => isFort(n) ? n / FORT : Math.ceil((n - Math.floor(n / FORT)) / 2) },
+  space: { name: '宇宙', scene: (n) => isFort(n) ? Fortress : Space, wave: (n) => isFort(n) ? n / FORT : n },
+  fort: { name: '要塞', scene: () => Fortress, wave: (n) => n },
   forest: { name: '森', scene: () => Speeder, wave: (n) => n },
 };
 const OLD = { space: 'spaceBest', forest: 'riderBest' };      // Big Jump の中にあった時の記録も引き継ぐ
@@ -78,6 +80,7 @@ const Game = {
   label() { return this.mode === 'story' ? `作戦 ${this.stage}` : `第${this.stage}波`; },
   news() {
     const n = this.wave;
+    if (this.scene === Fortress) return '溝に飛び込み、炉心にミサイルを撃ち込め';
     if (this.scene === Speeder) return n === 1 ? '森を駆け抜けろ！ 追っ手を倒せ' : '新しい追っ手だ！';
     return n % 3 === 0 ? '大きな砲艦が来る！ 横から撃て' : n % 2 === 0 ? '赤いエースが混ざっている' : '敵の編隊を撃ち落とせ';
   },
@@ -85,10 +88,10 @@ const Game = {
   update(dt) {
     if (this.trip > 0) {
       const was = this.trip; this.trip -= Math.min(dt, 0.1) * 0.7; this.inv = Math.max(this.inv, 1);
-      if (was > 0.5 && this.trip <= 0.5) { this.enter(true); this.banner(this.label(), (this.scene === Speeder ? '惑星へ降下。' : '宇宙へ上がれ。') + this.news()); }
+      if (was > 0.5 && this.trip <= 0.5) { this.enter(true); this.banner(this.label(), this.scene.words.arrive + this.news()); }
     }
     this.scene.update(dt);
-    $('wipe').style.opacity = this.trip > 0 ? clamp(1.6 - Math.abs(this.trip - 0.5) * 3.2, 0, 1) : 0;
+    $('wipe').style.opacity = this.trip > 0 ? clamp(1.6 - Math.abs(this.trip - 0.5) * 3.2, 0, 1) : this.scene.fade || 0;
   },
 
   heal(n) { const up = Math.min(100, this.hp + n) - this.hp; this.hp += up; if (up > 0) this.hpMove(up); },
@@ -123,9 +126,8 @@ let everPlayed = false, freeLook = false, everLocked = false, drag = false, last
 
 // 場面によって変わる、ボタンの名前
 function labels() {
-  const s = Game.scene === Space;
-  document.querySelector('#touch .jump').textContent = s ? '宙返り' : 'ブレーキ';
-  $('eye').textContent = Game.scene.cockpit ? 'うしろ' : s ? '操縦席' : '乗り手';
+  document.querySelector('#touch .jump').textContent = Game.scene.words.jump;
+  $('eye').textContent = Game.scene.cockpit ? 'うしろ' : Game.scene.words.eye;
 }
 function play() {
   if (Game.dead) Game.start(Game.stage, true); else if (!everPlayed) Game.start(Game.stage);
@@ -165,13 +167,14 @@ function menuText() {
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === G.mode);
   $('levels').replaceChildren(...Array.from({ length: top }, (_, k) => {
     const n = k + 1, b = document.createElement('button');
-    b.textContent = n; b.className = MODES[G.mode].scene(n) === Space ? 'space' : 'forest';
-    b.setAttribute('aria-label', `${n} から始める（${b.className === 'space' ? '宇宙' : '森'}）`);
+    b.textContent = n; b.className = kind(MODES[G.mode].scene(n));
+    b.setAttribute('aria-label', `${n} から始める（${{ space: '宇宙', forest: '森', fort: '巨大要塞' }[b.className]}）`);
     if (n === G.stage) b.setAttribute('aria-current', 'true');
     b.addEventListener('click', () => { G.start(n); everPlayed = true; play(); });
     return b;
   }));
 }
+const kind = (scene) => scene === Fortress ? 'fort' : scene === Space ? 'space' : 'forest';
 function lookBy(dx, dy, k) {
   Player.yaw -= dx * k * Game.sens;
   Player.pitch = clamp(Player.pitch - dy * k * Game.sens, -1.55, 1.55);
