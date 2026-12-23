@@ -50,7 +50,7 @@ const Speeder = {
   reset(keep) {
     Object.assign(Player, { p: [0, landAt(0, 0) + 1.6, 0], v: [0, 0, -RIDER.cruise], yaw: 0, pitch: 0 });
     Object.assign(this, { yaw: 0, roll: 0, spin: 0, nose: 0, speed: 20, slide: 0, energy: 100, cool: 0, side: 1, stopT: -9, stopCool: 0, burst: 0, target: null, wait: 2.2, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], combo: 0, comboT: 0, tail: null, alarm: 0, dist: 0, lift: 1.7, near: new Map(), hurtT: 0, run: 0, drawn: null });
-    if (!keep) { this.far = 0; Grove.seed = 7; } Grove.last = null; Grove.trees.clear(); Grove.was = null;
+    this.birdT = 2.5 + Math.random() * 2; if (!keep) { this.far = 0; Grove.seed = 7; } Grove.last = null; Grove.trees.clear(); Grove.was = null;
     this.motes = Array.from({ length: 90 }, () => [0, 1, 2].map(() => (Math.random() - 0.5) * 44)); this.begin();
   },
   begin() { this.queue = this.left = Math.min(14, 2 + Game.wave); },
@@ -68,7 +68,7 @@ const Speeder = {
     G.stop -= dt; dt = Math.min(dt, 0.1) * (G.dead ? 0.5 : G.stop > 0 && G.effects ? 0.2 : 1);
     const n = Math.max(1, Math.ceil(dt * 60 - 0.01)); for (let i = 0; i < n; i++) this.step(dt / n, ctl);
     G.shake = Math.max(0, G.shake - dt * 1.8); G.inv -= dt; G.beatT = G.hp > 0 && G.hp <= 30 ? (G.beatT || 0) - dt : 0; if (G.beatT < 0) { G.beatT = 1; Sound.beat(); }
-    Sound.update(this.speed * 0.9, G.dead ? 0 : 0.12 + clamp(this.speed / 90, 0, 1) * 0.42); Music.step();
+    Sound.update(this.speed * 0.9, G.dead ? 0 : 0.12 + clamp(this.speed / 90, 0, 1) * 0.42); Music.step(); if (!G.dead) this.bird(dt);
   },
 
   step(dt, c) {
@@ -140,6 +140,13 @@ const Speeder = {
   down(e, pt) {
     if (e.hp < -50) return; e.hp = -99; this.left--; Game.kills++; this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = 5; Game.score += pt * Math.min(5, this.combo); this.boom(e.p, 2.3); this.spark(e.p, 34, 20, e.v); const near = clamp(1.2 - V.len(e.p.map((x, i) => x - Player.p[i])) / 120, 0.3, 1);
     Sound.explode(0.8 * near); Sound.ko(0.5 * near); Game.addShake(0.4 * near); Game.stop = 0.05; if (this.combo > 1) Game.sfx(this.combo + '台連続', Math.min(1.5, 1 + this.combo * 0.08));
+  },
+  // 時々、森のどこかで鳥が「ホー」と鳴く。近い声も遠い声もあり、返事が聞こえることもある
+  bird(dt) {
+    if ((this.birdT -= dt) > 0) return;
+    const pan = Math.random() * 1.6 - 0.8, near = Math.random(), again = Math.random() < 0.3;
+    this.birdT = 7 + Math.random() * 9; Sound.hoot(Math.floor(Math.random() * HOOTS.length), near, pan);
+    if (again) setTimeout(() => { if (Game.running && Game.scene === Speeder) Sound.hoot(0, near * 0.4, -pan); }, 2600);
   },
   hurt(d, at) { const G = Game; if (G.dead || G.inv > 0) return; d = Math.round(d); G.hp = Math.max(0, G.hp - d); G.inv = 0.4; Sound.hurt(); G.addShake(d > 20 ? 0.9 : 0.5); G.hpMove(-d); this.spark(at, 8, 12); if (G.hp <= 0) { G.dead = true; G.deadT = 0; Sound.over(); Sound.explode(1); this.boom(Player.p, 2.6); this.spark(Player.p, 40, 18, Player.v); } },
   spark(p, n, v, add = [0, 0, 0]) { for (let i = 0; i < n; i++) { const d = V.norm([Math.random() - 0.5, Math.random() * 0.8 - 0.1, Math.random() - 0.5]), s = v * (0.3 + Math.random()); this.bits.push({ p: p.slice(), v: d.map((x, k) => x * s + add[k] * 0.6), t: 0, life: 0.4 + Math.random() * 0.7, s: 0.2 + Math.random() * 0.5, q: Q.yaw(Math.random() * 6), hot: true }); } },

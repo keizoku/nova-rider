@@ -1,5 +1,10 @@
 'use strict';
 // 効果音はすべてその場で合成する（音声ファイルなし）
+const HOOTS = [
+  [[0, 0.95, 1, 1]],                                                                 // ホー
+  [[0, 0.62, 1, 0.9], [1.0, 0.16, 1.02, 0.7], [1.24, 0.85, 0.97, 1]],                // ホー、ホッホー
+  [[0, 0.5, 1.04, 0.8], [0.8, 0.95, 0.94, 1]],                                       // ホー、ホー
+];
 const Sound = {
   ctx: null, muted: false,
   start() {
@@ -45,6 +50,27 @@ const Sound = {
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
     o.connect(g); g.connect(this.out); o.start(t); o.stop(t + len);
+  },
+  // 森の鳥の「ホー」。やわらかい笛のような声に、少しの息と、木々にひびくこだまを付ける。
+  // kind は鳴き方、near は近さ（0〜1）、pan は左右（-1〜1）
+  hoot(kind = 0, near = 0.5, pan = 0) {
+    if (!this.ctx) return;
+    const c = this.ctx, t0 = c.currentTime + 0.03, out = c.createGain(), side = c.createStereoPanner ? c.createStereoPanner() : c.createGain(), far = c.createBiquadFilter();
+    if (side.pan) side.pan.value = pan;
+    far.type = 'lowpass'; far.frequency.value = 900 + near * 1500; out.gain.value = 0.2 + near * 0.3;
+    out.connect(far); far.connect(side); side.connect(this.out);
+    for (const [wait, vol] of [[0.23, 0.34], [0.47, 0.17], [0.74, 0.08]]) { const d = c.createDelay(1), g = c.createGain(); d.delayTime.value = wait; g.gain.value = vol * (1.3 - near * 0.6); far.connect(d); d.connect(g); g.connect(this.out); }      // こだま
+    const base = 370 + Math.random() * 60;
+    for (const [at, len, k, vol] of HOOTS[kind]) {      // 始まり、長さ、高さ、強さ
+      const t = t0 + at, f = base * k, g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.09, len * 0.3)); g.gain.setValueAtTime(vol, t + len * 0.55); g.gain.exponentialRampToValueAtTime(0.001, t + len); g.connect(out);
+      for (const [m, v] of [[1, 1], [2, 0.12], [3, 0.04]]) {
+        const o = c.createOscillator(), w = c.createGain(); w.gain.value = v; o.connect(w); w.connect(g);
+        o.frequency.setValueAtTime(f * m * 0.93, t); o.frequency.linearRampToValueAtTime(f * m, t + len * 0.25); o.frequency.setValueAtTime(f * m, t + len * 0.6); o.frequency.linearRampToValueAtTime(f * m * 0.9, t + len);
+        o.start(t); o.stop(t + len + 0.02);
+      }
+      const s = c.createBufferSource(), b = c.createBiquadFilter(), n = c.createGain(); s.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f * 1.6; b.Q.value = 3; n.gain.value = 0.1; s.connect(b); b.connect(n); n.connect(g); s.start(t, Math.random()); s.stop(t + len + 0.02);      // 息
+    }
   },
   thud(p) { this.tone(0.3 + p * 0.9, 80 + p * 60, 30, 0.2 + p * 0.5); this.burst(0.15 + p * 0.7, 900, 70, 0.15 + p * 0.6, 'lowpass'); },
   explode(p) { this.tone(0.9 * p, 150, 24, 0.9); this.burst(1.1 * p, 2600, 60, 0.9, 'lowpass'); this.burst(0.5 * p, 5000, 900, 0.12); },
