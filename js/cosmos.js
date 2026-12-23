@@ -250,7 +250,7 @@ const Cosmos = {
     this.rc = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, smp, this.fmt[0], w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.rc);
     this.rd = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, smp, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.rd);
   },
-  begin() { this.items.length = 0; this.n = 0; this.blast = this.pit = null; },
+  begin() { this.items.length = 0; this.n = 0; this.blast = this.pit = this.warp = null; },
   put(mesh, p, q, s, o = {}) { this.items.push({ mesh, p, q, s: typeof s === 'number' ? [s, s, s] : s, ...o }); },
   // 光。kind 0 玉、2 火の玉、3 輪。axis を渡すと、その向きにのびる筋になる
   light(p, size, col, kind = 0, axis = null, age = 0, seed = 0) { if (this.n < 1400) this.spr.set([p[0], p[1], p[2], axis ? axis[0] : 0, axis ? axis[1] : 0, axis ? axis[2] : 0, size, axis ? 1 : kind, col[0], col[1], col[2], age, seed], this.n++ * 13); },
@@ -268,6 +268,10 @@ const Cosmos = {
     const seen = (it) => { const d = it.p.map((x, i) => x - cam.p[i]), z = V.dot(d, cam.fwd), r = it.r || Math.max(...it.s) * (it.rock ? 1.3 : 8); return z > -r && Math.abs(V.dot(d, cam.right)) < Math.max(z, 0) * tan * asp + r * 1.6 && Math.abs(V.dot(d, cam.up)) < Math.max(z, 0) * tan + r * 1.6; };
     for (const it of this.items) { if (!it.self && !seen(it)) continue; gl.uniform1f(m.uRock, it.rock ? 1 : 0); gl.uniform3fv(m.uTint, it.tint || [1, 1, 1]); gl.uniform1f(m.uFlash, it.flash || 0); gl.uniform1f(m.uSeed, it.seed || 0); gl.uniform1f(m.uSelf, it.self ? 1 : 0); gl.uniform1f(m.uGlow, it.glow ?? 1); draw(m, it); }
     const s = this.sky.u; gl.useProgram(this.sky.p); gl.bindVertexArray(Render.empty); gl.depthMask(false); gl.uniform3fv(s.uR, cam.right); gl.uniform3fv(s.uU, cam.up); gl.uniform3fv(s.uF, cam.fwd); gl.uniform3fv(s.uSun, SUN); gl.uniform3fv(s.uGiant, GIANT); gl.uniform3fv(s.uRing, RINGS); gl.uniform2f(s.uTan, tan * asp, tan); gl.uniform1f(s.uPx, 2 * tan / h); gl.uniform1f(s.uTime, time); gl.uniform1i(s.uNeb, 1); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (this.warp) {                                                                                                                 // ハイパー空間（js/warp.js）
+      const p = this.warpP || (this.warpP = Render.program(FULL_VS, WARP_FS)), u = p.u, a = this.warp.a, x = V.norm(V.cross(a, [0, 1, 0])); gl.useProgram(p.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform3fv(u.uR, cam.right); gl.uniform3fv(u.uU, cam.up); gl.uniform3fv(u.uF, cam.fwd); gl.uniform3fv(u.uA, a); gl.uniform3fv(u.uX, x); gl.uniform3fv(u.uY, V.cross(x, a)); gl.uniform2f(u.uTan, tan * asp, tan); gl.uniform1f(u.uTime, time % 600); gl.uniform1f(u.uK, this.warp.k); gl.uniform1f(u.uT, this.warp.tunnel); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
+    }
     this.sparks(vp, cam);
     const L = this.levels; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, L[0].f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     this.finish(L[0], W, H, time);

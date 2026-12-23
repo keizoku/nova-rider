@@ -61,7 +61,7 @@ const Game = {
   start(stage, keep = false) {
     this.stage = stage;
     if (!keep) { this.score = this.kills = 0; Speeder.far = 0; }
-    Object.assign(this, { hp: 100, inv: 0, dead: false, deadT: 0, trip: 0, shake: 0, stop: 0, intro: true });
+    Object.assign(this, { hp: 100, inv: 0, dead: false, deadT: 0, trip: 0, shake: 0, stop: 0, intro: true }); Warp.out = Warp.white = 0;
     $('banner').hidden = $('flash').hidden = $('delta').hidden = true;
     this.enter(keep);
   },
@@ -73,10 +73,13 @@ const Game = {
   // 面を終えた。作戦で場面が変わる時は true を返し、画面が白くなっている間に入れ替える
   next() {
     this.stage++; if (this.stage >= best()) store.set('best-' + this.mode, this.stage);
-    if (MODES[this.mode].scene(this.stage) === this.scene) return false;
+    const to = MODES[this.mode].scene(this.stage); this.jump = to !== Speeder;                // 宇宙と要塞へは、ハイパー空間を通る（js/warp.js）
+    if (this.jump && this.scene !== Speeder) { this.leap(); return true; }
+    if (to === this.scene) return false;
     this.trip = 1; Sound.whoosh(1); Sound.tone(0.2, 90, 420, 1.1, 'sawtooth');
     return true;
   },
+  leap() { const from = this.scene; this.scene = Warp; this.locked = null; this._guide = ''; Warp.reset(from); labels(); },
   label() { return this.mode === 'story' ? `作戦 ${this.stage}` : `第${this.stage}波`; },
   news() {
     const n = this.wave;
@@ -88,10 +91,10 @@ const Game = {
   update(dt) {
     if (this.trip > 0) {
       const was = this.trip; this.trip -= Math.min(dt, 0.1) * 0.7; this.inv = Math.max(this.inv, 1);
-      if (was > 0.5 && this.trip <= 0.5) { this.enter(true); this.banner(this.label(), this.scene.words.arrive + this.news()); }
+      if (was > 0.5 && this.trip <= 0.5) if (this.jump) this.leap(); else { this.enter(true); this.banner(this.label(), this.scene.words.arrive + this.news()); }
     }
-    this.scene.update(dt);
-    $('wipe').style.opacity = this.trip > 0 ? clamp(1.6 - Math.abs(this.trip - 0.5) * 3.2, 0, 1) : this.scene.fade || 0;
+    this.scene.update(dt); if (this.scene !== Warp) Warp.after(Math.min(dt, 0.1)); else Warp.white = Math.max(0, Warp.white - dt * 2.6);
+    $('wipe').style.opacity = this.trip > 0 ? clamp(1.6 - Math.abs(this.trip - 0.5) * 3.2, 0, 1) : Math.max(this.scene.fade || 0, Warp.white * (this.effects ? 1 : 0.4));
   },
 
   heal(n) { const up = Math.min(100, this.hp + n) - this.hp; this.hp += up; if (up > 0) this.hpMove(up); },
