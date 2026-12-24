@@ -5,7 +5,9 @@
 const DUNE_SUN = V.norm([-0.40, 0.72, -0.56]);
 const soft = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const Gorge = {
-  seed: 5, gaps: [], cells: new Map(),
+  seed: 5, gaps: [], cells: new Map(), falls: [],
+  // がけ崩れで、えぐれた深さ
+  notch(d, s) { let n = 0; for (const f of this.falls) if (f.s === s) n = Math.max(n, f.z * (1 - soft(0.45, 1, Math.abs(d - f.d) / 9 + 0.08 * Math.sin(d * 1.7)))); return n; },
   rnd(k, n) { let h = Math.imul(k + 7919, 374761393) ^ Math.imul(n + this.seed * 131, 668265263); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; },
   cx: (d) => 34 * Math.sin(d * 0.0068) + 15 * Math.sin(d * 0.0151 + 1),
   slope: (d) => 0.2312 * Math.cos(d * 0.0068) + 0.2265 * Math.cos(d * 0.0151 + 1),
@@ -14,7 +16,7 @@ const Gorge = {
   jag: (u) => 0.7 * Math.sin(u * 0.45) + 0.35 * Math.sin(u * 1.3 + 2),
   // 裂け目を除いた地面の高さ
   floor(d, u) { const W = this.wide(d, u < 0 ? -1 : 1); return Math.sin(d * 0.035) + 0.55 * Math.sin(d * 0.083 + u * 0.12) + 0.2 * Math.sin(u * 0.5 + d * 0.15) + 1.6 * soft(W - 7, W + 1, Math.abs(u)); },
-  wall(d, u) { const s = u < 0 ? -1 : 1, a = Math.abs(u) - this.wide(d, s), k = 1 + 0.30 * Math.sin(d * 0.021 + s * 3) + 0.18 * Math.sin(d * 0.053 + s); return a <= 0 ? 0 : k * (17 * soft(0, 3.2, a) + 3 * soft(3.2, 10, a) + 12 * soft(10, 13, a) + 2 * soft(13, 21, a) + 16 * soft(21, 25, a) + 9 * soft(25, 60, a)); },
+  wall(d, u) { const s = u < 0 ? -1 : 1, a = Math.abs(u) - this.wide(d, s) - (this.falls.length ? this.notch(d, s) : 0), k = 1 + 0.30 * Math.sin(d * 0.021 + s * 3) + 0.18 * Math.sin(d * 0.053 + s); return a <= 0 ? 0 : k * (17 * soft(0, 3.2, a) + 3 * soft(3.2, 10, a) + 12 * soft(10, 13, a) + 2 * soft(13, 21, a) + 16 * soft(21, 25, a) + 9 * soft(25, 60, a)); },
   at(d, u) { return [this.cx(d) + u, this.floor(d, u), -d]; },
   land(x, z) { const d = -z, u = x - this.cx(d); return this.floor(d, u) + this.wall(d, u); },
   // k 番目の裂け目。なければ null
@@ -33,13 +35,14 @@ const Gorge = {
 };
 
 const DUNE_GLSL = `
-uniform vec3 uEye, uSun; uniform sampler2D uTex, uSh; uniform mat4 uLVP; uniform float uTime; uniform vec3 uGap[8];
+uniform vec3 uEye, uSun; uniform sampler2D uTex, uSh; uniform mat4 uLVP; uniform float uTime; uniform vec3 uGap[8]; uniform vec3 uFall[4];
 float cxAt(float d){ return 34.0*sin(d*0.0068)+15.0*sin(d*0.0151+1.0); }
 float wideAt(float d, float s){ return 17.0+4.0*sin(d*0.012+s*2.0)+2.2*sin(d*0.041+s*5.0); }
 float jagAt(float u){ return 0.7*sin(u*0.45)+0.35*sin(u*1.3+2.0); }
 float floorAt(float d, float u){ float W = wideAt(d,u<0.0?-1.0:1.0); return sin(d*0.035)+0.55*sin(d*0.083+u*0.12)+0.2*sin(u*0.5+d*0.15)+1.6*smoothstep(W-7.0,W+1.0,abs(u)); }
 float wallAt(float d, float s, float a){ float k = 1.0+0.30*sin(d*0.021+s*3.0)+0.18*sin(d*0.053+s); return a<=0.0?0.0:k*(17.0*smoothstep(0.0,3.2,a)+3.0*smoothstep(3.2,10.0,a)+12.0*smoothstep(10.0,13.0,a)+2.0*smoothstep(13.0,21.0,a)+16.0*smoothstep(21.0,25.0,a)+9.0*smoothstep(25.0,60.0,a)); }
-float landY(vec3 p){ float d = -p.z, u = p.x-cxAt(d), s = u<0.0?-1.0:1.0; return floorAt(d,u)+wallAt(d,s,abs(u)-wideAt(d,s)); }
+float notchAt(float d, float s){ float n = 0.0; for(int i=0;i<4;i++){ if(uFall[i].z==0.0) break; if(uFall[i].z*s>0.0) n = max(n,abs(uFall[i].z)*(1.0-smoothstep(0.45,1.0,abs(d-uFall[i].x)/9.0+0.08*sin(d*1.7)))); } return n; }
+float landY(vec3 p){ float d = -p.z, u = p.x-cxAt(d), s = u<0.0?-1.0:1.0; return floorAt(d,u)+wallAt(d,s,abs(u)-wideAt(d,s)-notchAt(d,s)); }
 float litAt(vec3 p){ float c = 1.0; for(int i=1;i<11;i++){ float t = float(i*i)*0.62; vec3 q = p+uSun*t; c = min(c,(q.y-landY(q))/t+0.02); } return smoothstep(-0.02,0.09,c); }
 vec3 haze(vec3 d){ float s = max(dot(d,uSun),0.0), y = clamp(d.y,0.0,1.0); return mix(vec3(0.46,0.30,0.19),vec3(0.075,0.155,0.25),smoothstep(0.0,0.55,y))+vec3(1.0,0.62,0.30)*(0.11*pow(s,4.0)+0.3*pow(s,30.0)); }
 float shadowAt(vec3 p){ vec3 s = (uLVP*vec4(p,1.0)).xyz*0.5+0.5; if(any(lessThan(s,vec3(0.005)))||any(greaterThan(s,vec3(0.995)))) return 1.0; float k = 0.0; for(int x=-1;x<2;x++) for(int y=-1;y<2;y++) k += step(s.z-0.0011,texture(uSh,s.xy+vec2(x,y)/2048.0).r); return k/9.0; }
@@ -57,7 +60,7 @@ vec3 rockN(vec3 p, vec3 n, float h, float k){ vec3 t = normalize(cross(n,abs(n.y
 // 谷。横の並び（c）は、±1 の内が床、外ががけ。縦の並び（d）は、裂け目のふちに合わせて毎回並べる
 const GORGE_VS = COSMOS_HEAD + `layout(location=0) in vec2 aC; layout(location=1) in float iA; layout(location=2) in float iB; uniform mat4 uVP; out vec3 vW, vN; out vec3 vK;` + COSMOS_GLSL + DUNE_GLSL + `
 float cut(float d, float u){ float q = d-jagAt(u), m = 0.0; for(int i=0;i<8;i++) m = max(m,smoothstep(0.0,0.9,uGap[i].y-abs(q-uGap[i].x))); return m; }
-vec3 pos(float r, float c, out float m){ float s = c<0.0?-1.0:1.0, W = wideAt(r,s), a = abs(c)-1.0, u = a<0.0?c*W:s*(W+a), d = r+jagAt(u); W = wideAt(d,s); u = a<0.0?c*W:s*(W+a); float h = wallAt(d,s,a), f = floorAt(d,u); m = cut(d,u);
+vec3 pos(float r, float c, out float m){ float s = c<0.0?-1.0:1.0, W = wideAt(r,s), a = abs(c)-1.0, u = a<0.0?c*W:s*(W+a), d = r+jagAt(u); W = wideAt(d,s); u = a<0.0?c*W:s*(W+a+notchAt(d,s)); float h = wallAt(d,s,a), f = floorAt(d,u); m = cut(d,u);
   float bulge = a>0.0 ? smoothstep(0.0,1.2,a)*(textureLod(uTex,vec2(d*0.016+s*0.3,h*0.004),1.0).r*7.0+textureLod(uTex,vec2(d*0.052,h*0.022+s),1.0).g*2.6+textureLod(uTex,vec2(h*0.055+0.3,d*0.002),1.0).r*2.4-3.4) : 0.0; u += s*max(bulge,0.0);
   return vec3(cxAt(d)+u,f+h-m*(44.0+h*0.8),-d); }
 void main(){ float r = aC.y<0.5?iA:iB, m, x; vec3 p = pos(r,aC.x,m); vec3 a = pos(r+0.35,aC.x,x)-p, b = pos(r,aC.x+(abs(aC.x)<1.0?0.02:0.16),x)-p; vN = normalize(cross(a,b)); if(vN.y<0.0) vN = -vN; vW = p; float cd = -p.z, cu = p.x-cxAt(cd); vK = vec3(litAt(p+vN*0.3),m,floorAt(cd,cu)); gl_Position = uVP*vec4(p,1.0); }`;
@@ -105,7 +108,7 @@ void main(){ vec3 r = uF+uR*v.x*uTan.x+uU*v.y*uTan.y, d = normalize(r); float j 
   s *= D/7.0*0.012; o = vec4(vec3(0.42,0.27,0.16)*min(s,0.35),1.0);` + AO_GLSL + `}`;
 
 const Dune = {
-  ready: false, items: [], kinds: {}, last: null, was: null,
+  ready: false, items: [], loose: [], kinds: {}, last: null, was: null,
   init() {
     const gl = Render.gl, P = (v, f) => Render.program(v, f), none = '#version 300 es\nprecision lowp float; void main(){}'; if (!Grove.ready) Grove.init();
     this.gorge = P(GORGE_VS, GORGE_FS); this.plant = P(DUNE_VS, DUNE_FS); this.cast = P(DUNE_VS, none); this.beast = P(MODEL_VS, BEAST_FS); this.beastCast = P(MODEL_VS, none); this.sky = P(FULL_VS, DUNE_SKY); this.air = P(FULL_VS, DUNE_AIR);
@@ -119,7 +122,7 @@ const Dune = {
     const spine = [...limb([0, 0.15, 0.4, 0.65, 0.85, 0.96, 1].map((t) => [0, t * 4.2, 0]), [0.34, 0.33, 0.36, 0.35, 0.30, 0.18, 0.02], 44, 0.24)]; for (const a of [[1.7, 0.20, 0.95, 1.3], [1.35, 0.17, -0.85, 1.9]]) spine.push(...limb(...pole(...a), 33, 0.24));
     const ribs = []; for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const k = 1 - Math.abs(i - 2.6) * 0.085, P = Array.from({ length: 12 }, (_, j) => { const a = -0.42 + j / 11 * 2.0; return [s * Math.cos(a) * k, (0.42 + Math.sin(a)) * 0.78 * k, i * 0.42 - 1.2 - j * 0.012]; }); ribs.push(...limb(P, P.map((_, j) => 0.055 - 0.028 * Math.abs(j / 11 - 0.7)), 8)); } ribs.push(...limb(Array.from({ length: 14 }, (_, i) => [0, 1.10 - Math.abs(i / 13 - 0.4) * 0.35, i * 0.27 - 1.6]), Array.from({ length: 14 }, (_, i) => i % 2 ? 0.085 : 0.05), 9));
     const tuft = []; for (let i = 0; i < 3; i++) { const a = i * 1.05, c = Math.cos(a), n = Math.sin(a), at = (s, t) => [s * 0.55 * c - t * t * 0.12 * n, t * 0.75, s * 0.55 * n + t * t * 0.12 * c, s + 0.5, t]; for (const [p, q] of [[0, 0.5], [0.5, 1]]) for (const [s, t] of [[-0.5, p], [0.5, p], [0.5, q], [-0.5, p], [0.5, q], [-0.5, q]]) { const r = at(s, t); tuft.push(r[0], r[1], r[2], -n, 0.3, c, r[3], r[4]); } }
-    this.kinds = { rock0: inst(ball(3)), rock1: inst(ball(8)), rock2: inst(ball(21)), post: inst(post), thorn: inst(spine), ribs: inst(ribs), tuft: inst(tuft) };
+    this.kinds = { rock0: inst(ball(3)), rock1: inst(ball(8)), rock2: inst(ball(21)), post: inst(post), thorn: inst(spine), ribs: inst(ribs), tuft: inst(tuft), fall: inst(ball(8)) };
     // 枯れ草の細い葉
     { const c = document.createElement('canvas'), x = c.getContext('2d'), R = makeRng(4), t = this.straw = gl.createTexture(); c.width = c.height = 256; for (let i = 0; i < 85; i++) { const a = 128 + (R() - 0.5) * 90, e = clamp(a + (R() - 0.5) * 190, 5, 251), h = 90 + R() * 158, L = 120 + R() * 110 | 0; x.fillStyle = `rgb(${L},${L},${L})`; x.beginPath(); x.moveTo(a - 2.6, 0); x.quadraticCurveTo(a, h * 0.6, e, h); x.quadraticCurveTo(a + 5, h * 0.5, a + 2.6, 0); x.fill(); }
       gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); Cosmos.wrap(gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR); }
@@ -146,15 +149,15 @@ const Dune = {
   },
   frame(cam, time, blur) {
     const gl = Render.gl, X = Cosmos; Render.resize(); const W = Render.canvas.width, H = Render.canvas.height; Grove.pace(); X.size(W, H, (Touch.on ? 0.75e6 : 1.25e6) * Grove.fine); const w = X.w, h = X.h, asp = w / h, tan = Math.tan(cam.fov / 2), bind = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); };
-    this.gather(-cam.p[2]); const L0 = DUNE_SUN;
+    this.gather(-cam.p[2]); { const o = this.kinds.fall; o.count = this.loose.length / 11; if (o.count) { gl.bindBuffer(gl.ARRAY_BUFFER, o.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.loose), gl.DYNAMIC_DRAW); } } const L0 = DUNE_SUN;
     const vp = M4.mul(M4.perspective(cam.fov, asp, 0.15, 1100), M4.view(cam.right, cam.up, cam.fwd, cam.p)), lr = V.norm(V.cross([0, 1, 0], L0)), lu = V.cross(L0, lr), ext = 46, tx = 2 * ext / 2048, at = cam.p.map((x, i) => x + (i === 1 ? 0 : cam.fwd[i] * 34)), sa = Math.round(V.dot(at, lr) / tx) * tx, sb = Math.round(V.dot(at, lu) / tx) * tx, sc = V.dot(at, L0), lvp = M4.mul(M4.ortho(ext, ext, 120), M4.view(lr, lu, L0.map((x) => -x), [0, 1, 2].map((i) => lr[i] * sa + lu[i] * sb + L0[i] * sc)));
-    const K = this.kinds, KIND = { rock0: 0, rock1: 0, rock2: 0, post: 1, thorn: 2, ribs: 3, tuft: 4 }, batch = (u, k) => { const o = K[k]; if (!o.count) return; if (u.uKind) gl.uniform1i(u.uKind, KIND[k]); gl.bindVertexArray(o.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, o.n, o.count); }, one = (u, it) => { const m = X.mesh[it.mesh]; gl.uniform3fv(u.uP, it.p); gl.uniform4fv(u.uQ, it.q); gl.uniform3fv(u.uS, it.s); gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
-    const gaps = new Float32Array(24).fill(-1e6); this.gaps.slice(0, 8).forEach((g, i) => gaps.set([g.c, g.h, 0], i * 3));
+    const K = this.kinds, KIND = { rock0: 0, rock1: 0, rock2: 0, post: 1, thorn: 2, ribs: 3, tuft: 4, fall: 0 }, batch = (u, k) => { const o = K[k]; if (!o.count) return; if (u.uKind) gl.uniform1i(u.uKind, KIND[k]); gl.bindVertexArray(o.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, o.n, o.count); }, one = (u, it) => { const m = X.mesh[it.mesh]; gl.uniform3fv(u.uP, it.p); gl.uniform4fv(u.uQ, it.q); gl.uniform3fv(u.uS, it.s); gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
+    const gaps = new Float32Array(24).fill(-1e6); this.gaps.slice(0, 8).forEach((g, i) => gaps.set([g.c, g.h, 0], i * 3)); const falls = new Float32Array(12); Gorge.falls.filter((f) => f.z > 0).forEach((f, i) => falls.set([f.d, 0, f.z * f.s], i * 3));
     gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
     bind(1, null); gl.bindFramebuffer(gl.FRAMEBUFFER, Grove.shFbo); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
     gl.useProgram(this.cast.p); gl.uniformMatrix4fv(this.cast.u.uVP, false, lvp); for (const k in K) if (k !== 'tuft') batch(this.cast.u, k); gl.useProgram(this.beastCast.p); gl.uniformMatrix4fv(this.beastCast.u.uVP, false, lvp); for (const it of this.items) one(this.beastCast.u, it); gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, X.ms); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); bind(1, Grove.shTex); bind(0, Grove.noise);
-    const use = (p) => { const u = p.u; gl.useProgram(p.p); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uLVP) gl.uniformMatrix4fv(u.uLVP, false, lvp); if (u.uEye) gl.uniform3fv(u.uEye, cam.p); if (u.uSun) gl.uniform3fv(u.uSun, L0); if (u.uTime) gl.uniform1f(u.uTime, time); if (u.uTex) gl.uniform1i(u.uTex, 0); if (u.uSh) gl.uniform1i(u.uSh, 1); if (u.uGap) gl.uniform3fv(u.uGap, gaps); if (u.uR) { gl.uniform3fv(u.uR, cam.right); gl.uniform3fv(u.uU, cam.up); } if (u.uF) gl.uniform3fv(u.uF, cam.fwd); if (u.uTan) gl.uniform2f(u.uTan, tan * asp, tan); return u; };
+    const use = (p) => { const u = p.u; gl.useProgram(p.p); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uLVP) gl.uniformMatrix4fv(u.uLVP, false, lvp); if (u.uEye) gl.uniform3fv(u.uEye, cam.p); if (u.uSun) gl.uniform3fv(u.uSun, L0); if (u.uTime) gl.uniform1f(u.uTime, time); if (u.uTex) gl.uniform1i(u.uTex, 0); if (u.uSh) gl.uniform1i(u.uSh, 1); if (u.uGap) gl.uniform3fv(u.uGap, gaps); if (u.uFall) gl.uniform3fv(u.uFall, falls); if (u.uR) { gl.uniform3fv(u.uR, cam.right); gl.uniform3fv(u.uU, cam.up); } if (u.uF) gl.uniform3fv(u.uF, cam.fwd); if (u.uTan) gl.uniform2f(u.uTan, tan * asp, tan); return u; };
     let u = use(this.beast); gl.uniform3fv(u.uBlastP, X.blast ? X.blast.p : [0, 1e5, 0]); gl.uniform3fv(u.uBlastC, X.blast ? X.blast.c : [0, 0, 0]); for (const it of this.items) { gl.uniform1f(u.uFlash, it.flash || 0); gl.uniform1f(u.uSeed, it.seed || 0); gl.uniform1f(u.uGlow, it.glow ?? 1); gl.uniform1f(u.uLit, it.lit ?? 1); one(u, it); }
     u = use(this.plant); gl.uniform1i(u.uLeaf, 2); bind(2, this.straw); for (const k in K) batch(u, k);
     use(this.gorge); gl.bindVertexArray(this.bed.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.bed.n, this.bed.rows);

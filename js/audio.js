@@ -98,6 +98,7 @@ const Sound = {
     for (const [u, v, q, g] of [[760, 980, 3.5, 0.65], [1700, 2350, 5, 1.7], [3000, 3500, 6, 1.1]]) { const b = c.createBiquadFilter(), m = c.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(u, on); b.frequency.linearRampToValueAtTime(v, on + 0.022); m.gain.value = g; throat.connect(b); b.connect(m); m.connect(gate); }
     rasp.start(on); rasp.stop(end + 0.02);
   },
+  landslide(p) { this.tone(0.9 * p, 88, 22, 1.7); this.burst(1.1 * p, 1500, 60, 2.2, 'lowpass'); this.burst(0.45 * p, 4200, 500, 0.8); for (const t of [260, 520, 700, 980]) setTimeout(() => this.thud(0.45 * p), t); },
   // 谷にひびく角笛
   horn() { for (const [f, w, l] of [[196, 0, 0.35], [262, 330, 0.95]]) setTimeout(() => { this.tone(0.20, f, f * 1.01, l, 'sawtooth'); this.tone(0.14, f * 1.5, f * 1.51, l, 'triangle'); }, w); },
   siren() { for (const i of [0, 1, 2]) setTimeout(() => this.tone(0.14, 440, 880, 0.3, 'square'), i * 380); },
