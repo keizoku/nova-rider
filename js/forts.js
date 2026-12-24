@@ -151,5 +151,13 @@ const FORTS = [
       if (!F.cut) { for (const [d, i, c] of segs) if (c > -L + HALL && c < 0 && d < 2000) put('cave' + i % 3, 0, c, { r: 90, ...rock, tint: [1.5, 1.35, 1.2] }); if (z < 200) { put('grotto', 0, -L + HALL, { r: 1300, ...rock, tint: [1.5, 1.35, 1.2] }); F.core(t, 'heart', [0.15, 1.0, 0.55]); } }
     } },
 ];
-// その面で出る要塞。要塞だけの時は毎回、ほかでは5面ごとに1つずつ進む
-const fortOf = (mode, stage) => FORTS[(Math.max(1, mode === 'fort' ? stage : Math.floor(stage / FORT)) - 1) % FORTS.length];
+// 次に出る要塞。一度飛んだら次の要塞へ進み、順番はページを閉じても覚えておく（最初から始めても、やられた後も、同じ要塞が続かない）
+const FortTurn = {
+  no: -1, used: false,
+  next() {
+    if (this.no < 0) this.no = Math.max(0, Math.floor(+store.get('fort', 0)) || 0) % FORTS.length;
+    return FORTS[(this.no + (this.used ? 1 : 0)) % FORTS.length];
+  },
+  take() { const K = this.next(); this.no = FORTS.indexOf(K); this.used = false; return K; },
+  fly() { if (!this.used) { this.used = true; store.set('fort', (this.no + 1) % FORTS.length); } },      // 実際に飛び始めた
+};

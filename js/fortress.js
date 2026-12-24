@@ -80,9 +80,9 @@ const Fortress = {
   rolling() { return this.rollT >= 0; },
 
   reset() {
-    Space.reset.call(this); const n = this.hard, F = FORT_SET, again = this.lost === Game.mode + Game.stage; this.lost = '';      // やられた後は、接近を飛ばして溝の入口から
-    this.K = fortOf(Game.mode, Game.stage); this.rush = 0; this.rocks = []; this.len = 3000 + Math.min(1600, n * 300); this.boxes = []; this.shots = []; this.phase = 'approach'; this.t = 0; this.lock = 0; this.ammo = 2; this.rollT = -9; this.spinR = 0; this.pull = false; this.fade = 0; this.gone = this.told = this.over = this.cut = false; this.white = 0; this.wallT = 0; this.wave1 = 3; this.beep = 0; this.speed = F.cruise;
-    const K = this.K, low = !!(K.round || K.open); Player.p = [0, again ? (low ? -14 : 60) : low ? K.start * 0.09 : 900, again ? 330 : K.start]; Player.pitch = this.pitch = again && low ? 0 : -0.1; Player.v = [0, 0, -F.cruise];
+    Space.reset.call(this); const n = this.hard, F = FORT_SET;
+    this.K = FortTurn.take(); this.rush = 0; this.rocks = []; this.len = 3000 + Math.min(1600, n * 300); this.boxes = []; this.shots = []; this.phase = 'approach'; this.t = 0; this.lock = 0; this.ammo = 2; this.rollT = -9; this.spinR = 0; this.pull = false; this.fade = 0; this.gone = this.told = this.over = this.cut = false; this.white = 0; this.wallT = 0; this.wave1 = 3; this.beep = 0; this.speed = F.cruise;
+    const K = this.K, low = !!(K.round || K.open); Player.p = [0, low ? K.start * 0.09 : 900, K.start]; Player.pitch = this.pitch = -0.1; Player.v = [0, 0, -F.cruise];
     this.build(n); if (Game.hp > 0) Game.heal(30);      // 突入の前に、少し修理
   },
   begin() { this.queue = []; this.total = this.left = 0; },
@@ -130,7 +130,7 @@ const Fortress = {
 
   step(dt, c) {
     const P = Player, F = FORT_SET, G = Game; G.time += dt; this.t += dt; this.tip += dt;
-    this.tense = this.phase !== 'blow';
+    this.tense = this.phase !== 'blow'; if (this.t > 1.5) FortTurn.fly();
     this.rollT = this.rollT >= 0 ? this.rollT + dt : -9; if (this.rollT > F.roll) this.rollT = -9; this.loopCool -= dt; this.burst -= dt; this.wallT -= dt; this.comboT -= dt;
     if (this.phase === 'blow') { this.blow(dt); this.sweep(dt); return; }
     const z = P.p[2], free = clamp((z - 40) / 420, 0, 1);      // 1 は要塞の外、0 は溝の中
@@ -150,7 +150,7 @@ const Fortress = {
     this.fly(dt); this.sweep(dt); this.boxes = this.boxes.filter((b) => !b.gone && b.p[2] < P.p[2] + 90);
     for (const e of this.foes) if (e.hp > 0 && (e.kind === 'turret' ? e.p[2] > P.p[2] + 60 : e.state === 'leave' && e.t > 3)) e.hp = -1;
     this.foes = this.foes.filter((e) => e.hp > 0);
-    if (G.dead) { this.lost = G.mode + G.stage; if (Math.random() < dt * 14) this.boom(P.p.map((x) => x + (Math.random() - 0.5) * 6), 3); return; }
+    if (G.dead) { if (Math.random() < dt * 14) this.boom(P.p.map((x) => x + (Math.random() - 0.5) * 6), 3); return; }
     this.missiles(dt); if (this.phase === 'blow') return;
     // 進みぐあい
     const left = P.p[2] + this.len;
