@@ -86,7 +86,7 @@ const Game = {
     const n = this.wave;
     if (this.scene === Fortress) { const K = Fortress.K; return `${K.name}：${K.brief}`; }
     if (this.scene === Speeder) return n === 1 ? '森を駆け抜けろ！ 追っ手を倒せ' : '新しい追っ手だ！';
-    if (this.scene === Strider) return n % 3 === 0 ? '最後に大型が来る！' : n === 1 ? '鳥を駆って谷を抜けろ！ 追っ手を倒せ' : '空を飛ぶ追っ手も混ざっている';
+    if (this.scene === Strider) return n % 3 === 0 ? (n % 6 ? '最後に砲車が来る！' : '最後に大型が来る！') : n === 1 ? '鳥を駆って谷を抜けろ！ 追っ手を倒せ' : 'スピーダーと空の敵が追ってくる';
     return n % 3 === 0 ? '大きな砲艦が来る！ 横から撃て' : n % 2 === 0 ? '赤いエースが混ざっている' : '敵の編隊を撃ち落とせ';
   },
 
