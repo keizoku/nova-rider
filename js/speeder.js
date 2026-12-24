@@ -69,7 +69,7 @@ const Speeder = {
     G.stop -= dt; dt = Math.min(dt, 0.1) * (G.dead ? 0.5 : G.stop > 0 && G.effects ? 0.2 : 1);
     const n = Math.max(1, Math.ceil(dt * 60 - 0.01)); for (let i = 0; i < n; i++) this.step(dt / n, ctl);
     G.shake = Math.max(0, G.shake - dt * 1.8); G.inv -= dt; G.beatT = G.hp > 0 && G.hp <= 30 ? (G.beatT || 0) - dt : 0; if (G.beatT < 0) { G.beatT = 1; Sound.beat(); }
-    Sound.update(this.speed * 0.8, 0, true); this.hum(dt); Music.step(); if (!G.dead) this.bird(dt);
+    Sound.update(this.speed * 0.55, 0, true); this.hum(dt); Music.step(); if (!G.dead) this.bird(dt);
   },
 
   step(dt, c) {

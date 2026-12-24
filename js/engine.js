@@ -5,34 +5,33 @@ Object.assign(Sound, {
   // 左右の位置を付けて、出口へつなぐ
   side(pan = 0) { const c = this.ctx, n = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (n.pan) n.pan.value = clamp(pan, -1, 1); n.connect(this.out); return n; },
 
-  // バイク1台分の声。のこぎり波のうなりを速く脈打たせ、その上に、かん高い笛のような音を重ねる
+  // バイク1台分の声。角の取れた中くらいの高さのうなりに、ごく細かい震えと、薄い空気の音を重ねる。低い響きとジリジリした音は出さない
   bikeVoice() {
     const c = this.ctx, node = (k) => { const g = c.createGain(); g.gain.value = k; return g; }, osc = (type, to, k = 1) => { const o = c.createOscillator(), g = node(k); o.type = type; o.connect(g); g.connect(to); o.start(); return o; }, filt = (type, q) => { const f = c.createBiquadFilter(); f.type = type; f.Q.value = q; return f; };
-    const out = node(0), pan = this.side(), low = filt('lowpass', 5), mid = filt('bandpass', 3.5), throat = node(0.6), sing = node(0.6), sum = node(1); out.connect(pan); throat.connect(out); sing.connect(out); low.connect(throat); mid.connect(throat); sum.connect(low); sum.connect(mid);
-    const v = { out, pan, low, mid, throat, sing, a: osc('sawtooth', sum, 0.42), b: osc('sawtooth', sum, 0.36), sub: osc('square', sum, 0.30), high: osc('triangle', sing, 0.24), high2: osc('sine', sing, 0.16), deep: node(0.4), deep2: node(0.3), foe: null, was: 0 };
-    v.beat = osc('triangle', v.deep); v.deep.connect(throat.gain); v.beat.connect(v.deep2); v.deep2.connect(sing.gain); v.wob = c.createOscillator(); v.wobK = node(9); v.wob.frequency.value = 5.3; v.wob.connect(v.wobK); v.wobK.connect(v.high.frequency); v.wobK.connect(v.high2.frequency); v.wob.start();
-    const s = c.createBufferSource(), h = this.hissF = filt('bandpass', 1.2), hg = v.hiss = node(0.1); s.buffer = this.noise; s.loop = true; s.connect(h); h.connect(hg); hg.connect(throat); s.start(); v.hissF = h; return v;
+    const out = node(0), pan = this.side(), low = filt('lowpass', 0.7), throat = node(0.8); out.connect(pan); low.connect(throat); throat.connect(out);
+    const v = { out, pan, low, throat, a: osc('triangle', low, 0.55), b: osc('sawtooth', low, 0.20), sub: osc('sine', low, 0.10), high: osc('sine', low, 0.16), high2: osc('sine', low, 0.05), deep: node(0.1), foe: null, was: 0 };
+    v.beat = osc('sine', v.deep); v.deep.connect(throat.gain); v.wob = c.createOscillator(); v.wobK = node(4); v.wob.frequency.value = 4.6; v.wob.connect(v.wobK); v.wobK.connect(v.a.frequency); v.wobK.connect(v.b.frequency); v.wob.start();
+    const s = c.createBufferSource(), h = v.hissF = filt('bandpass', 0.9); v.hiss = node(0.05); s.buffer = this.noise; s.loop = true; s.connect(h); h.connect(v.hiss); v.hiss.connect(throat); s.start(); return v;
   },
   // s は速さ（0〜1）、load は踏みこみ（-1〜1）、lean は曲がり具合（0〜1）、k は高さの倍率
   bikeSet(v, s, load, lean, k, vol, pan) {
-    const t = this.ctx.currentTime, set = (p, x, tc = 0.06) => p.setTargetAtTime(x, t, tc), push = Math.max(0, load), f = (62 + 92 * s + 26 * push + 10 * lean) * k;
-    set(v.a.frequency, f); set(v.b.frequency, f * 1.012 + 0.9); set(v.sub.frequency, f / 2); set(v.high.frequency, f * 8.03); set(v.high2.frequency, f * 12.1); set(v.beat.frequency, (10 + 19 * s + 7 * push) * Math.sqrt(k));
-    set(v.low.frequency, 260 + 900 * s * s + 1100 * push + 260 * lean); set(v.mid.frequency, 700 + 1100 * s + 700 * push); set(v.hissF.frequency, 1300 + 2600 * s); set(v.hiss.gain, 0.05 + 0.22 * s + 0.2 * push);
-    set(v.deep.gain, 0.26 + 0.16 * lean + 0.12 * push); set(v.deep2.gain, 0.22 + 0.2 * lean); set(v.out.gain, vol, 0.05); if (v.pan.pan) set(v.pan.pan, clamp(pan, -1, 1), 0.04);
+    const t = this.ctx.currentTime, set = (p, x, tc = 0.08) => p.setTargetAtTime(x, t, tc), push = Math.max(0, load), f = (190 + 250 * s + 80 * push + 45 * Math.min(0, load) + 30 * lean) * k;
+    set(v.a.frequency, f); set(v.b.frequency, f * 1.007 + 0.6); set(v.sub.frequency, f / 2); set(v.high.frequency, f * 2.004); set(v.high2.frequency, f * 3.01); set(v.beat.frequency, (24 + 26 * s + 6 * push) * Math.sqrt(k));
+    set(v.low.frequency, f * (1.9 + 0.9 * push + 0.4 * s)); set(v.hissF.frequency, 700 + 900 * s); set(v.hiss.gain, 0.05 + 0.10 * s + 0.06 * push); set(v.deep.gain, 0.10 + 0.10 * lean + 0.07 * push); set(v.out.gain, vol, 0.07); if (v.pan.pan) set(v.pan.pan, clamp(pan, -1, 1), 0.04);
   },
   // 毎コマ呼ぶ。foes は { e, l 距離, pan, speed }
   ride(o, foes, dt) {
     if (!this.ctx) return; if (!this.bikes) this.bikes = [this.bikeVoice(), this.bikeVoice(), this.bikeVoice()];
     const [me, ...rest] = this.bikes, s = clamp(o.speed / 78, 0, 1), T = this.ctx.currentTime, swell = 1 + 0.14 * Math.sin(T * 1.9) * Math.sin(T * 0.7 + 1);
-    this.bikeSet(me, s, o.load, o.lean, 1, o.dead ? 0 : (0.05 + 0.36 * s * s * s + 0.26 * Math.max(0, o.load) + 0.07 * o.lean) * swell * (1 + 0.5 * Math.min(0, o.load)), o.pan * 0.35);
+    this.bikeSet(me, s, o.load, o.lean, 1, o.dead ? 0 : (0.030 + 0.062 * s * s + 0.045 * Math.max(0, o.load) + 0.014 * o.lean) * swell * (1 + 0.5 * Math.min(0, o.load)), o.pan * 0.35);
     // 敵のバイク。近づくと高く大きく、遠ざかると低くなる
     for (const v of rest) if (v.foe && !foes.some((q) => q.e === v.foe && q.l < 75)) { v.foe = null; v.out.gain.setTargetAtTime(0, T, 0.08); }
     for (const q of foes.slice().sort((a, b) => a.l - b.l)) { if (q.l > 70 || rest.some((v) => v.foe === q.e)) continue; const v = rest.find((v) => !v.foe); if (!v) break; v.foe = q.e; v.was = q.l; }
-    for (const v of rest) { const q = v.foe && foes.find((q) => q.e === v.foe); if (!q) continue; const go = clamp((q.l - v.was) / Math.max(dt, 0.004), -60, 60); v.was = q.l; v.go = damp(v.go || 0, go, 8, dt); this.bikeSet(v, clamp(q.speed / 78, 0, 1), 0.15, 0.3, 1.24 * (1 - v.go / 170), 0.62 / (1 + (q.l / 10) ** 2), q.pan); }
+    for (const v of rest) { const q = v.foe && foes.find((q) => q.e === v.foe); if (!q) continue; const go = clamp((q.l - v.was) / Math.max(dt, 0.004), -60, 60); v.was = q.l; v.go = damp(v.go || 0, go, 8, dt); this.bikeSet(v, clamp(q.speed / 78, 0, 1), 0.15, 0.3, 1.24 * (1 - v.go / 170), 0.20 / (1 + (q.l / 10) ** 2), q.pan); }
   },
   quiet() { if (this.bikes) for (const v of this.bikes) { v.foe = null; v.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12); } },
-  // 加速した時の、ひと声
-  surge() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(330, t + 0.38); o.frequency.exponentialRampToValueAtTime(210, t + 1.0); f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2400, t + 0.4); f.frequency.exponentialRampToValueAtTime(700, t + 1.0); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.42, t + 0.22); g.gain.exponentialRampToValueAtTime(0.001, t + 1.0); o.connect(f); f.connect(g); g.connect(this.out); o.start(t); o.stop(t + 1.02); },
+  // 加速した時の、すっと高くなるひと声
+  surge() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(660, t + 0.45); o.frequency.exponentialRampToValueAtTime(500, t + 1.1); f.type = 'lowpass'; f.Q.value = 0.7; f.frequency.value = 1300; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.06, t + 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1); o.connect(f); f.connect(g); g.connect(this.out); o.start(t); o.stop(t + 1.12); },
 
   // 短い雑音の粒。at 秒あとに鳴る
   grain(to, at, len, type, f0, f1, q, vol) { const c = this.ctx, t = c.currentTime + at, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len); s.connect(b); b.connect(g); g.connect(to); s.start(t, Math.random() * 1.5); s.stop(t + len + 0.01); },

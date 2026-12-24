@@ -84,8 +84,21 @@ void main(){ vec2 u = v*0.5+0.5; vec4 c = texture(uT,u); vec3 s = c.rgb; if(c.a>
   vec2 e = 1.0/vec2(textureSize(uS,0)); vec4 f = vec4(0.0); for(int x=0;x<4;x++) for(int y=0;y<4;y++) f += texture(uS,u+(vec2(x,y)-1.5)*e*1.25);      // 光の筋のざらつきをならす
   o = vec4(s*f.a/16.0+f.rgb/16.0,1.0); }`;
 
+// 森の色合い。青緑の日かげ、赤茶の幹、奥の白く明るいすき間
+const GROVE_TINT = [
+  ['mix(vec3(0.050,0.072,0.064),vec3(0.105,0.140,0.115),smoothstep(-0.05,0.55,u))+vec3(1.0,0.74,0.42)', 'mix(vec3(0.028,0.056,0.057),vec3(0.112,0.168,0.162),smoothstep(-0.03,0.42,u))+vec3(0.94,0.90,0.74)'],
+  ['mix(vec3(0.036,0.032,0.022),vec3(0.128,0.162,0.146),', 'mix(vec3(0.026,0.030,0.024),vec3(0.108,0.168,0.164),'],
+  ['mix(vec3(1.10,0.92,0.80),vec3(0.86,0.92,0.92),', 'mix(vec3(1.16,0.80,0.64),vec3(0.86,0.74,0.68),'],
+  ['moss = smoothstep(0.50,0.62,a+0.24', 'moss = smoothstep(0.60,0.74,a+0.24'],
+  ['mix(vec3(1.05,1.08,0.72),vec3(1.30,1.18,0.55),', 'mix(vec3(0.80,1.02,0.74),vec3(1.00,1.12,0.60),'],
+  ['mix(vec3(0.46,0.58,0.50),vec3(0.66,0.70,0.42),vR)', 'mix(vec3(0.36,0.56,0.52),vec3(0.54,0.68,0.46),vR)'],
+  ['vec3(1.0,0.78,0.46)*s*0.0085', 'vec3(0.88,0.88,0.72)*s*0.0068'],
+  ['vec3(0.72,0.74,0.66)+vec3(2.2,1.7,1.0)', 'vec3(0.80,0.92,0.90)+vec3(1.9,1.7,1.3)'],
+  ['min(1.0,0.06/max(l,1e-5))', 'min(1.0,0.085/max(l,1e-5))'],
+];
+
 const Grove = {
-  ready: false, items: [], kinds: {}, trees: new Map(), last: null,
+  ready: false, items: [], kinds: {}, trees: new Map(), last: null, mod: (s) => GROVE_TINT.reduce((t, [a, b]) => t.split(a).join(b), s),      // 森の色合い。mod は、密林（js/jungle.js）が描き方の一部を置きかえる所
   // ---- 森の並び。場所ごとに、いつも同じ物が立つ ----
   rnd(x, z, k) { let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(k + this.seed, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, seed: 7,
   tree(i, k) {
@@ -100,15 +113,15 @@ const Grove = {
   logs(x, z, R, fn) { const L = GROVE.log; for (let i = Math.floor((x - R) / L); i <= Math.floor((x + R) / L); i++) for (let k = Math.floor((z - R) / L); k <= Math.floor((z + R) / L); k++) { const g = this.log(i, k); if (g) fn(g); } },
 
   init() {
-    const gl = Render.gl, P = (v, f) => Render.program(v, f); Cosmos.base();
+    const gl = Render.gl, P = (v, f) => Render.program(this.mod(v), this.mod(f)); Cosmos.base();
     this.plant = P(PLANT_VS, PLANT_FS); this.cast = P(PLANT_VS, '#version 300 es\nprecision lowp float; void main(){}'); this.land = P(LAND_VS, LAND_FS); this.ride = P(MODEL_VS, RIDE_FS); this.rideCast = P(MODEL_VS, '#version 300 es\nprecision lowp float; void main(){}'); this.air = P(FULL_VS, AIR_FS); this.shaft = P(FULL_VS, SHAFT_FS); this.blur = P(FULL_VS, BLUR_FS);
-    for (const k in BIKES) Cosmos.add(k, BIKES[k]());
+    for (const k in BIKES) if (!Cosmos.mesh[k]) Cosmos.add(k, BIKES[k]());
     // くり返して使える、まだら模様。r 雲、g 裂け目、b こまかな粒、a 大きな雲
     const N = 256, px = new Uint8Array(N * N * 4), grid = (n, s) => { const R = makeRng(s), g = Float32Array.from({ length: n * n }, R); return (u, v) => { const x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y); let a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const q = (c, d) => g[(d % n) * n + c % n]; return lerp(lerp(q(i, j), q(i + 1, j), a), lerp(q(i, j + 1), q(i + 1, j + 1), a), b); }; };
     const g = [5, 10, 20, 40, 80, 128].map((n, i) => grid(n, i + 3)), w = [4, 8, 16].map((n, i) => grid(n, i + 21)), cr = [12, 24, 48].map((n, i) => grid(n, i + 31));
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N, f = g.map((k) => k(u, v)), i = (y * N + x) * 4, S = (k) => clamp((k - 0.5) * 1.5 + 0.5, 0, 1) * 255; px[i] = S(f[0] * 0.36 + f[1] * 0.27 + f[2] * 0.17 + f[3] * 0.12 + f[4] * 0.08); px[i + 1] = clamp(cr.reduce((s, k, n) => s + Math.min(1, Math.abs(k(u, v) - 0.5) * 3.6) * [0.5, 0.3, 0.2][n], 0), 0, 1) * 255; px[i + 2] = S(f[3] * 0.3 + f[4] * 0.35 + f[5] * 0.35); px[i + 3] = S(w[0](u, v) * 0.5 + w[1](u, v) * 0.32 + w[2](u, v) * 0.18); }
     const tex = (src, wrap, w, h) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); w ? gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src) : gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
-    gl.activeTexture(gl.TEXTURE0); this.noise = tex(px, gl.REPEAT, N, N); const twig = this.leaf(1); this.fern = tex(this.leaf(0), gl.CLAMP_TO_EDGE); this.twig = tex(twig, gl.CLAMP_TO_EDGE); this.weed = tex(this.leaf(2), gl.CLAMP_TO_EDGE); this.top = tex(Woods.canopy(twig), gl.REPEAT); this.skin = Woods.bake();
+    gl.activeTexture(gl.TEXTURE0); this.noise = tex(px, gl.REPEAT, N, N); const twig = this.leaf(1); this.fern = tex(this.leaf(0), gl.CLAMP_TO_EDGE); this.twig = tex(twig, gl.CLAMP_TO_EDGE); this.weed = tex(this.leaf(2), gl.CLAMP_TO_EDGE); this.top = tex(Woods.canopy(twig), gl.REPEAT); this.skin = Cosmos.skin || (Cosmos.skin = Woods.bake());
     // 形
     const inst = (d) => { const vao = gl.createVertexArray(), b = gl.createBuffer(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); [3, 3, 2].reduce((o, n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, o); return o + n * 4; }, 0); gl.bindBuffer(gl.ARRAY_BUFFER, buf); [3, 3, 4, 1].reduce((o, n, i) => { gl.enableVertexAttribArray(i + 3); gl.vertexAttribPointer(i + 3, n, gl.FLOAT, false, 44, o); gl.vertexAttribDivisor(i + 3, 1); return o + n * 4; }, 0); gl.bindVertexArray(null); return { vao, buf, n: d.length / 8, d: [], count: 0 }; };
     const strip = (rows) => { const d = [], M = rows[0].length, nor = (i, j) => { const a = rows[Math.min(rows.length - 1, i + 1)][j], b = rows[Math.max(0, i - 1)][j], c = rows[i][Math.min(M - 1, j + 1)], e = rows[i][Math.max(0, j - 1)]; return V.norm(V.cross([0, 1, 2].map((k) => c[k] - e[k]), [0, 1, 2].map((k) => a[k] - b[k]))); }; for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < M; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const r = rows[i + a][j + b]; d.push(r[0], r[1], r[2], ...nor(i + a, j + b), r[3], r[4]); } return d; };
@@ -154,7 +167,7 @@ const Grove = {
       if (d < 75) for (let i = 0; i < 5; i++) { const a = t.a + i * 1.26, r = t.r * 1.75 + 0.3 + (i * 0.31 + t.s) % 0.6, x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r, s = 0.9 + (i * 0.43 + t.s) % 0.8; put('fern', [x, landAt(x, z) - 0.05, z], [s, s, s], turn(a, 0, 0), (i * 0.29 + t.s) % 1); }
     });
     const C = GROVE.fern, R = low ? 42 : GROVE.fernView; for (let i = Math.floor((X - R) / C); i <= (X + R) / C; i++) for (let k = Math.floor((Z - R) / C); k <= (Z + R) / C; k++) {
-      const r = (n) => this.rnd(i, k, n + 80), x = (i + r(1)) * C, z = (k + r(2)) * C; if (!see(x, z, R, 5)) continue; const patch = Math.sin(x * 0.09 + 1.7 * Math.sin(z * 0.05)) + Math.sin(z * 0.11 + x * 0.03), t = r(3); if (t > 0.60 + patch * 0.26) { if (t > 0.968) { const s = 0.35 + r(4) * 1.0; put('rock', [x, landAt(x, z) - s * 0.25, z], [s * 1.2, s * 0.8, s], turn(r(5) * 6, 0.2, 0), r(6)); } continue; } const s = 0.6 + r(4) * 1.15; put('fern', [x, landAt(x, z) - 0.06, z], [s, s * (0.8 + r(6) * 0.4), s], turn(r(5) * 6.28, 0, 0), r(7));
+      const r = (n) => this.rnd(i, k, n + 80), x = (i + r(1)) * C, z = (k + r(2)) * C; if (!see(x, z, R, 5)) continue; const patch = Math.sin(x * 0.09 + 1.7 * Math.sin(z * 0.05)) + Math.sin(z * 0.11 + x * 0.03), t = r(3); if (t > 0.76 + patch * 0.20) { if (t > 0.968) { const s = 0.35 + r(4) * 1.0; put('rock', [x, landAt(x, z) - s * 0.25, z], [s * 1.2, s * 0.8, s], turn(r(5) * 6, 0.2, 0), r(6)); } continue; } const s = 0.8 + r(4) * 1.25; put('fern', [x, landAt(x, z) - 0.06, z], [s, s * (0.8 + r(6) * 0.4), s], turn(r(5) * 6.28, 0, 0), r(7));
     }
     { const C2 = 1.55, R2 = low ? 18 : 38; for (let i = Math.floor((X - R2) / C2); i <= (X + R2) / C2; i++) for (let k = Math.floor((Z - R2) / C2); k <= (Z + R2) / C2; k++) {      // 下草と、落ちた枝
       const r = (n) => this.rnd(i, k, n + 160), x = (i + r(1)) * C2, z = (k + r(2)) * C2; if (!see(x, z, R2, 3)) continue; const t = r(3), y = landAt(x, z); if (t > 0.965) { const l = 0.7 + r(4) * 2.0, w = 0.02 + r(5) * 0.05; put('stick', [x, y + w * 0.8, z], [w, l, w], Q.mul(Q.yaw(r(6) * 6.28), [0, 0, Math.sin(0.76), Math.cos(0.76)]), r(7)); continue; }

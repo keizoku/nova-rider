@@ -6,7 +6,7 @@
 <title>NOVA RIDER</title>
 <meta name="description" content="戦闘機で宇宙を飛び、空中バイクで巨木の森を駆け抜ける、3Dアクションゲーム">
 <style>
-  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --dune: #e08a4f; --alert: #ff5a3c;
+  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --dune: #e08a4f; --vine: #3fb8a0; --alert: #ff5a3c;
     --l: env(safe-area-inset-left); --r: env(safe-area-inset-right); --t: env(safe-area-inset-top); --b: env(safe-area-inset-bottom); }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
@@ -99,7 +99,7 @@
   #note { min-height: 1.4em; margin: 8px 0; font-size: 13px; font-weight: 700; color: var(--amber); }
   .cap { margin: 4px 0 8px; font-size: 13px; font-weight: 700; } .cap i { font-style: normal; margin-left: 12px; } .cap i::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--c); }
   #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
-  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .fort { border-bottom-color: var(--alert); }
+  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .fort { border-bottom-color: var(--alert); }
   #levels button[aria-current] { background: rgb(38 58 84 / .95); color: var(--amber); } #levels button:hover, #modes button:hover { background: rgb(38 58 84 / .92); }
   details { margin-top: 16px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--line); } summary { font-size: 14px; font-weight: 700; cursor: pointer; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin-top: 12px; font-size: 13px; line-height: 1.6; } dt { font-weight: 700; color: var(--amber); }
@@ -136,27 +136,28 @@
 </div>
 <div id="menu"><div id="card">
   <h1>NOVA <em>RIDER</em></h1>
-  <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走れ。</p>
+  <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走り、つるで密林を渡れ。</p>
   <p id="state" hidden></p>
   <p id="result" hidden></p>
   <div id="modes" role="group" aria-label="遊び方を選ぶ">
-    <button data-m="story" style="--c: var(--amber)">作戦<span>宇宙、森、荒野を順に進む。5つ目ごとに巨大要塞</span></button>
+    <button data-m="story" style="--c: var(--amber)">作戦<span>宇宙と、森、荒野、密林を順に進む。5つ目ごとに巨大要塞</span></button>
     <button data-m="space" style="--c: var(--sky)">宇宙だけ<span>戦闘機で飛び回り、敵の編隊を撃ち落とす</span></button>
     <button data-m="fort" style="--c: var(--alert)">要塞だけ<span>黒い月、鉄の王冠、光の輪、岩の巣。姿の違う要塞に挑む</span></button>
     <button data-m="forest" style="--c: var(--moss)">森だけ<span>空中バイクで木の間を抜け、追っ手を倒す</span></button>
     <button data-m="bird" style="--c: var(--dune)">荒野だけ<span>大きな鳥にまたがって谷を走り、撃って、蹴って、踏みつける</span></button>
+    <button data-m="vine" style="--c: var(--vine)">密林だけ<span>つるからつるへ飛び移り、揺れながら撃ち、敵を蹴り飛ばす</span></button>
   </div>
   <button id="go">出撃する</button>
   <button id="again" hidden>最初からやりなおす</button>
   <p id="note" role="status"></p>
-  <p class="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--alert)">要塞</i></p>
+  <p class="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--vine)">密林</i><i style="--c: var(--alert)">要塞</i></p>
   <div id="levels"></div>
   <details><summary>操作と遊び方</summary>
     <dl class="d">
       <dt>マウス / 矢印 / WASD</dt><dd>向きを変える。森では、上下で高さを変える</dd>
       <dt>クリック / E</dt><dd>ビーム。押し続けると連射。赤い枠の敵を自動で狙う</dd>
       <dt>Shift</dt><dd>加速</dd>
-      <dt>スペース</dt><dd>宇宙では宙返り、森では急ブレーキ。どちらも、後ろの敵を前へ行かせる。荒野ではジャンプ</dd>
+      <dt>スペース</dt><dd>宇宙では宙返り、森では急ブレーキ。どちらも、後ろの敵を前へ行かせる。荒野ではジャンプ、密林ではつるを放して飛ぶ</dd>
       <dt>V</dt><dd>操縦席・乗り手の目線に切り替え</dd>
       <dt>R / M / Esc</dt><dd>最初からやりなおす / 音の切り替え / 一時停止</dd>
     </dl>
@@ -165,6 +166,7 @@
       <dt>ビーム</dt><dd>押し続けると連射。赤い枠の敵を自動で狙う</dd>
       <dt>加速</dt><dd>しばらく速く進む</dd>
       <dt>宙返り / ブレーキ</dt><dd>後ろの敵を前へ行かせる</dd>
+      <dt>飛ぶ（密林）</dt><dd>つるを放して、次のつるへ飛び移る</dd>
       <dt>操縦席 / 乗り手</dt><dd>目線の切り替え</dd>
     </dl>
     <dl>
@@ -173,6 +175,7 @@
       <dt>要塞</dt><dd>5つ目ごとに来る。4種類あり、飛ぶたびに次の要塞へ変わる。球体の「黒い月」は回る羽根、「鉄の王冠」は梁と柱、「光の輪」は点滅する光線、「岩の巣」はただよう岩（ビームで砕ける）をよけて進む。スペース（スマホは「回転」）で、弾をはじきながら回る。奥の炉心を照準に入れ続け、ロックオンしたら同じボタンでミサイルを撃つ</dd>
       <dt>森</dt><dd>横に並んだ敵には体当たり。木にぶつけて倒せる。木をぎりぎりでかわすと得点。倒木は、低い物は上を越え、高い物は下をくぐる。細い枝や若木は、折って進める</dd>
       <dt>荒野</dt><dd>谷の曲がりには、鳥が自分で沿う。左右で横へ動き、裂け目と低い岩はジャンプで越える。押し続けると、羽ばたいて長く跳ぶ。横に並んだ敵へ寄せると蹴り、上から落ちると踏みつけ。どちらも、倒すと体力が少し戻る。↑で速く、↓でゆっくり走る。敵は、二本足の機械、後ろから来るスピーダー、光る輪に爆弾を落とす空の敵、ひきに来る車輪。がけの上からは、砂漠の民がねらう。光る線から横へ外れれば当たらない。ふちの大岩か、同じ所のがけを撃ち続けると、がけが崩れて敵を巻きこむ。3波ごとに、樽を落とす砲車か大型が来る</dd>
+      <dt>密林</dt><dd>見ている方へ揺れ、見ている方へ飛ぶ。いま放せば届く時は、行き先のつるが緑に光る。空中でも左右に少し動ける。↑か加速で大きく揺れ、↓で小さく揺れる。届かないと川へ落ちて体力が減る。勢いよくぶつかると敵を蹴り飛ばし、体力が少し戻る。敵は、木の上の見張り、つるを渡る兵、空の機械。3波ごとに、川から大蛇が来る</dd>
     </dl>
   </details>
   <label class="opt">狙いの感度<input id="sens" type="range" min="0.3" max="3" step="0.1"></label>
@@ -187,14 +190,16 @@
 <script src="js/forts.js?v=7c706077"></script>
 <script src="js/warp.js?v=5d80d515"></script>
 <script src="js/woods.js?v=297b7cda"></script>
-<script src="js/grove.js?v=99ecfd4b"></script>
-<script src="js/speeder.js?v=3f046478"></script>
-<script src="js/engine.js?v=4e6ab1c7"></script>
+<script src="js/grove.js?v=4cd5ff95"></script>
+<script src="js/speeder.js?v=fbea728f"></script>
+<script src="js/engine.js?v=2bfbbb15"></script>
 <script src="js/dune.js?v=43721eb4"></script>
 <script src="js/bird.js?v=52b6a4f3"></script>
 <script src="js/pack.js?v=050fa341"></script>
 <script src="js/crag.js?v=5b8158df"></script>
+<script src="js/jungle.js?v=6d666f56"></script>
+<script src="js/vine.js?v=c05f50f6"></script>
 <script src="js/touch.js?v=a19f547d"></script>
-<script src="js/main.js?v=c00e2db6"></script>
+<script src="js/main.js?v=d095cf83"></script>
 </body>
 </html>

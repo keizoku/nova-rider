@@ -1,6 +1,6 @@
 'use strict';
 // NOVA RIDER の進行。画面、入力、場面の切り替え、記録。
-// 場面は4つ。Space（宇宙、js/space.js）、Fortress（巨大要塞、js/fortress.js）、Speeder（森、js/speeder.js）、Strider（荒野、js/bird.js）が、それぞれ update と draw を持つ
+// 場面は5つ。Space（宇宙、js/space.js）、Fortress（巨大要塞、js/fortress.js）、Speeder（森、js/speeder.js）、Strider（荒野、js/bird.js）、Swinger（密林、js/vine.js）が、それぞれ update と draw を持つ
 const $ = (id) => document.getElementById(id);
 // 同じ場所に置いたほかのゲームの記録と混ざらないように、名前の頭に nova: を付ける
 const store = { get(k, d) { try { return localStorage.getItem('nova:' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nova:' + k, v); } catch {} } };
@@ -9,14 +9,15 @@ const BEAM_COLOR = [0.35, 0.82, 0.98];
 const input = { jumpPressed: false, dashPressed: false }, keys = new Set();
 const Player = { p: [0, 0, 0], v: [0, 0, 0], yaw: 0, pitch: 0 };
 
-// 遊び方。stage は「いくつ目の面か」。5面ごとに巨大要塞が来る。作戦では、宇宙、森、宇宙、荒野、要塞の順に回る。宇宙と地上が交互に来るので、難しさ（wave）は2面ごとに上がる
+// 遊び方。stage は「いくつ目の面か」。5面ごとに巨大要塞が来る。作戦では、宇宙と地上が交互に来る。地上は、森、荒野、密林の順に回る。そのため、難しさ（wave）は2面ごとに上がる
 const FORT = 5, isFort = (n) => n % FORT === 0;
 const MODES = {
-  story: { name: '作戦', scene: (n) => isFort(n) ? Fortress : (n - Math.floor(n / FORT)) % 2 ? Space : n % FORT === 4 ? Strider : Speeder, wave: (n) => isFort(n) ? n / FORT : Math.ceil((n - Math.floor(n / FORT)) / 2) },
+  story: { name: '作戦', scene: (n) => isFort(n) ? Fortress : (n - Math.floor(n / FORT)) % 2 ? Space : [Speeder, Strider, Swinger][((n - Math.floor(n / FORT)) / 2 - 1) % 3], wave: (n) => isFort(n) ? n / FORT : Math.ceil((n - Math.floor(n / FORT)) / 2) },
   space: { name: '宇宙', scene: (n) => isFort(n) ? Fortress : Space, wave: (n) => isFort(n) ? n / FORT : n },
   fort: { name: '要塞', scene: () => Fortress, wave: (n) => n },
   forest: { name: '森', scene: () => Speeder, wave: (n) => n },
   bird: { name: '荒野', scene: () => Strider, wave: (n) => n },
+  vine: { name: '密林', scene: () => Swinger, wave: (n) => n },
 };
 const OLD = { space: 'spaceBest', forest: 'riderBest' };      // Big Jump の中にあった時の記録も引き継ぐ
 
@@ -61,7 +62,7 @@ const Game = {
   // stage 面から始める。keep なら得点と撃破数を引き継ぐ（やられた後のやりなおし）
   start(stage, keep = false) {
     this.stage = stage;
-    if (!keep) { this.score = this.kills = 0; Speeder.far = Strider.gone = 0; }
+    if (!keep) { this.score = this.kills = 0; Speeder.far = Strider.gone = Swinger.trek = 0; }
     Object.assign(this, { hp: 100, inv: 0, dead: false, deadT: 0, trip: 0, shake: 0, stop: 0, intro: true }); Warp.out = Warp.white = 0;
     $('banner').hidden = $('flash').hidden = $('delta').hidden = true;
     this.enter(keep);
@@ -87,6 +88,7 @@ const Game = {
     if (this.scene === Fortress) { const K = Fortress.K; return `${K.name}：${K.brief}`; }
     if (this.scene === Speeder) return n === 1 ? '森を駆け抜けろ！ 追っ手を倒せ' : '新しい追っ手だ！';
     if (this.scene === Strider) return n % 3 === 0 ? (n % 6 ? '最後に砲車が来る！' : '最後に大型が来る！') : n === 1 ? '鳥を駆って谷を抜けろ！ 追っ手を倒せ' : 'スピーダーと空の敵が追ってくる';
+    if (this.scene === Swinger) return n % 3 === 0 ? '最後に、川から大蛇が来る！' : n === 1 ? 'つるからつるへ飛び移れ！ 密林の兵を倒せ' : '兵がつるを渡って追ってくる';
     return n % 3 === 0 ? '大きな砲艦が来る！ 横から撃て' : n % 2 === 0 ? '赤いエースが混ざっている' : '敵の編隊を撃ち落とせ';
   },
 
@@ -166,20 +168,20 @@ function menuText() {
   $('state').textContent = over ? 'やられた…' : everPlayed ? '一時停止' : '';
   $('state').hidden = !over && !everPlayed;
   $('result').hidden = !everPlayed; $('lead').hidden = everPlayed;
-  $('result').textContent = `${G.label()} ・ 撃破 ${G.kills} ・ 得点 ${G.score}${Speeder.far > 0 ? ` ・ 森を ${(Speeder.far / 1000).toFixed(1)}km` : ''}${Strider.gone > 0 ? ` ・ 荒野を ${(Strider.gone / 1000).toFixed(1)}km` : ''} ・ これまでの最高 ${G.mode === 'story' ? '作戦 ' + best() : `第${best()}波`}`;
+  $('result').textContent = `${G.label()} ・ 撃破 ${G.kills} ・ 得点 ${G.score}${Speeder.far > 0 ? ` ・ 森を ${(Speeder.far / 1000).toFixed(1)}km` : ''}${Strider.gone > 0 ? ` ・ 荒野を ${(Strider.gone / 1000).toFixed(1)}km` : ''}${Swinger.trek > 0 ? ` ・ 密林を ${(Swinger.trek / 1000).toFixed(1)}km` : ''} ・ これまでの最高 ${G.mode === 'story' ? '作戦 ' + best() : `第${best()}波`}`;
   $('go').textContent = over ? `${G.label()}からもう一度` : everPlayed ? 'つづける' : '出撃する';
   $('again').hidden = !everPlayed;
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === G.mode);
   $('levels').replaceChildren(...Array.from({ length: top }, (_, k) => {
     const n = k + 1, b = document.createElement('button');
     b.textContent = n; b.className = kind(MODES[G.mode].scene(n));
-    b.setAttribute('aria-label', `${n} から始める（${{ space: '宇宙', forest: '森', bird: '荒野', fort: '巨大要塞' }[b.className]}）`);
+    b.setAttribute('aria-label', `${n} から始める（${{ space: '宇宙', forest: '森', bird: '荒野', vine: '密林', fort: '巨大要塞' }[b.className]}）`);
     if (n === G.stage) b.setAttribute('aria-current', 'true');
     b.addEventListener('click', () => { G.start(n); everPlayed = true; play(); });
     return b;
   }));
 }
-const kind = (scene) => scene === Fortress ? 'fort' : scene === Space ? 'space' : scene === Strider ? 'bird' : 'forest';
+const kind = (scene) => scene === Fortress ? 'fort' : scene === Space ? 'space' : scene === Strider ? 'bird' : scene === Swinger ? 'vine' : 'forest';
 function lookBy(dx, dy, k) {
   Player.yaw -= dx * k * Game.sens;
   Player.pitch = clamp(Player.pitch - dy * k * Game.sens, -1.55, 1.55);
@@ -226,7 +228,7 @@ function loop(now) {
 
 function boot() {
   Game.mode = MODES[store.get('mode', '')] ? store.get('mode') : 'story';
-  Space.cockpit = store.get('cockpit', '0') === '1'; Speeder.cockpit = store.get('handle', '0') === '1'; Strider.cockpit = store.get('saddle', '0') === '1';
+  Space.cockpit = store.get('cockpit', '0') === '1'; Speeder.cockpit = store.get('handle', '0') === '1'; Strider.cockpit = store.get('saddle', '0') === '1'; Swinger.cockpit = store.get('climber', '0') === '1';
   Game.start(1); menuText();
   try { if (!Render.init($('view'))) throw new Error('WebGL2 を使えません'); }
   catch (e) { console.error(e); $('note').textContent = 'このブラウザでは3D表示を使えません。最新の Chrome か Safari で開いてください。'; $('go').disabled = true; return; }
