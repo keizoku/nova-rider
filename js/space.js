@@ -231,7 +231,7 @@ const Space = {
     let eye = c.p.map((x, i) => x - fwd[i] * far * c.back + up[i] * lerp(1.2, 4.4, c.back)), fov = (wide < 0.8 ? 78 : 64) * Math.PI / 180;
     eye = this.hold(eye); G.cam = { eye, right, up, fwd, ty: Math.tan(fov / 2), tx: Math.tan(fov / 2) * wide };
     Cosmos.begin(); this.around(t, eye); this.lights(t, eye, c); Warp.trail(this.dir());
-    Cosmos.frame({ p: eye, right, up, fwd, fov, focus: P.p, near: inside ? 0.2 : this.near }, t);
+    Cosmos.frame({ p: eye, right, up, fwd, fov, focus: P.p, near: inside ? 0.2 : this.near, far: this.far }, t);
     this.hud(fov);
   },
   // まわりの景色。要塞（js/fortress.js）では、ここが入れ替わる

@@ -35,7 +35,7 @@ const Warp = {
     P.p = was.p; P.yaw = this.yaw = was.yaw; P.pitch = this.pitch = was.pitch; this.roll = was.roll; this.speed = was.speed; const d = this.dir(); P.v = d.map((x) => x * this.speed);
     this.cam = was.cam ? { ...was.cam, p: P.p.slice() } : null;
     this.rocks = was.rocks.filter((r) => { const w = r.p.map((x, i) => x - P.p[i]), a = V.dot(w, d); return a < 0 || V.len(w.map((x, i) => x - d[i] * a)) > r.r * 1.5 + 14; });      // 行く手の小惑星はどける
-    const to = MODES[Game.mode].scene(Game.stage) === Fortress ? '巨大要塞へ向かう' : '次の戦場へ向かう'; Game.banner('ハイパー空間へ', to); Sound.charge();
+    const to = MODES[Game.mode].scene(Game.stage) === Fortress ? `巨大要塞「${fortOf(Game.mode, Game.stage).name}」へ向かう` : '次の戦場へ向かう'; Game.banner('ハイパー空間へ', to); Sound.charge();
   },
   update(dt) {
     const G = Game, k = (...c) => c.some((x) => keys.has(x)) ? 1 : 0, P = Player; dt = Math.min(dt, 0.1);

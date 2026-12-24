@@ -83,7 +83,7 @@ const Game = {
   label() { return this.mode === 'story' ? `作戦 ${this.stage}` : `第${this.stage}波`; },
   news() {
     const n = this.wave;
-    if (this.scene === Fortress) return '溝に飛び込み、炉心にミサイルを撃ち込め';
+    if (this.scene === Fortress) { const K = fortOf(this.mode, this.stage); return `${K.name}：${K.brief}`; }
     if (this.scene === Speeder) return n === 1 ? '森を駆け抜けろ！ 追っ手を倒せ' : '新しい追っ手だ！';
     return n % 3 === 0 ? '大きな砲艦が来る！ 横から撃て' : n % 2 === 0 ? '赤いエースが混ざっている' : '敵の編隊を撃ち落とせ';
   },
