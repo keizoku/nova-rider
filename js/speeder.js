@@ -51,7 +51,7 @@ const Speeder = {
   reset(keep) {
     Object.assign(Player, { p: [0, landAt(0, 0) + 1.6, 0], v: [0, 0, -RIDER.cruise], yaw: 0, pitch: 0 });
     Object.assign(this, { yaw: 0, roll: 0, spin: 0, nose: 0, speed: 20, slide: 0, energy: 100, cool: 0, side: 1, stopT: -9, stopCool: 0, burst: 0, target: null, wait: 2.2, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], combo: 0, comboT: 0, tail: null, alarm: 0, dist: 0, lift: 1.7, near: new Map(), hurtT: 0, run: 0, drawn: null });
-    this.birdT = 2.5 + Math.random() * 2; if (!keep) { this.far = 0; Grove.seed = 7; } Grove.last = null; Grove.trees.clear(); Grove.was = null;
+    this.birdT = 2.5 + Math.random() * 2; if (!keep) { this.far = 0; Grove.seed = 7; } Grove.last = null; Grove.trees.clear(); Grove.broken.clear(); Grove.was = null; this.wasV = undefined; this.pushK = 0;
     this.motes = Array.from({ length: 90 }, () => [0, 1, 2].map(() => (Math.random() - 0.5) * 44)); this.begin();
   },
   begin() { this.queue = this.left = Math.min(14, 2 + Game.wave); },
@@ -69,7 +69,7 @@ const Speeder = {
     G.stop -= dt; dt = Math.min(dt, 0.1) * (G.dead ? 0.5 : G.stop > 0 && G.effects ? 0.2 : 1);
     const n = Math.max(1, Math.ceil(dt * 60 - 0.01)); for (let i = 0; i < n; i++) this.step(dt / n, ctl);
     G.shake = Math.max(0, G.shake - dt * 1.8); G.inv -= dt; G.beatT = G.hp > 0 && G.hp <= 30 ? (G.beatT || 0) - dt : 0; if (G.beatT < 0) { G.beatT = 1; Sound.beat(); }
-    Sound.update(this.speed * 0.9, G.dead ? 0 : 0.12 + clamp(this.speed / 90, 0, 1) * 0.42); Music.step(); if (!G.dead) this.bird(dt);
+    Sound.update(this.speed * 0.8, 0, true); this.hum(dt); Music.step(); if (!G.dead) this.bird(dt);
   },
 
   step(dt, c) {
@@ -89,12 +89,13 @@ const Speeder = {
     // 木と倒木
     Grove.around(P.p[0], P.p[2], 8, (t) => {
       const x = P.p[0] - t.x, z = P.p[2] - t.z, l = Math.hypot(x, z), R = t.r * (this.lift < 1.6 ? 1.15 : 1.04) + 0.45, id = t.x + t.z * 7;
-      if (l < R) { const nx = x / (l || 1), nz = z / (l || 1), hit = -(f[0] * nx + f[2] * nz); P.p[0] = t.x + nx * (R + 0.05); P.p[2] = t.z + nz * (R + 0.05); this.slide = clamp((nx * r[0] + nz * r[2] || 0.5) * 13, -13, 13); if (this.hurtT <= 0) { const head = hit > 0.72; this.hurt(head ? 34 : 13, P.p); this.hurtT = 0.5; this.speed *= head ? 0.25 : 0.7; if (head) { const s = Math.sign(nx * r[0] + nz * r[2]) || 1; this.yaw -= s * 0.5; P.yaw = this.yaw; } this.chips([t.x + nx * t.r, P.p[1], t.z + nz * t.r], head ? 26 : 12); Sound.thud(head ? 1 : 0.6); } this.near.set(id, 9); }
+      if (l < R) { const nx = x / (l || 1), nz = z / (l || 1), hit = -(f[0] * nx + f[2] * nz); P.p[0] = t.x + nx * (R + 0.05); P.p[2] = t.z + nz * (R + 0.05); this.slide = clamp((nx * r[0] + nz * r[2] || 0.5) * 13, -13, 13); if (this.hurtT <= 0) { const head = hit > 0.72; this.hurt(head ? 34 : 13, P.p); this.hurtT = 0.5; this.speed *= head ? 0.25 : 0.7; if (head) { const s = Math.sign(nx * r[0] + nz * r[2]) || 1; this.yaw -= s * 0.5; P.yaw = this.yaw; } this.chips([t.x + nx * t.r, P.p[1], t.z + nz * t.r], head ? 26 : 12); Sound.thud(head ? 1 : 0.6); Sound.snap(head ? 1 : 0.6); } this.near.set(id, 9); }
       else if (l < R + 1.15 && this.speed > 38 && !this.near.has(id) && Math.abs(x * f[0] + z * f[2]) < 1.2 && !G.dead) { this.near.set(id, 3); this.run++; const pt = 20 * Math.min(10, this.run); Game.score += pt; this.runT = 4; Sound.whoosh(0.7); if (this.run % 5 === 0) G.sfx('すり抜け ' + this.run + '連続', 1); }
     });
     for (const [id, t] of this.near) t <= 0 ? this.near.delete(id) : this.near.set(id, t - dt); this.runT = (this.runT || 0) - dt; if (this.runT <= 0) this.run = 0;
     Grove.logs(P.p[0], P.p[2], 22, (g) => { const ax = Math.cos(g.a), az = -Math.sin(g.a), x = P.p[0] - g.x, z = P.p[2] - g.z, along = x * ax + z * az, off = Math.abs(x * az - z * ax); if (Math.abs(along) > g.l + 0.4 || off > g.r + 0.7 || Math.abs(P.p[1] - g.y) > g.r + 0.45) return; if (this.hurtT <= 0) { this.hurt(10, P.p); this.hurtT = 0.7; this.speed *= 0.7; this.chips(P.p, 14); Sound.thud(0.8); } if (g.high) { P.pitch = -0.3; this.lift = Math.min(this.lift, g.y - g.r - base - 0.6); } else { P.pitch = 0.45; this.lift = Math.max(this.lift, g.y + g.r + 0.6 - base); } P.p[1] = base + this.lift; });
 
+    this.brush(dt);
     this.aim(); this.cool -= dt; this.energy = Math.min(100, this.energy + (c.fire ? S.cool * 0.35 : S.regen) * dt);
     if (c.fire && this.cool <= 0 && !G.dead) { if (this.energy > S.heat) this.shoot(); else { this.cool = 0.5; Sound.empty(); } }
     for (const e of this.foes) this.think(e, dt); this.fly(dt); this.foes = this.foes.filter((e) => e.hp > 0);
