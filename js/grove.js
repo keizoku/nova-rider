@@ -69,12 +69,15 @@ const AIR_FS = COSMOS_HEAD + `in vec2 v; out vec4 o; uniform vec3 uR, uU, uF; un
 void main(){ vec3 d = normalize(uF+uR*v.x*uTan.x+uU*v.y*uTan.y), c = mist(d); if(d.y>0.02){ float s = max(dot(d,uSun),0.0); vec3 m = c; c = mix(m,vec3(0.72,0.74,0.66)+vec3(2.2,1.7,1.0)*pow(s,8.0),smoothstep(0.02,0.30,d.y));      // 葉の重なりを、高さを変えて3枚
   for(int i=0;i<3;i++){ float H = 92.0-float(i)*25.0, t = H/d.y; vec2 q = (uEye.xz+d.xz*t)*(0.0115+float(i)*0.0035)+float(i)*0.31; float a = texture(uTop,q).a*0.85+texture(uTop,q.yx*2.7+0.2).a*0.35; a = smoothstep(0.30,0.75,a); vec3 leaf = mix(vec3(0.030,0.045,0.018),vec3(0.20,0.25,0.05),pow(s,3.0)*0.8+0.08*float(2-i)); c = mix(c,mix(leaf,m,1.0-exp(-t*0.0072)),a*0.96); } }
   o = vec4(c,600.0); }`;
+const AO_GLSL = `
+  // 物のすき間や根もとを暗くする
+  float z = abs(texture(uT,v*0.5+0.5).a); if(uAO>0.5&&z<70.0){ vec3 p = uEye+d*z, n = cross(dFdx(p),dFdy(p)); n /= max(length(n),1e-9); if(dot(n,d)>0.0) n = -n; float k = 0.0, a = j*6.2832; for(int i=0;i<9;i++){ float t = (float(i)+0.5)/9.0; a += 2.39996; vec3 q = normalize(vec3(cos(a)*sqrt(1.0-t*t),t*2.0-1.0,sin(a)*sqrt(1.0-t*t))+n*1.05)*(0.18+1.25*fract(t*3.7+j))*(0.6+z*0.03); vec3 w = p+q; vec4 c = uVP*vec4(w,1.0); if(c.w<0.1) continue; float e = abs(texture(uT,c.xy/c.w*0.5+0.5).a), l = length(w-uEye); k += step(e,l-0.05-z*0.004)*smoothstep(3.2,0.8,l-e); } o.a = mix(1.0-k/9.0*0.95,1.0,smoothstep(30.0,70.0,z)); }
+`;
 // 空気の中の光の筋（半分の細かさで求める）
 const SHAFT_FS = COSMOS_HEAD + `in vec2 v; out vec4 o; uniform vec3 uR, uU, uF; uniform vec2 uTan; uniform sampler2D uT; uniform mat4 uVP; uniform float uAO;` + COSMOS_GLSL + GROVE_GLSL + `
 void main(){ vec3 r = uF+uR*v.x*uTan.x+uU*v.y*uTan.y, d = normalize(r); float D = min(abs(texture(uT,v*0.5+0.5).a),95.0), s = 0.0, j = fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(0.06711,0.00584)))); for(int i=0;i<14;i++){ float t = (float(i)+j)/14.0; t = t*t*D; vec3 p = uEye+d*t; s += leafGap(p)*exp(-t*0.012)*2.0*sqrt(max(t/max(D,0.1),0.001))*(0.6+0.8*texture(uTex,p.xz*0.02+p.y*0.03+uTime*0.004).r); }
   s *= D/14.0; float m = max(dot(d,uSun),0.0); o = vec4(vec3(1.0,0.78,0.46)*s*0.0085*(0.35+2.4*pow(m,4.0)),1.0);
-  // 物のすき間や根もとを暗くする
-  float z = abs(texture(uT,v*0.5+0.5).a); if(uAO>0.5&&z<70.0){ vec3 p = uEye+d*z, n = cross(dFdx(p),dFdy(p)); n /= max(length(n),1e-9); if(dot(n,d)>0.0) n = -n; float k = 0.0, a = j*6.2832; for(int i=0;i<9;i++){ float t = (float(i)+0.5)/9.0; a += 2.39996; vec3 q = normalize(vec3(cos(a)*sqrt(1.0-t*t),t*2.0-1.0,sin(a)*sqrt(1.0-t*t))+n*1.05)*(0.18+1.25*fract(t*3.7+j))*(0.6+z*0.03); vec3 w = p+q; vec4 c = uVP*vec4(w,1.0); if(c.w<0.1) continue; float e = abs(texture(uT,c.xy/c.w*0.5+0.5).a), l = length(w-uEye); k += step(e,l-0.05-z*0.004)*smoothstep(3.2,0.8,l-e); } o.a = mix(1.0-k/9.0*0.95,1.0,smoothstep(30.0,70.0,z)); } }`;
+` + AO_GLSL + `}`;
 // 光の筋を足し、動いた分だけ景色をぶらす
 const BLUR_FS = COSMOS_HEAD + `in vec2 v; out vec4 o; uniform sampler2D uT, uS; uniform vec3 uR, uU, uF, uEye; uniform vec2 uTan; uniform mat4 uWas; uniform float uAmt;
 void main(){ vec2 u = v*0.5+0.5; vec4 c = texture(uT,u); vec3 s = c.rgb; if(c.a>0.0 && uAmt>0.01){ vec3 d = normalize(uF+uR*v.x*uTan.x+uU*v.y*uTan.y), w = uEye+d*c.a; vec4 q = uWas*vec4(w,1.0); if(q.w>0.05){ vec2 m = (u-(q.xy/q.w*0.5+0.5))*uAmt; float l = length(m); m *= min(1.0,0.06/max(l,1e-5)); float j = fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(0.06711,0.00584))))-0.5, n = 1.0; for(int i=-5;i<=5;i++){ if(i==0) continue; vec4 t = texture(uT,u+m*(float(i)+j)/10.0); if(t.a>0.0){ s += t.rgb; n += 1.0; } } s /= n; } }

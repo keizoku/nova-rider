@@ -78,6 +78,10 @@ const Sound = {
   leap() { this.tone(1, 160, 22, 1.6); this.burst(1.2, 5200, 120, 1.2, 'lowpass'); this.burst(0.42, 520, 260, 3.2, 'lowpass'); this.tone(0.16, 74, 66, 3.2, 'sawtooth'); },
   arrive() { this.tone(0.9, 60, 24, 1.3); this.burst(0.9, 160, 3800, 0.28); this.burst(0.8, 2600, 70, 1.1, 'lowpass'); },
   missile() { this.burst(0.9, 500, 3200, 0.9); this.tone(0.4, 160, 620, 0.9, 'sawtooth'); },
+  // 荒野の鳥。足音、羽ばたき、鳴き声（p が高さ）
+  step(p) { this.tone(0.16 * p, 92, 44, 0.09); this.burst(0.10 * p, 700, 160, 0.07, 'lowpass'); },
+  wing() { this.burst(0.30, 900, 260, 0.17, 'lowpass'); },
+  cry(p) { this.tone(0.13, 640 * p, 1020 * p, 0.10, 'sawtooth'); setTimeout(() => { this.tone(0.17, 1080 * p, 520 * p, 0.34, 'sawtooth'); this.burst(0.10, 2600 * p, 1200 * p, 0.3); }, 85); },
   siren() { for (const i of [0, 1, 2]) setTimeout(() => this.tone(0.14, 440, 880, 0.3, 'square'), i * 380); },
   collapse() { this.tone(1, 95, 20, 3.2); this.burst(1.3, 1900, 40, 3.4, 'lowpass'); this.burst(0.7, 5200, 300, 1.2); },
   whoosh(p) { this.burst(0.2 + p * 0.5, 350, 2200, 0.16 + p * 0.25); },

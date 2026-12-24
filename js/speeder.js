@@ -46,7 +46,7 @@ const makeRider = (foe) => () => {      // 前かがみの乗り手
 const BIKES = { bike: makeBike(false), rider: makeRider(false), foeBike: makeBike(true), foeRider: makeRider(true) };
 
 const Speeder = {
-    words: { jump: 'ブレーキ', eye: '乗り手', arrive: '惑星へ降下。' },
+  ground: true, words: { jump: 'ブレーキ', eye: '乗り手', arrive: '惑星へ降下。', unit: '台' },
   cockpit: false, yaw: 0, roll: 0, spin: 0, speed: 46, energy: 100, score: 0, foes: [], bolts: [], bits: [], booms: [], motes: [],
   reset(keep) {
     Object.assign(Player, { p: [0, landAt(0, 0) + 1.6, 0], v: [0, 0, -RIDER.cruise], yaw: 0, pitch: 0 });
@@ -179,22 +179,31 @@ const Speeder = {
     const hot = BEAM_COLOR.map((x) => x * x * 7 + 0.4), red = [8, 1.3, 0.3]; for (const b of this.bolts) { const v = V.norm(b.v); X.light(b.p.map((x, i) => x - v[i] * 1.2), 0.10, b.mine ? hot : red, 0, v.map((x) => x * 1.5)); X.light(b.p, 0.7, (b.mine ? hot : red).map((x) => x * 0.10)); }
     for (const m of this.motes) { for (let i = 0; i < 3; i++) m[i] -= Math.round((m[i] - eye[i]) / 44) * 44; const s = this.speed * 0.006, d = V.norm(P.v); X.light(m, 0.012, [0.55, 0.45, 0.26], 0, d.map((x) => x * Math.max(0.02, s))); }
     for (const b of this.bits) { const k = 1 - b.t / b.life; if ((!b.hot || b.s > 0.5) && V.len(b.p.map((x, i) => x - eye[i])) > 3.5) { Grove.put('chip', b.p, Q.mul(b.q, [Math.sin(b.t * 7), 0, 0, Math.cos(b.t * 7)]), b.s * 0.3 * Math.min(1, k * 3), { glow: 0 }); } if (b.hot) X.light(b.p, 0.035 * (0.5 + b.s), [6 * k + 0.3, 2.4 * k * k, 0.6 * k * k * k], 0, b.v.map((x) => x * 0.02)); }
+    this.blasts();
+    Grove.frame({ p: eye, right, up, fwd, fov }, t, G.effects ? (Game.calm ? 0.35 : 0.85) : 0); this.hud();
+  },
+
+  // 爆発の火の玉。荒野（js/bird.js）でも使う
+  blasts() {
+    const X = Cosmos, P = Player;
     let best = 1e9; for (const b of this.booms) {
       const k = b.t / b.life, grow = 1 - Math.pow(1 - k, 3), near = V.len(b.p.map((x, i) => x - P.p[i])); if (b.t < 0.16) X.light(b.p, b.r * (2.2 + b.t * 10), [5, 3.6, 2.4].map((x) => x * (1 - b.t / 0.16)));
       for (let i = 0; i < 7; i++) { const a = i * 2.4 + b.r * 7, o = i ? b.r * (0.25 + 0.7 * grow) : 0; X.light([b.p[0] + Math.cos(a) * o, b.p[1] + (0.2 + (i % 3) * 0.32) * o + k * k * 2.4, b.p[2] + Math.sin(a) * o], b.r * (i ? 0.75 : 1.2) * (0.45 + grow), [1, 1, 1], 2, null, clamp(k * 1.05 - i * 0.015, 0, 1), (b.r * 3.7 + i * 0.31 + b.p[0]) % 1); }
       X.light(b.p, b.r * 3.4, [0.7, 0.28, 0.09].map((x) => x * (1 - k) * (1 - k))); if (near < best && b.t < 0.6) { best = near; X.blast = { p: b.p, c: [14, 6.5, 2.4].map((x) => x * (1 - b.t / 0.6)) }; } }
-    Grove.frame({ p: eye, right, up, fwd, fov }, t, G.effects ? (Game.calm ? 0.35 : 0.85) : 0); this.hud();
   },
-
+  tips() {
+    return this.tail && Game.kills < 12 ? (Touch.on ? '<b>後ろにつかれた！</b>「ブレーキ」で前へ行かせろ' : '<b>後ろにつかれた！</b>スペースの急ブレーキで前へ行かせろ') : this.tip < 9 && Game.kills < 3 ? (Touch.on ? '<b>森の疾走</b>スティックの左右で曲がり、上下で高さを変える。「ビーム」で撃つ' : '<b>森の疾走</b>←→ かマウスで曲がり、↑↓ で高さを変える。クリックか E で撃つ') : this.tip < 17 && Game.kills < 5 ? '<b>コツ</b>横に並んだ敵には体当たり！ 木にぶつけて倒せる' : '';
+  },
+  ready() { return clamp(1 - this.stopCool / (RIDER.stop + RIDER.stopWait), 0, 1); },      // 照準の輪。急ブレーキが使えるまで
   hud() {
     const G = Game, P = Player, set = (id, v) => { if (G['_' + id] !== v) { G['_' + id] = v; $(id).innerHTML = v; return true; } };
-    set('lv', G.label()); set('left', `あと<b>${this.left}</b>台`); set('hpn', Math.ceil(G.hp)); set('score', `★<b>${Game.score}</b>`); for (const id of ['hp', 'lag']) $(id).style.transform = `scaleX(${G.hp / 100})`;
+    set('lv', G.label()); set('left', `あと<b>${this.left}</b>${this.words.unit}`); set('hpn', Math.ceil(G.hp)); set('score', `★<b>${Game.score}</b>`); for (const id of ['hp', 'lag']) $(id).style.transform = `scaleX(${G.hp / 100})`;
     const low = G.hp <= 30; $('life').classList.toggle('mid', G.hp <= 60 && !low); $('life').classList.toggle('low', low); $('danger').hidden = !low; $('ebar').style.transform = `scaleX(${this.energy / 100})`; $('en').classList.toggle('low', this.energy < 12); $('spd').textContent = (this.speed * 3.6).toFixed(0); $('kills').textContent = Game.kills;
-    const d = this.dir(P.yaw), T = this.target, a = G.toScreen(P.p.map((x, i) => x + d[i] * 60 + (i === 1 ? 0.6 : 0))), s = T && G.toScreen(T.p.map((x, i) => x + (i === 1 ? 0.3 : 0))), L = $('lock'); $('reticle').style.transform = a ? `translate(${a.x / 2 * innerWidth}px, ${-a.y / 2 * innerHeight}px)` : ''; $('ring').style.strokeDashoffset = 100 - clamp(1 - this.stopCool / (RIDER.stop + RIDER.stopWait), 0, 1) * 100; $('reticle').classList.remove('full');
+    const d = this.dir(P.yaw), T = this.target, a = G.toScreen(P.p.map((x, i) => x + d[i] * 60 + (i === 1 ? 0.6 : 0))), s = T && G.toScreen(T.p.map((x, i) => x + (i === 1 ? 0.3 : 0))), L = $('lock'); $('reticle').style.transform = a ? `translate(${a.x / 2 * innerWidth}px, ${-a.y / 2 * innerHeight}px)` : ''; $('ring').style.strokeDashoffset = 100 - this.ready() * 100; $('reticle').classList.remove('full');
     if (L.hidden = !s) G.locked = null; else { L.style.transform = `translate(${(s.x + 1) / 2 * innerWidth}px, ${(1 - s.y) / 2 * innerHeight}px)`; L.style.setProperty('--s', Math.max(36, 3.4 / s.z / G.cam.ty * innerHeight / 2) + 'px'); if (G.locked !== T) { G.locked = T; L.firstElementChild.getAnimations().forEach((x) => { x.cancel(); x.play(); }); } }
     const arcs = $('behind').children, R = Math.min(innerWidth, innerHeight) * 0.38, c = G.cam, f = this.dir(), out = this.foes.map((e) => { const w = e.p.map((x, i) => x - P.p[i]), q = G.toScreen(e.p); return { on: q && Math.abs(q.x) < 0.97 && Math.abs(q.y) < 0.97, a: Math.atan2(V.dot(w, c.right), V.dot(w, f)), d: V.len(w), tail: e === this.tail }; }).filter((o) => !o.on && !G.dead && o.d < 90).sort((x, y) => x.d - y.d);
     for (let i = 0; i < 4; i++) { const o = out[i], el = arcs[i]; el.style.display = o ? 'block' : 'none'; if (!o) continue; el.style.transform = `rotate(${o.a}rad) translateY(${-R}px)`; el.style.opacity = clamp(1.05 - o.d / 90, 0.3, 1).toFixed(2); el.classList.toggle('close', o.tail); } arcs[4].hidden = !this.tail || G.dead;
-    const tip = G.dead || this.clear ? '' : this.tail && Game.kills < 12 ? (Touch.on ? '<b>後ろにつかれた！</b>「ブレーキ」で前へ行かせろ' : '<b>後ろにつかれた！</b>スペースの急ブレーキで前へ行かせろ') : this.tip < 9 && Game.kills < 3 ? (Touch.on ? '<b>森の疾走</b>スティックの左右で曲がり、上下で高さを変える。「ビーム」で撃つ' : '<b>森の疾走</b>←→ かマウスで曲がり、↑↓ で高さを変える。クリックか E で撃つ') : this.tip < 17 && Game.kills < 5 ? '<b>コツ</b>横に並んだ敵には体当たり！ 木にぶつけて倒せる' : '';
+    const tip = G.dead || this.clear ? '' : this.tips();
     $('guide').hidden = !tip; if (tip && set('guide', tip)) G.replay($('guide')); if (!tip) G._guide = ''; $('tunnel').style.opacity = Game.calm ? clamp((Math.abs(this.spin) - 0.6) * 0.4, 0, 0.45) : 0;
   },
 };
