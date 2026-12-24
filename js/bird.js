@@ -3,6 +3,19 @@
 //   谷の曲がりには自動で沿う。左右で横へ動き、スペースで跳ぶ（押し続けると、羽ばたいて長く跳ぶ）
 //   裂け目と低い岩は跳び越え、岩の柱はよける。横に並んだ敵には、寄せると蹴りが出る。上から踏んでも倒せる
 // 撃つ、火花、爆発、画面の表示は、森の疾走（js/speeder.js）と同じ物を使う。描くのは js/dune.js
+// 走り方。大きな歩幅で地面を蹴り、両足が宙に浮く。duty は足が地面にある割合で、足が砂の上をすべらない長さにする
+const GAIT = {
+  span: 2.35,
+  // 振る足の道すじ [進み, 前後, 高さ, 足先の傾き]。後ろへ蹴り上げ、たたんで運び、前へ大きく伸ばす
+  swing: [[0, 1.235, 0.20, -0.70], [0.20, 1.44, 0.88, -1.50], [0.42, 0.55, 1.16, -1.30], [0.62, -0.55, 1.02, -0.70], [0.82, -1.34, 0.56, 0.18], [1, -1.115, 0, 0]],
+  of(speed, size) { const amp = clamp(0.55 + speed / 55, 0.6, 1.1), cad = clamp(1.25 + speed * 0.034, 1.3, 2.5) / Math.sqrt(size / 1.1); return { amp, cad, duty: clamp(this.span * size * amp * cad / Math.max(speed, 1), 0.16, 0.6) }; },
+  leg(f, duty) {
+    if (f < duty) { const t = f / duty, e = clamp((t - 0.55) / 0.45, 0, 1); return [-1.115 + this.span * t, 0.20 * e * e, -0.70 * e * e]; }
+    const K = this.swing, t = (f - duty) / (1 - duty); let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(K.length - 1, i + 2)], w = c[0] - b[0], u = (t - b[0]) / w, u2 = u * u, u3 = u2 * u;
+    return [1, 2, 3].map((k) => (2 * u3 - 3 * u2 + 1) * b[k] + (u3 - 2 * u2 + u) * w * (c[k] - a[k]) / (c[0] - a[0]) + (3 * u2 - 2 * u3) * c[k] + (u3 - u2) * w * (d[k] - b[k]) / (d[0] - b[0]));
+  },
+};
 const BIRD = {
   cruise: 25, boost: 36, slow: 14, side: 0.62,      // 速さ m/s と、横へ向ける角度の上限
   jump: 10.5, fall: 27, float: 14, glide: 1.15,     // 跳ぶ勢い、落ちる強さ、押している間の落ちる強さ、羽ばたける長さ（秒）
@@ -118,9 +131,10 @@ const Strider = {
       else if (hole && this.h < g - 0.45 && !this.drop) { this.drop = true; this.pit = hole; this.gliding = false; Sound.cry(0.7); }
       if (this.drop) { this.speed = damp(this.speed, 1, 9, dt); if (this.h < g - 17) this.climb(); }
     }
-    this.crouch = damp(this.crouch, 0, 6, dt); this.wingK = damp(this.wingK, this.drop || G.dead ? 1 : this.air ? (this.gliding ? 1 : 0.75) : this.kickT >= 0 ? 0.5 : c.slow ? 0.35 : 0, 11, dt);
+    this.crouch = damp(this.crouch, 0, 6, dt); this.wingK = damp(this.wingK, this.drop || G.dead ? 1 : this.air ? (this.gliding ? 1 : 0.75) : this.kickT >= 0 ? 0.5 : c.slow ? 0.45 : clamp((this.speed - 12) / 52, 0, 0.45) + Math.abs(this.roll) * 0.8, 11, dt);
     const old = P.p; P.p = [Gorge.cx(this.d) + this.u, this.h, -this.d]; P.v = P.p.map((x, i) => (x - old[i]) / dt);
-    if (!this.air && !G.dead) { this.phase += dt * clamp(this.speed / 7.2, 1.2, 4.6); const s = Math.floor(this.phase * 2); if (s !== this.step0) { this.step0 = s; Sound.step(clamp(this.speed / 40, 0.3, 1)); if (this.speed > 18) this.puff([P.p[0], this.h + 0.15, P.p[2] + 0.6], 0.55); } }
+    if (!this.air && !G.dead) { if (this.flew) this.phase = Math.ceil(this.phase * 2) / 2; this.phase += dt * GAIT.of(this.speed, BIRD.size).cad; const s = Math.floor(this.phase * 2); if (s !== this.step0) { this.step0 = s; Sound.step(clamp(this.speed / 30, 0.4, 1.2)); if (this.speed > 18) this.puff([P.p[0], this.h + 0.15, P.p[2] + 0.6], 0.95); } }
+    this.flew = this.air;
 
     // 岩と岩の柱
     Gorge.around(this.d, 30, (o) => {
@@ -181,7 +195,7 @@ const Strider = {
     Gorge.around(e.d + 10, 16, (o) => { const x = o.d - e.d, z = e.u - o.u, R = o.r + 1.5; if (!o.tall && !bike) { if (x > 0 && x < e.speed * 0.28 && Math.abs(z) < R && !e.air) { e.air = true; e.vh = 8.5; } return; } if (x > -1 && x < 20 && Math.abs(z) < R) vu += (Math.sign(z) || 1) * 9 * (1.1 - x / 20); });
     const sl = Gorge.slope(e.d); e.d += e.speed / Math.hypot(1, sl) * dt; e.u += (vu + e.slide) * dt; const lim = Gorge.wide(e.d, e.u < 0 ? -1 : 1) - 1.6; e.u = clamp(e.u, -lim, lim);
     const f = Gorge.floor(e.d, e.u); if (bike) { let up = 1.7; Gorge.around(e.d + 8, 10, (o) => { if (!o.tall && Math.abs(o.u - e.u) < o.r + 1) up = 2.9; }); e.h = damp(e.h, f + up + Math.sin(e.t * 2.2 + e.seed) * 0.15, 6, dt); }
-    else { if (!e.air) { e.h = damp(e.h, f, 24, dt); Gorge.near(e.d, e.speed * 0.25, (g) => { const q = g.c - g.h + Gorge.jag(e.u) - e.d; if (q > 0 && q < e.speed * 0.14) { e.air = true; e.vh = 10.5; } }); if (Gorge.over(e.d, e.u) && !e.air) { e.air = true; e.vh = 9; } } else { e.vh -= 21 * dt; e.h += e.vh * dt; if (e.h <= f && e.vh < 0) { if (Gorge.over(e.d, e.u)) e.vh = 7; else { e.air = false; e.h = f; } } } if (!e.air) e.phase += dt * clamp(e.speed / 7.2, 1.2, 4.6) / Math.sqrt(e.size); }
+    else { if (!e.air) { e.h = damp(e.h, f, 24, dt); Gorge.near(e.d, e.speed * 0.25, (g) => { const q = g.c - g.h + Gorge.jag(e.u) - e.d; if (q > 0 && q < e.speed * 0.14) { e.air = true; e.vh = 10.5; } }); if (Gorge.over(e.d, e.u) && !e.air) { e.air = true; e.vh = 9; } } else { e.vh -= 21 * dt; e.h += e.vh * dt; if (e.h <= f && e.vh < 0) { if (Gorge.over(e.d, e.u)) e.vh = 7; else { e.air = false; e.h = f; } } } if (!e.air) e.phase += dt * GAIT.of(e.speed, e.size).cad; }
     const old = e.p; e.p = [Gorge.cx(e.d) + e.u, e.h, -e.d]; e.v = e.p.map((x, i) => clamp((x - old[i]) / dt, -70, 70)); const y = Gorge.yaw(e.d) - clamp(vu / Math.max(e.speed, 12), -0.4, 0.4), dy = y - e.yaw; e.yaw = damp(e.yaw, y, 8, dt); e.roll = damp(e.roll, clamp(dy * (bike ? 2.4 : 0.9), -0.6, 0.6), 7, dt);
     if (Math.abs(ah) > 130) { e.d = this.d - 30; e.role = 'side'; e.t = 0; }
     // 横から体当たり。目が光ってから当たるので、離れるか、跳ぶか、先に蹴る
@@ -206,29 +220,31 @@ const Strider = {
   // ---- 描く ----
   // 2本足で走る姿。p は足もと、phase は歩みの進み、air は宙にいる度合い、k は蹴り（0〜1）と向き
   runner(kind, p, q, size, phase, o) {
-    const at = (v) => { const w = Q.rot(q, v.map((x) => x * size)); return p.map((x, i) => x + w[i]); }, dirq = (v) => Q.rot(q, v), bird = kind === 'bird', amp = clamp(o.speed / 26, 0.35, 1.15), air = o.air, bob = (Math.sin(phase * Math.PI * 4) * 0.055 * (1 - air)) - (o.crouch || 0) * 0.45, lit = Gorge.lit(at([0, 2.2, 0])), B = { ...o.look, lit }, body = Q.mul(q, [Math.sin(((o.lean || 0) + Math.sin(phase * Math.PI * 4 + 1) * 0.018) / 2), 0, 0, 1]);
+    const at = (v) => { const w = Q.rot(q, v.map((x) => x * size)); return p.map((x, i) => x + w[i]); }, dirq = (v) => Q.rot(q, v), bird = kind === 'bird', air = o.air, run = 1 - air, G = GAIT.of(o.speed, size), amp = G.amp, wave = (phase - G.duty / 2) * Math.PI * 4, hop = clamp((0.5 - G.duty) * 4, 0.15, 1.15) * run, bob = (-0.08 - Math.cos(wave) * (bird ? 0.26 : 0.18)) * hop - (o.crouch || 0) * 0.45, lit = Gorge.lit(at([0, 2.2, 0])), B = { ...o.look, lit };
+    // 踏みこむと胸が沈み、蹴ると起きる。左右にも体重が移る
+    const tip = (o.lean || 0) + (Math.sin(wave) * (bird ? 0.105 : 0.07) - 0.05 * amp) * hop, sway = Math.sin((phase - G.duty / 2) * Math.PI * 2) * (bird ? 0.085 : 0.045) * hop, body = Q.mul(Q.mul(q, [0, 0, Math.sin(sway / 2), Math.cos(sway / 2)]), [Math.sin(tip / 2), 0, 0, Math.cos(tip / 2)]);
     const A = 1.04, C = 1.10, up = (v) => Q.up(v);
     for (const s of [-1, 1]) {
-      const f = (((phase + (s > 0 ? 0.5 : 0)) % 1) + 1) % 1, hip = [s * (bird ? 0.23 : 0.34), 1.88 + bob, 0.08]; let z, y, tilt; if (f < 0.34) { z = -0.95 + 2.0 * f / 0.34; y = 0; tilt = 0; } else { const t = (f - 0.34) / 0.66, e = t * t * (3 - 2 * t); z = 1.05 - 2.0 * e; y = Math.sin(Math.pow(t, 0.75) * Math.PI) * 0.98; tilt = -Math.sin(Math.pow(t, 0.7) * Math.PI) * 1.25; }
-      z = lerp(z * amp, 0.52 + s * 0.22, air); y = lerp(y * amp, 0.62 + s * 0.10, air); tilt = lerp(tilt, -0.7, air); let x = s * (bird ? 0.15 : 0.30); if (o.kick > 0 && o.kickS === s) { const k = Math.sin(o.kick * Math.PI); x = lerp(x, s * 1.55, k); y = lerp(y, 1.75, k); z = lerp(z, -0.35, k); tilt = lerp(tilt, 0.4, k); }
+      const f = (((phase + (s > 0 ? 0.5 : 0)) % 1) + 1) % 1, hip = [s * (bird ? 0.23 : 0.34), 1.88 + bob, 0.08]; let [z, y, tilt] = GAIT.leg(f, G.duty);
+      z = lerp(z * amp, 0.22 + s * 0.78, air); y = lerp(y * amp, 0.74, air); tilt = lerp(tilt, s > 0 ? -1.3 : -0.25, air); let x = s * (bird ? 0.15 : 0.30); if (o.kick > 0 && o.kickS === s) { const k = Math.sin(o.kick * Math.PI); x = lerp(x, s * 1.55, k); y = lerp(y, 1.75, k); z = lerp(z, -0.35, k); tilt = lerp(tilt, 0.4, k); }
       let foot = [x, y, z], w = foot.map((v, i) => v - hip[i]), l = V.len(w); if (l > A + C - 0.03) { w = w.map((v) => v * (A + C - 0.03) / l); foot = hip.map((v, i) => v + w[i]); l = A + C - 0.03; } const d = w.map((v) => v / l), a = (l * l + A * A - C * C) / (2 * l), h = Math.sqrt(Math.max(0, A * A - a * a)), n = V.norm([0, d[1] * -d[2], 1 - d[2] * d[2]]), knee = hip.map((v, i) => v + d[i] * a + n[i] * h);
       const K = at(knee), F = at(foot), t = (u, v) => dirq(u.map((m, i) => m - v[i])); Dune.put(kind + 'Thigh', K, up(t(hip, knee)), [size, size * A, size], B); Dune.put(kind + 'Shin', F, up(t(knee, foot)), [size, size * C, size], B); Dune.put(kind + 'Foot', at([foot[0], foot[1] + 0.01, foot[2]]), Q.mul(q, [Math.sin(tilt / 2), 0, 0, Math.cos(tilt / 2)]), size, B);
     }
-    const base = at([0, bob, 0]); Dune.put(kind + 'Body', base, body, size, B); return { base, body, lit, at: (v) => { const w = Q.rot(body, v.map((x) => x * size)); return base.map((x, i) => x + w[i]); } };
+    const base = at([1.9 * Math.sin(sway), bob, -1.9 * Math.sin(tip)]); Dune.put(kind + 'Body', base, body, size, B); return { base, body, lit, at: (v) => { const w = Q.rot(body, v.map((x) => x * size)); return base.map((x, i) => x + w[i]); } };
   },
   draw() {
     const P = Player, G = Game, t = G.time, dt = clamp(t - (this.drawn ?? t), 0, 0.1); this.drawn = t; if (!Dune.ready) Dune.init(); const X = Cosmos; X.begin(); Dune.items.length = 0;
     const inside = this.cockpit && !G.dead, wide = innerWidth / innerHeight, tall = wide < 0.8, wy = lerp(this.py, P.yaw, 0.45), z = BIRD.size, c = this.cam || (this.cam = { yaw: wy, y: this.h, fov: 0, back: inside ? 0 : 1, u: this.u });
     c.yaw = damp(c.yaw, inside ? lerp(this.yaw, P.yaw, 0.6) : wy, 9, dt); c.y = damp(c.y, this.h, this.air ? 7 : 12, dt); c.u = damp(c.u, this.u, 10, dt); c.fov = damp(c.fov, clamp((this.speed - 24) / 14, -0.4, 1), 3, dt); c.back = damp(c.back, inside ? 0 : 1, 9, dt);
-    const sh = G.effects && !G.calm ? G.shake * G.shake : 0, stride = G.effects && !G.calm && !this.air ? Math.sin(this.phase * Math.PI * 4) * 0.004 * clamp(this.speed / 25, 0, 1) : 0, pitch = lerp(-0.07, -0.165, c.back) + Math.sin(t * 57) * sh * 0.03 + stride, yaw = c.yaw + Math.cos(t * 49) * sh * 0.03, lean = G.calm ? 0 : this.roll * 0.35;
+    const sh = G.effects && !G.calm ? G.shake * G.shake : 0, stride = G.effects && !G.calm && !this.air ? Math.sin(this.phase * Math.PI * 4) * 0.007 * clamp(this.speed / 25, 0, 1) : 0, pitch = lerp(-0.07, -0.165, c.back) + Math.sin(t * 57) * sh * 0.03 + stride, yaw = c.yaw + Math.cos(t * 49) * sh * 0.03, lean = G.calm ? 0 : this.roll * 0.35;
     const fwd = this.dir(yaw, pitch), r0 = [Math.cos(yaw), 0, -Math.sin(yaw)], u0 = V.cross(r0, fwd), cl = Math.cos(lean), sl = Math.sin(lean), right = r0.map((x, i) => x * cl + u0[i] * sl), up = u0.map((x, i) => x * cl - r0[i] * sl), far = (tall ? 9.6 : 7.1) - c.fov * 0.5;
-    const Px = [Gorge.cx(this.d) + c.u, 0, P.p[2]], eye = [Px[0] - fwd[0] * far * c.back, c.y + lerp(3.72 * z, 3.45 * z, c.back) - fwd[1] * far * c.back, Px[2] - fwd[2] * far * c.back]; eye[1] = Math.max(eye[1], Gorge.land(eye[0], eye[2]) + 0.8);
+    const Px = [Gorge.cx(this.d) + c.u, 0, P.p[2]], eye = [Px[0] - fwd[0] * far * c.back, c.y + lerp(3.72 * z, 3.45 * z, c.back) - fwd[1] * far * c.back, Px[2] - fwd[2] * far * c.back]; eye[1] += stride * (inside ? 14 : 6); eye[1] = Math.max(eye[1], Gorge.land(eye[0], eye[2]) + 0.8);
     const fov = ((tall ? 82 : 64) + c.fov * (G.calm ? 4 : 11)) * Math.PI / 180; G.cam = { eye, right, up, fwd, ty: Math.tan(fov / 2), tx: Math.tan(fov / 2) * wide };
     // 鳥と乗り手
     const dead = G.dead ? clamp(G.deadT * 2.2, 0, 1) : 0, q = Space.turnTo(this.yaw, 0, this.roll + dead * 1.35), air = this.air ? 1 : 0; this.airK = damp(this.airK || 0, air, 12, dt); const blink = G.inv > 0 && Math.sin(t * 50) > 0.2 ? 0.16 : 0, kick = this.kickT >= 0 ? this.kickT / 0.42 : 0;
     const lean2 = clamp(-this.vh * 0.012, -0.12, 0.16) * this.airK - (this.fast ? 0.05 : 0), foot = [P.p[0], P.p[1] + dead * 0.35, P.p[2]], b = this.runner('bird', foot, q, z, this.phase, { speed: this.speed, air: Math.max(this.airK, dead), crouch: this.crouch, lean: lean2, kick, kickS: this.kickS, look: { flash: blink, seed: 3 } });
-    const nod = Math.sin(this.phase * Math.PI * 4 + 0.6) * 0.045 * (1 - this.airK) - (this.fast ? 0.34 : 0.08) - (inside ? 0.42 : 0) + dead * 0.6; this.nod = damp(this.nod ?? nod, nod, 14, dt); Dune.put('birdNeck', b.at([0, 2.18, -0.80]), Q.mul(b.body, Space.turnTo(clamp((P.yaw - this.yaw) * 0.7, -0.4, 0.4), this.nod, 0)), z, { lit: b.lit, flash: blink, seed: 3 });
-    const beat = this.gliding ? Math.sin(t * 23) * 0.62 + 0.25 : this.drop ? Math.sin(t * 30) * 0.8 : 0.42, w = this.wingK; for (const s of [-1, 1]) { const fold = (1 - w) * 1.38, turn = Q.mul(Q.mul([0, 0, Math.sin(s * lerp(-0.16, beat, w) / 2), Math.cos(s * lerp(-0.16, beat, w) / 2)], Q.yaw(-s * fold)), [Math.sin((1 - w) * 0.35), 0, 0, Math.cos((1 - w) * 0.35)]); Dune.put('birdWing', b.at([s * lerp(0.36, 0.33, w), lerp(2.27, 2.32, w), -0.42]), Q.mul(b.body, turn), [s * z * lerp(0.82, 1.35, w), z, z * lerp(0.86, 1.15, w)], { lit: b.lit, flash: blink, seed: 4 }); }
+    const nod = -Math.sin((this.phase - 0.16) * Math.PI * 4) * 0.12 * (1 - this.airK) - (this.fast ? 0.34 : 0.08) - (inside ? 0.42 : 0) + dead * 0.6; this.nod = damp(this.nod ?? nod, nod, 14, dt); Dune.put('birdNeck', b.at([0, 2.18, -0.80]), Q.mul(b.body, Space.turnTo(clamp((P.yaw - this.yaw) * 0.7, -0.4, 0.4), this.nod, 0)), z, { lit: b.lit, flash: blink, seed: 3 });
+    const beat = this.gliding ? Math.sin(t * 23) * 0.62 + 0.25 : this.drop ? Math.sin(t * 30) * 0.8 : 0.42 - Math.cos((this.phase - 0.2) * Math.PI * 4) * 0.5 * (1 - this.airK), w = this.wingK; for (const s of [-1, 1]) { const fold = (1 - w) * 1.38, turn = Q.mul(Q.mul([0, 0, Math.sin(s * lerp(-0.16, beat, w) / 2), Math.cos(s * lerp(-0.16, beat, w) / 2)], Q.yaw(-s * fold)), [Math.sin((1 - w) * 0.35), 0, 0, Math.cos((1 - w) * 0.35)]); Dune.put('birdWing', b.at([s * lerp(0.36, 0.33, w), lerp(2.27, 2.32, w), -0.42]), Q.mul(b.body, turn), [s * z * lerp(0.82, 1.35, w), z, z * lerp(0.86, 1.15, w)], { lit: b.lit, flash: blink, seed: 4 }); }
     if (c.back > 0.35 || G.dead) Dune.put('jockey', b.base, b.body, z, { lit: b.lit, flash: blink, seed: 5 }); { const d = this.aimAt(), y = Math.atan2(-d[0], -d[2]), pz = Math.asin(clamp(d[1], -1, 1)) + this.recoil * 0.22, sh2 = b.at([0.19, 3.03, -0.02]); if (!G.dead) Dune.put('gunArm', inside ? sh2.map((x, i) => x + fwd[i] * 0.25 - up[i] * 0.02) : sh2, Space.turnTo(y, pz, 0), z, { lit: b.lit, seed: 5, glow: 1 + this.recoil * 6 }); if (this.recoil > 0.55) X.light(this.muzzle(), 0.55, [1.6, 3.2, 4.4]); }
     for (const e of this.foes) { const g = Space.turnTo(e.yaw, 0, e.roll), look = { flash: e.flash > 0 ? 0.6 : 0, seed: e.seed, glow: 2.2 + (e.windup > 0 ? 9 : 0) }; if (e.kind === 'bike') { const l = { ...look, glow: 4, lit: Gorge.lit(e.p) }; Dune.put('foeBike', e.p, g, 1.25, l); Dune.put('foeRider', e.p, g, 1.25, { ...l, glow: 1 + (e.windup > 0 ? 8 : 0) }); const a = (v) => { const w = Q.rot(g, v.map((x) => x * 1.25)); return e.p.map((x, i) => x + w[i]); }; X.light(a([0, 0.04, 1.75]), 0.5, [2.4, 0.55, 0.16]); if (Math.random() < dt * 9) this.puff([e.p[0], e.p[1] - 1.2, e.p[2] + 2], 0.9); } else { e.airK = damp(e.airK || 0, e.air ? 1 : 0, 12, dt); const m = this.runner('mech', e.p, g, e.size, e.phase, { speed: e.speed, air: e.airK, look }); X.light(m.at([0, 2.33, -1.46]), 0.24 * e.size * (e.windup > 0 ? 3 : 1), [3.4, 0.45, 0.14]); for (const s of [-1, 1]) X.light(m.at([s * 0.13, 2.16, 1.10]), 0.24 * e.size, [2.2, 0.7, 0.2]); if (!e.air && Math.random() < dt * 8 * e.size) this.puff([e.p[0], e.p[1] + 0.2, e.p[2]], 0.8 * e.size); } }
     for (const e of this.wrecks) { const g = Q.mul(Space.turnTo(e.yaw, e.a * 0.3, e.a), [0, 0, 0, 1]), look = { seed: e.seed, glow: 3 }; if (e.kind === 'bike') { Dune.put('foeBike', e.p, g, 1.25, look); Dune.put('foeRider', e.p, g, 1.25, look); } else { const w = Q.rot(g, [0, -2.0 * e.size, 0]); this.runner('mech', e.p.map((x, i) => x + w[i] + (i === 1 ? 2.0 * e.size : 0)), g, e.size, e.phase + e.t * 2, { speed: 20, air: 0.4, look }); } if (Math.random() < dt * 30) this.spark([e.p[0], e.p[1] + 1.6, e.p[2]], 1, 5); }
