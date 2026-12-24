@@ -81,19 +81,22 @@ const Sound = {
   // 荒野の鳥。足音、羽ばたき、鳴き声（p が高さ）
   step(p) { this.tone(0.24 * p, 84, 36, 0.14); this.burst(0.15 * p, 620, 120, 0.11, 'lowpass'); },
   wing() { this.burst(0.30, 900, 260, 0.17, 'lowpass'); },
-// 走り鳥の「クエーッ」。のどの震えを、口の形にあたる3つの山に通す。「ク」で閉じた口が、「エー」で大きく開き、最後にはね上がって切れる
-  // p は高さ、long は「エー」の長さ（秒）、vol は大きさ
-  cry(p = 1, long = 0.46, vol = 1) {
+  // 走り鳥の「クエッ、クエッ、クエーッ」。beats は一声ごとの長さ（秒）、p は高さ、vol は大きさ
+  cry(beats = [0.11, 0.11, 0.30], p = 1, vol = 1) {
     if (!this.ctx) return;
-    const c = this.ctx, t = c.currentTime + 0.01, e = t + 0.10, end = e + long, out = c.createGain(), o = c.createOscillator(), low = c.createOscillator(), rasp = c.createOscillator(), depth = c.createGain(), throat = c.createGain(), f0 = 470 * p * (0.95 + Math.random() * 0.1);
-    for (const [x, k] of [[o, 1], [low, 0.5]]) { x.type = 'sawtooth'; const f = x.frequency; f.setValueAtTime(f0 * 0.72 * k, t); f.exponentialRampToValueAtTime(f0 * 1.22 * k, e + 0.05); f.linearRampToValueAtTime(f0 * k, e + long * 0.7); f.exponentialRampToValueAtTime(f0 * 1.35 * k, end); }
-    rasp.type = 'triangle'; rasp.frequency.value = 62; depth.gain.value = 0.34; throat.gain.value = 0.66; rasp.connect(depth); depth.connect(throat.gain);      // しゃがれ声
-    const half = c.createGain(); half.gain.value = 0.45; o.connect(throat); low.connect(half); half.connect(throat);
-    const air = c.createBufferSource(), breath = c.createGain(); air.buffer = this.noise; breath.gain.value = 0.16; air.connect(breath); breath.connect(throat);
-    for (const [u, v, q, g] of [[480, 880, 5, 0.85], [1050, 2250, 8, 1.6], [2500, 3300, 9, 0.8]]) { const b = c.createBiquadFilter(), m = c.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(u, t); b.frequency.setValueAtTime(u, t + 0.055); b.frequency.exponentialRampToValueAtTime(v, e + 0.04); m.gain.value = g; throat.connect(b); b.connect(m); m.connect(out); }
-    const G = out.gain, V = 1.0 * vol; G.setValueAtTime(0.0001, t); G.exponentialRampToValueAtTime(V * 0.55, t + 0.022); G.linearRampToValueAtTime(V * 0.35, t + 0.07); G.linearRampToValueAtTime(V, e + 0.05); G.setValueAtTime(V, end - 0.05); G.exponentialRampToValueAtTime(0.0001, end + 0.02);
-    out.connect(this.out); for (const [wait, k] of [[0.31, 0.20], [0.66, 0.09]]) { const d = c.createDelay(1), g = c.createGain(), far = c.createBiquadFilter(); far.type = 'lowpass'; far.frequency.value = 1700; d.delayTime.value = wait; g.gain.value = k; out.connect(d); d.connect(far); far.connect(g); g.connect(this.out); }      // 谷のこだま
-    for (const x of [o, low, rasp, air]) { x.start(t); x.stop(end + 0.05); } this.burst(0.16 * vol, 1500, 900, 0.03);      // 「ク」の出だし
+    const c = this.ctx, out = c.createGain(), cut = c.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 520; cut.connect(out); out.connect(this.out);
+    for (const [wait, k] of [[0.34, 0.13], [0.71, 0.05]]) { const d = c.createDelay(1), g = c.createGain(), far = c.createBiquadFilter(); far.type = 'lowpass'; far.frequency.value = 1900; d.delayTime.value = wait; g.gain.value = k; out.connect(d); d.connect(far); far.connect(g); g.connect(this.out); }      // 谷のこだま
+    let t = c.currentTime + 0.01; const key = p * (0.96 + Math.random() * 0.08); beats.forEach((l, i) => { this.kue(cut, t, l, key * (1 + i * 0.035), vol * (0.85 + 0.15 * (i + 1) / beats.length)); t += 0.045 + l + 0.075; });
+  },
+  // 一声。「ク」は息をはじく音とわずかな無音、「エ」は最初から口を開いた声にする（ゆっくり開くと「ウェ」に聞こえる）
+  kue(to, t, len, p, vol) {
+    const c = this.ctx, on = t + 0.045, end = on + len, f0 = 640 * p, noise = (at, l, f, q, v) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v * vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + l); s.connect(b); b.connect(g); g.connect(to); s.start(at, Math.random()); s.stop(at + l); };
+    const gate = c.createGain(), G = gate.gain, V = 0.95 * vol; gate.connect(to); G.setValueAtTime(0.0001, on); G.linearRampToValueAtTime(V, on + 0.008); G.setValueAtTime(V, end - 0.03); G.exponentialRampToValueAtTime(0.0008, end + 0.012);      // 「ッ」で急に切る
+    noise(t, 0.024, 1700, 2.0, 6.0); noise(t + 0.003, 0.034, 3300, 1.4, 2.8);
+    const throat = c.createGain(), rasp = c.createOscillator(), depth = c.createGain(); throat.gain.value = 0.7; rasp.type = 'square'; rasp.frequency.value = 88; depth.gain.value = 0.26; rasp.connect(depth); depth.connect(throat.gain);
+    for (const [type, k, v] of [['sawtooth', 1, 1], ['square', 1.008, 0.35]]) { const o = c.createOscillator(), g = c.createGain(), f = o.frequency; o.type = type; g.gain.value = v; f.setValueAtTime(f0 * 1.02 * k, on); f.linearRampToValueAtTime(f0 * 1.28 * k, on + Math.min(0.045, len * 0.35)); f.linearRampToValueAtTime(f0 * 1.10 * k, on + len * 0.75); f.exponentialRampToValueAtTime(f0 * 0.88 * k, end); o.connect(g); g.connect(throat); o.start(on); o.stop(end + 0.02); }
+    for (const [u, v, q, g] of [[760, 980, 3.5, 0.65], [1700, 2350, 5, 1.7], [3000, 3500, 6, 1.1]]) { const b = c.createBiquadFilter(), m = c.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(u, on); b.frequency.linearRampToValueAtTime(v, on + 0.022); m.gain.value = g; throat.connect(b); b.connect(m); m.connect(gate); }
+    rasp.start(on); rasp.stop(end + 0.02);
   },
   // 谷にひびく角笛
   horn() { for (const [f, w, l] of [[196, 0, 0.35], [262, 330, 0.95]]) setTimeout(() => { this.tone(0.20, f, f * 1.01, l, 'sawtooth'); this.tone(0.14, f * 1.5, f * 1.51, l, 'triangle'); }, w); },

@@ -110,7 +110,7 @@ const Strider = {
   },
 
   step(dt, c) {
-    const P = Player, S = BIRD, G = Game; G.time += dt; this.tip += dt; this.hurtT -= dt; this.kickCool -= dt; this.fade = Math.max(0, this.fade - dt * 1.6); this.safe -= dt; this.recoil = Math.max(0, this.recoil - dt * 7); this.callT = Math.max(0, this.callT - dt); if (!G.dead && !this.drop && (this.calm -= dt) <= 0) this.squawk(0.95 + Math.random() * 0.15, 0.4 + Math.random() * 0.3, 0.85);
+    const P = Player, S = BIRD, G = Game; G.time += dt; this.tip += dt; this.hurtT -= dt; this.kickCool -= dt; this.fade = Math.max(0, this.fade - dt * 1.6); this.safe -= dt; this.recoil = Math.max(0, this.recoil - dt * 7); this.callT = Math.max(0, this.callT - dt); if (!G.dead && !this.drop && (this.calm -= dt) <= 0) this.squawk([[0.10, 0.12], [0.10, 0.10, 0.13], [0.10, 0.10, 0.28]][Math.floor(Math.random() * 3)], 0.95 + Math.random() * 0.12, 0.8);
     // 谷の曲がりに合わせて、狙いと体の向きをいっしょに回す。押すのをやめると、谷の向きに戻る
     const py = Gorge.yaw(this.d), dp = py - this.py; this.py = py; P.yaw += dp; this.yaw += dp; this.steer = c.x ? 1.2 : this.steer - dt;
     P.yaw = clamp(P.yaw - c.x * 2.6 * dt, py - S.side, py + S.side); P.pitch = 0; if (!c.x) P.yaw = damp(P.yaw, py, this.steer > 0 ? 3.5 : 0.7, dt);
@@ -128,7 +128,7 @@ const Strider = {
       const hold = c.hold && !this.drop; this.vh -= (this.vh > 0 && hold ? S.float : S.fall) * dt; this.gliding = hold && this.vh < 0 && this.float > 0; if (this.gliding) { this.float -= dt; this.vh = Math.max(this.vh, -2.6); this.flapT = (this.flapT || 0) - dt; if (this.flapT < 0) { this.flapT = 0.27; Sound.wing(); } } this.h += this.vh * dt;
       if (this.vh < 0 && !this.drop) for (const e of this.foes) if (e.hp > 0 && e.kind !== 'roller' && Math.abs(e.d - this.d) < 2.3 && Math.abs(e.u - this.u) < 1.9 * e.size && this.h > e.h + 0.7 && this.h < e.h + 3.1 * e.size) { this.vh = 9.5; this.float = S.glide; G.sfx('踏みつけ!!', 1.3); Game.score += 50; Sound.clank(); Sound.thud(1); G.addShake(0.3); this.harm(e, 12, [0, -3, 0]); if (e.hp <= 0 && G.hp < 100) G.heal(4); break; }
       if (this.h <= g && !hole && !this.drop && this.h > g - 1.6) { const v = -this.vh; this.air = this.gliding = false; this.h = g; this.crouch = clamp(v / 16, 0.15, 0.8); Sound.thud(clamp(v / 30, 0.15, 0.7)); G.addShake(v > 13 ? 0.25 : 0.08); for (let i = 0; i < 7; i++) this.puff([P.p[0] + (Math.random() - 0.5) * 2, g + 0.2, P.p[2] + (Math.random() - 0.5) * 2], 1.2); }
-      else if (hole && this.h < g - 0.45 && !this.drop) { this.drop = true; this.pit = hole; this.gliding = false; Sound.cry(0.7); }
+      else if (hole && this.h < g - 0.45 && !this.drop) { this.drop = true; this.pit = hole; this.gliding = false; Sound.cry([0.10, 0.45], 0.9); }
       if (this.drop) { this.speed = damp(this.speed, 1, 9, dt); if (this.h < g - 17) this.climb(); }
     }
     this.crouch = damp(this.crouch, 0, 6, dt); this.wingK = damp(this.wingK, this.drop || G.dead ? 1 : this.air ? (this.gliding ? 1 : 0.75) : this.kickT >= 0 ? 0.5 : c.slow ? 0.45 : clamp((this.speed - 12) / 52, 0, 0.45) + Math.abs(this.roll) * 0.8, 11, dt);
@@ -142,7 +142,7 @@ const Strider = {
       if (o.tall && -x > 0 && -x < this.speed * 0.6 && Math.abs(z) < R + 0.7) this.slide += Math.sign(z || 1) * 26 * dt * (1 - -x / (this.speed * 0.6));      // 柱は、少しだけ自動でよける
       if (l >= R || this.h > top - 0.35) { if (!o.tall && l < R + 0.6 && this.h > top - 0.35 && !this.near.has(o.id)) { this.near.set(o.id, 3); Game.score += 20; } return; }
       if (this.near.has(o.id)) return; this.near.set(o.id, 1.2); const s = Math.sign(z) || 1; this.slide = s * (o.tall ? 11 : 5); if (o.tall) this.u = o.u + s * R; else { this.air = true; this.vh = 6; }
-      this.hurt(o.tall ? 20 : 11, P.p); this.speed *= o.tall ? 0.45 : 0.6; this.chips([P.p[0], this.h + 1, P.p[2] - 0.8], o.tall ? 22 : 12); Sound.thud(o.tall ? 1 : 0.7); this.squawk(1.25, 0.16); if (o.tall) for (let i = 0; i < 6; i++) this.puff([P.p[0], this.h + i * 0.5, P.p[2]], 1.4);
+      this.hurt(o.tall ? 20 : 11, P.p); this.speed *= o.tall ? 0.45 : 0.6; this.chips([P.p[0], this.h + 1, P.p[2] - 0.8], o.tall ? 22 : 12); Sound.thud(o.tall ? 1 : 0.7); this.squawk([0.09], 1.2); if (o.tall) for (let i = 0; i < 6; i++) this.puff([P.p[0], this.h + i * 0.5, P.p[2]], 1.4);
     });
     for (const [id, t] of this.near) t <= 0 ? this.near.delete(id) : this.near.set(id, t - dt);
 
@@ -156,15 +156,15 @@ const Strider = {
     this.comboT -= dt; this.wait -= dt;
     if (!this.clear && !G.trip && (this.queue > 0 || this.left > 0) && (this.trap -= dt) <= 0 && !this.air) this.trap = this.ambush() ? 13 + Math.random() * 7 : 1;
     if (this.queue > 0 && this.wait <= 0 && this.foes.filter((e) => !e.extra).length < Math.min(5, 3 + Math.floor(Game.wave / 5))) { this.wait = 2.3; this.send(); }
-    if (!this.queue && !this.foes.some((e) => !e.extra) && this.left <= 0 && !this.clear && Game.trip <= 0) { this.clear = 2.8; G.heal(30); Sound.heal(); this.squawk(1, 0.75); G.banner(G.label() + ' 突破!!', `得点 ${Game.score} ・ ここまで ${(this.gone / 1000).toFixed(1)}km`); }
+    if (!this.queue && !this.foes.some((e) => !e.extra) && this.left <= 0 && !this.clear && Game.trip <= 0) { this.clear = 2.8; G.heal(30); Sound.heal(); this.squawk([0.10, 0.10, 0.10, 0.36], 1, 1, true); G.banner(G.label() + ' 突破!!', `得点 ${Game.score} ・ ここまで ${(this.gone / 1000).toFixed(1)}km`); }
     if (this.clear > 0 && (this.clear -= dt) <= 0) { this.clear = 0; if (!G.next()) { this.begin(); this.wait = 1.2; G.banner(G.label(), G.news()); } }
     this.tail = this.foes.find((e) => e.role === 'tail' && e.d < this.d - 3) || null; this.alarm -= dt; if (this.tail && this.alarm <= 0) { this.alarm = 0.9; Sound.tone(0.12, 1250, 820, 0.12, 'square'); }
   },
   // 裂け目に落ちた。画面が白くなる間に、向こう岸へはい上がる
   climb() { const g = this.pit; if (g) this.d = g.c + g.h + 5; this.u = 0; this.h = Gorge.floor(this.d, 0); this.vh = 0; this.air = this.drop = false; this.speed = 12; this.fade = 1; Game.inv = 0; this.hurt(24, Player.p); Game.inv = 2; if (!Game.dead) Game.sfx('はい上がった!', 1); this.cam = null; Dune.was = null; },
 
-  // 「クエーッ」と鳴いて、首を振り上げる
-  squawk(p = 1, long = 0.46, vol = 1) { if (Game.time - this.said < (long < 0.2 ? 1.2 : long > 0.55 ? 0 : 3.5)) return; this.said = Game.time; Sound.cry(p, long, vol); this.callT = this.callL = long + 0.15; this.calm = 9 + Math.random() * 8; },
+  // 「クエッ、クエッ」と鳴いて、首を振り上げる。beats は一声ごとの長さ。must なら続けてでも鳴く
+  squawk(beats, p = 1, vol = 1, must = false) { if (!must && Game.time - this.said < (beats.length < 2 ? 1 : 2.6)) return; this.said = Game.time; Sound.cry(beats, p, vol); this.callT = this.callL = beats.reduce((a, x) => a + x + 0.12, 0.1); this.calm = 6 + Math.random() * 6; },
   mid(e) { return [e.p[0], e.p[1] + (PACK[e.kind] ? PACK[e.kind].mid : e.kind === 'bike' ? 0.4 : 1.95 * e.size), e.p[2]]; },
   aim() {
     const P = Player.p, d = this.dir(Player.yaw); let best = null, m = Touch.on ? 0.22 : 0.14;
@@ -177,7 +177,7 @@ const Strider = {
   // 横に並んだ敵へ寄せると、鳥が蹴る
   tryKick(x) {
     const press = keys.has('KeyF'); if (this.kickCool > 0 || (!x && !press)) return; const e = this.foes.find((e) => e.hp > 0 && Math.abs(e.d - this.d) < 3.6 && Math.abs(e.u - this.u) < BIRD.reach + (e.size - 1) * 1.5 && Math.abs(e.h - this.h) < 2.6 && (press || Math.sign(e.u - this.u) === Math.sign(x))); if (!e) return;
-    const s = Math.sign(e.u - this.u) || 1; this.kickS = s; this.kickT = 0; this.kickCool = BIRD.kick; e.slide = s * 14; Game.sfx('蹴り!!', 1.25); Game.score += 50; this.squawk(1.05, 0.34); Sound.thud(0.9); Sound.clank(); Game.addShake(0.4); Game.stop = 0.05; this.spark(this.mid(e), 16, 15); this.harm(e, 12, [s * 15, 7, 0]); if (e.hp <= 0 && Game.hp < 100) Game.heal(4);
+    const s = Math.sign(e.u - this.u) || 1; this.kickS = s; this.kickT = 0; this.kickCool = BIRD.kick; e.slide = s * 14; Game.sfx('蹴り!!', 1.25); Game.score += 50; this.squawk([0.10, 0.12], 1.06); Sound.thud(0.9); Sound.clank(); Game.addShake(0.4); Game.stop = 0.05; this.spark(this.mid(e), 16, 15); this.harm(e, 12, [s * 15, 7, 0]); if (e.hp <= 0 && Game.hp < 100) Game.heal(4);
   },
   harm(e, n, push) { e.hp -= n; e.flash = 0.1; e.windup = 0; if (e.hp <= 0) this.fell(e, push); },
   fell(e, push = [0, 0, 0]) {
@@ -209,7 +209,7 @@ const Strider = {
     // 撃つ。前と後ろから
     if (e.cool <= 0 && e.role !== 'side' && !G.dead && !this.drop && this.tip > 4 && (ah > 9 && ah < 60 || ah < -6 && ah > -28)) { const o = this.mid(e), v = ah > 0 ? 62 : 85 + this.speed, to = [P.p[0], P.p[1] + 1.9, P.p[2]], w = to.map((x, i) => x - o[i]), t = V.len(w) / (v + (ah > 0 ? this.speed : -this.speed)), miss = Math.max(0.5, 2.0 - n * 0.12), d = V.norm(w.map((x, i) => x + (i === 1 ? 0 : P.v[i]) * t + (Math.random() - 0.5) * 2 * miss * (i === 1 ? 0.4 : 1))); this.bolts.push({ p: o.map((x, i) => x + d[i] * 1.8), v: d.map((x) => x * v), t: 0, life: 1.6, mine: false, damage: 6 + Math.min(4, n * 0.3) }); Sound.shot(0.25); e.cool = ++e.shots % 3 ? 0.24 : Math.max(1.3, 2.6 - n * 0.12) + Math.random() * 0.8; }
   },
-  hurt(d, at) { const G = Game; if (G.dead || G.inv > 0) return; d = Math.round(d); G.hp = Math.max(0, G.hp - d); G.inv = 0.5; Sound.hurt(); G.addShake(d > 18 ? 0.8 : 0.45); G.hpMove(-d); this.spark([at[0], at[1] + 1, at[2]], 6, 9); if (G.hp <= 0) { G.dead = true; G.deadT = 0; Sound.over(); this.squawk(0.8, 0.6); for (let i = 0; i < 16; i++) this.puff([Player.p[0] + (Math.random() - 0.5) * 3, Player.p[1] + 0.4, Player.p[2] + (Math.random() - 0.5) * 3], 2); } },
+  hurt(d, at) { const G = Game; if (G.dead || G.inv > 0) return; d = Math.round(d); G.hp = Math.max(0, G.hp - d); G.inv = 0.5; Sound.hurt(); G.addShake(d > 18 ? 0.8 : 0.45); G.hpMove(-d); this.spark([at[0], at[1] + 1, at[2]], 6, 9); if (G.hp <= 0) { G.dead = true; G.deadT = 0; Sound.over(); this.squawk([0.10, 0.42], 0.8, 1, true); for (let i = 0; i < 16; i++) this.puff([Player.p[0] + (Math.random() - 0.5) * 3, Player.p[1] + 0.4, Player.p[2] + (Math.random() - 0.5) * 3], 2); } },
   puff(p, r) { this.dust.push({ p: p.slice(), v: [Player.v[0] * 0.12 + (Math.random() - 0.5) * 2.4, 0.5 + Math.random() * 1.2, Player.v[2] * 0.12 + (Math.random() - 0.5) * 2], r: r * (0.7 + Math.random() * 0.7), t: 0, life: 0.7 + Math.random() * 0.7, s: Math.random() }); },
   fly(dt) {
     const P = Player, close = (b, c, r) => { const w = c.map((x, i) => x - b.p[i]), t = clamp(V.dot(w, b.v) / V.dot(b.v, b.v), 0, dt); return V.len(w.map((x, i) => x - b.v[i] * t)) < r; };
@@ -249,7 +249,7 @@ const Strider = {
     // 鳥と乗り手
     const dead = G.dead ? clamp(G.deadT * 2.2, 0, 1) : 0, q = Space.turnTo(this.yaw, 0, this.roll + dead * 1.35), air = this.air ? 1 : 0; this.airK = damp(this.airK || 0, air, 12, dt); const blink = G.inv > 0 && Math.sin(t * 50) > 0.2 ? 0.16 : 0, kick = this.kickT >= 0 ? this.kickT / 0.42 : 0;
     const lean2 = clamp(-this.vh * 0.012, -0.12, 0.16) * this.airK - (this.fast ? 0.05 : 0), foot = [P.p[0], P.p[1] + dead * 0.35, P.p[2]], b = this.runner('bird', foot, q, z, this.phase, { speed: this.speed, air: Math.max(this.airK, dead), crouch: this.crouch, lean: lean2, kick, kickS: this.kickS, look: { flash: blink, seed: 3 } });
-    const nod = -Math.sin((this.phase - 0.16) * Math.PI * 4) * 0.12 * (1 - this.airK) - (this.fast ? 0.34 : 0.08) - (inside ? 0.42 : 0) + Math.sin(clamp(this.callT / this.callL, 0, 1) * Math.PI) * 0.5 + dead * 0.6; this.nod = damp(this.nod ?? nod, nod, 14, dt); Dune.put('birdNeck', b.at([0, 2.18, -0.80]), Q.mul(b.body, Space.turnTo(clamp((P.yaw - this.yaw) * 0.7, -0.4, 0.4), this.nod, 0)), z, { lit: b.lit, flash: blink, seed: 3 });
+    const nod = -Math.sin((this.phase - 0.16) * Math.PI * 4) * 0.12 * (1 - this.airK) - (this.fast ? 0.34 : 0.08) - (inside ? 0.42 : 0) + Math.sin(clamp(this.callT / this.callL, 0, 1) * Math.PI) * (0.32 + 0.2 * Math.abs(Math.sin(this.callT * 14))) + dead * 0.6; this.nod = damp(this.nod ?? nod, nod, 14, dt); Dune.put('birdNeck', b.at([0, 2.18, -0.80]), Q.mul(b.body, Space.turnTo(clamp((P.yaw - this.yaw) * 0.7, -0.4, 0.4), this.nod, 0)), z, { lit: b.lit, flash: blink, seed: 3 });
     const beat = this.gliding ? Math.sin(t * 23) * 0.62 + 0.25 : this.drop ? Math.sin(t * 30) * 0.8 : 0.42 - Math.cos((this.phase - 0.2) * Math.PI * 4) * 0.5 * (1 - this.airK), w = this.wingK; for (const s of [-1, 1]) { const fold = (1 - w) * 1.38, turn = Q.mul(Q.mul([0, 0, Math.sin(s * lerp(-0.16, beat, w) / 2), Math.cos(s * lerp(-0.16, beat, w) / 2)], Q.yaw(-s * fold)), [Math.sin((1 - w) * 0.35), 0, 0, Math.cos((1 - w) * 0.35)]); Dune.put('birdWing', b.at([s * lerp(0.36, 0.33, w), lerp(2.27, 2.32, w), -0.42]), Q.mul(b.body, turn), [s * z * lerp(0.82, 1.35, w), z, z * lerp(0.86, 1.15, w)], { lit: b.lit, flash: blink, seed: 4 }); }
     if (c.back > 0.35 || G.dead) Dune.put('jockey', b.base, b.body, z, { lit: b.lit, flash: blink, seed: 5 }); { const d = this.aimAt(), y = Math.atan2(-d[0], -d[2]), pz = Math.asin(clamp(d[1], -1, 1)) + this.recoil * 0.22, sh2 = b.at([0.19, 3.03, -0.02]); if (!G.dead) Dune.put('gunArm', inside ? sh2.map((x, i) => x + fwd[i] * 0.25 - up[i] * 0.02) : sh2, Space.turnTo(y, pz, 0), z, { lit: b.lit, seed: 5, glow: 1 + this.recoil * 6 }); if (this.recoil > 0.55) X.light(this.muzzle(), 0.55, [1.6, 3.2, 4.4]); }
     for (const e of this.foes) { const g = Space.turnTo(e.yaw, 0, e.roll), look = { flash: e.flash > 0 ? 0.6 : 0, seed: e.seed, glow: 2.2 + (e.windup > 0 ? 9 : 0) }; if (PACK[e.kind]) { this.drawPack(e, dt); continue; } if (e.kind === 'bike') { const l = { ...look, glow: 4, lit: Gorge.lit(e.p) }; Dune.put('foeBike', e.p, g, 1.25, l); Dune.put('foeRider', e.p, g, 1.25, { ...l, glow: 1 + (e.windup > 0 ? 8 : 0) }); const a = (v) => { const w = Q.rot(g, v.map((x) => x * 1.25)); return e.p.map((x, i) => x + w[i]); }; X.light(a([0, 0.04, 1.75]), 0.5, [2.4, 0.55, 0.16]); if (Math.random() < dt * 9) this.puff([e.p[0], e.p[1] - 1.2, e.p[2] + 2], 0.9); } else { e.airK = damp(e.airK || 0, e.air ? 1 : 0, 12, dt); const m = this.runner('mech', e.p, g, e.size, e.phase, { speed: e.speed, air: e.airK, look }); X.light(m.at([0, 2.33, -1.46]), 0.24 * e.size * (e.windup > 0 ? 3 : 1), [3.4, 0.45, 0.14]); for (const s of [-1, 1]) X.light(m.at([s * 0.13, 2.16, 1.10]), 0.24 * e.size, [2.2, 0.7, 0.2]); if (!e.air && Math.random() < dt * 8 * e.size) this.puff([e.p[0], e.p[1] + 0.2, e.p[2]], 0.8 * e.size); } }
