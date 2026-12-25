@@ -178,7 +178,7 @@ let everPlayed = false, freeLook = false, everLocked = false, drag = false, last
 
 // 場面によって変わる、ボタンの名前
 function labels() {
-  document.querySelector('#touch .jump').textContent = Game.scene.words.jump; document.querySelector('#touch .dash').textContent = Game.scene.words.dash || '加速';
+  Rear.label(); document.querySelector('#touch .jump').textContent = Game.scene.words.jump; document.querySelector('#touch .dash').textContent = Game.scene.words.dash || '加速';
   $('read').firstElementChild.style.display = Game.scene.words.still ? 'none' : '';
   $('eye').textContent = Game.scene.cockpit ? 'うしろ' : Game.scene.words.eye; $('body').textContent = Game.scene.words.body || '機体'; $('beam').textContent = Game.scene.words.beam || 'ビーム'; if (Game.scene !== Spy && Game.scene !== Town) $('veil').hidden = true;
 }
@@ -269,6 +269,7 @@ document.addEventListener('keydown', (e) => {
   if (e.code.startsWith('Shift')) input.dashPressed = true;
   if (e.code === 'KeyM') Sound.toggle();
   if (e.code === 'KeyV') Game.scene.flip();
+  if (e.code === 'KeyQ') Rear.toggle();
   if (e.code === 'KeyR' && Game.mode !== 'base') { if (Game.mode === 'op') Game.start(Game.stage, true); else Game.start(1); resume(); }
 });
 document.addEventListener('keyup', (e) => keys.delete(e.code));
