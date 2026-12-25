@@ -7,7 +7,7 @@ const CUT = { time: 5, near: 4.5, jolt: 0.9, wide: 8.6, wire: 0.95, hurt: 20 };
 Object.assign(Rail, {
   // どの車両で切るかを決める。大男のいる車両は避ける
   plan() {
-    this.lost = 0; this.across = true; this.cut = null; this.haul = null; const n = Game.wave, N = this.cars.length - 1, ok = this.cars.slice(1, N - 1).filter((c) => !this.foes.some((e) => e.kind === 'brute' && e.car === c)); ok.sort((a, b) => (this.cars[a.i + 1].top > a.top) - (this.cars[b.i + 1].top > b.top) || Math.random() - 0.5);
+    this.lost = 0; this.across = true; this.cut = null; this.haul = null; const n = Game.wave, N = this.cars.length - 1, ok = this.cars.slice(1, N - 1).filter((c) => !this.foes.some((e) => e.kind === 'brute' && e.car === c)); ok.sort((a, b) => (this.cars[a.i + 1].top > a.top) - (this.cars[b.i + 1].top > b.top) || (a.i < 3) - (b.i < 3) || Math.random() - 0.5);
     const pick = []; for (const c of ok) if (pick.length < (n > 6 ? 3 : n > 2 ? 2 : 1) && pick.every((q) => Math.abs(q.i - c.i) > 1)) pick.push(c);
     for (const c of pick) { const d = this.cars[c.i + 1]; c.cutter = this.add('ward', { car: d, s: d.s - 0.45, u: 0.45, h: d.top - 1.25, hp: 3 + Math.floor(n / 4), hide: true, job: c }); }
   },
@@ -16,9 +16,9 @@ Object.assign(Rail, {
   uncouple(dt) {
     const here = this.on(this.s), n = Game.wave; if (!this.air && here && here.i >= this.lost && !this.across) { this.across = true; if (this.fall <= 0 && Game.inv <= 0) { Game.score += 300; Game.heal(8); Game.sfx('跳び移った!!', 1.3); } }
     // 切り始める
-    if (!this.cut && !this.air && here?.cutter?.hide && !this.grip && !this.clear && !Game.dead) { this.cut = { c: here, t: CUT.time, e: here.cutter }; here.cutter = null; Sound.siren(); Game.sfx('連結を切る気だ!', 1.2); }
+    if (!this.cut && !this.bridge && !this.air && here?.cutter?.hide && !this.grip && !this.clear && !Game.dead) { this.cut = { c: here, t: CUT.time, e: here.cutter }; here.cutter = null; Sound.siren(); Game.sfx('連結を切る気だ!', 1.2); }
     const k = this.cut; if (k) {
-      const e = k.e; if (!this.gateNear && !this.grip && this.fall <= 0) k.t -= dt; if (here === k.c && here.s + RAIL.len - this.s < CUT.near && k.t < CUT.time - 0.7) k.t = 0;      // 端に近づいたところで切る
+      const e = k.e; if (!this.gateNear && !this.grip && !this.bridge && this.fall <= 0) k.t -= dt; if (here === k.c && here.s + RAIL.len - this.s < CUT.near && k.t < CUT.time - 0.7) k.t = 0;      // 端に近づいたところで切る
       if (here && here.i > k.c.i) k.t = Math.min(k.t, 0.25); this.nextGate = Math.max(this.nextGate, 4);
       if (Math.random() < dt * 26) this.spark(this.W(e.s - 0.4, (Math.random() - 0.5) * 0.5, e.car.top - 0.5), 3, 7); if ((k.z = (k.z || 0) - dt) <= 0) { k.z = 0.16; Sound.burst(0.09, 3600, 2200, 0.12); }
       if (k.t <= 0) { this.lost = k.c.i + 1; this.across = !here || here.i >= this.lost; this.rate = CUT.jolt; this.cut = null; e.climb = 0.7; Sound.clank(); Sound.explode(0.5); Game.addShake(0.6); this.spark(this.W(e.s - 0.6, 0, e.car.top - 0.6), 26, 11); Game.sfx('切り離された!!', 1.4); for (const c of this.cars) if (c.i < this.lost) c.off = true; }
