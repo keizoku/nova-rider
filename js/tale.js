@@ -40,6 +40,7 @@ const CHAPTERS = [
 const OP = CHAPTERS;
 
 // 物語の記録。{ n: いまの章, top: 進んだいちばん先の章, whole: 第1章から通しているか, harm, clock, kills, score, tries, done: 最後まで終えたか }
+LANG.deep(WHO); LANG.deep(CHAPTERS.map((c) => [c, c.pre, c.post]));      // 英語の時は、せりふを先に英語にする
 const Saga = {
   d: null,
   get() { if (!this.d) { let s = null; try { s = JSON.parse(store.get('saga', 'null')); } catch {} const k = (v, m = 1e9) => clamp(+v || 0, 0, m); s = s && typeof s === 'object' ? s : {}; this.d = { n: Math.floor(k(s.n, OP.length)), top: Math.max(1, Math.floor(k(s.top, OP.length))), whole: !!s.whole, harm: k(s.harm), clock: k(s.clock), kills: k(s.kills), score: k(s.score), tries: k(s.tries), done: !!s.done }; } return this.d; },

@@ -239,7 +239,8 @@ const Cosmos = {
     this.vao = gl.createVertexArray(); this.buf = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.spr.byteLength, gl.DYNAMIC_DRAW); let off = 0; [3, 3, 2, 3, 2].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 52, off); gl.vertexAttribDivisor(i, 1); off += n * 4; }); gl.bindVertexArray(null);
     const wrap = (t, min) => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, min], [gl.TEXTURE_MAG_FILTER, min === gl.NEAREST ? min : gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(t, k, v); }; this.wrap = wrap;
   },
-  mesh: {},
+  // 部品の入れ物。まだない部品は、呼ばれた時に姿の表から作る。どの場面から遊び始めても、部品が足りなくならない
+  mesh: new Proxy({}, { get(t, k) { if (!t[k] && typeof k === 'string') for (const L of [SHAPES, BIKES, BEASTS, CLIMBERS]) if (Object.hasOwn(L, k)) { Cosmos.add(k, L[k]()); break; } return t[k]; } }),
   add(k, S) { const gl = Render.gl, vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(S.d), gl.STATIC_DRAW); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 48, i * 12); } gl.bindVertexArray(null); this.mesh[k] = { vao, n: S.d.length / 12 }; },
   init() {
     const gl = Render.gl, P = (v, f) => Render.program(v, f), wrap = (t, m) => this.wrap(t, m); this.base(); this.ready = true;
