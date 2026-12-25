@@ -44,7 +44,7 @@ const Diver = {
   get left() { return Math.max(0, (this.need || 0) - (this.saved || 0)); }, set left(v) {},
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('diver', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '操縦席'; },
   reset(keep) {
-    const far = keep ? this.gone : 0; Strider.reset.call(this, true); Gorge.seed = 200 + Game.stage; Object.assign(this, { gone: far, h: Gorge.floor(0, 0) + 7, vu: 0, vy: 0, pitch: 0, speed: 8, lamp: true, lampK: 0, heat: 0, saved: 0, lost: 0, pods: [], nextPod: SUB.first, need: Math.min(9, 5 + Math.floor(Game.wave / 2)), nextSow: 55, finT: 7, bub: [], day: 0, ping: 1, lord: null, climax: false, bossed: false, quake: 0 }); Object.assign(Player, { p: [Gorge.cx(0), this.h, 0], v: [0, 0, -8] });
+    const far = keep ? this.gone : 0; Strider.reset.call(this, true); Gorge.seed = 200 + Game.stage; Object.assign(this, { gone: far, h: Gorge.floor(0, 0) + 7, vu: 0, vy: 0, pitch: 0, speed: 8, lamp: true, lampK: 0, heat: 0, saved: 0, lost: 0, pods: [], nextPod: SUB.first, need: Game.short ? 3 : Math.min(9, 5 + Math.floor(Game.wave / 2)), nextSow: 55, finT: 7, bub: [], day: 0, ping: 1, lord: null, climax: false, bossed: false, quake: 0 }); Object.assign(Player, { p: [Gorge.cx(0), this.h, 0], v: [0, 0, -8] });
   },
   begin() {},
   mid: (e) => e.p, squawk() {}, crumble() {}, strike() {}, sow() {}, loose() { Dune.loose.length = 0; },

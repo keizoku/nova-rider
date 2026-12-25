@@ -82,6 +82,20 @@
   .touch #guide { font-size: 13px; top: calc(88px + var(--t)); }
   @media (max-width: 700px) { .touch #life { margin: 0; left: calc(18px + var(--l)); right: auto; width: calc(100% - 108px - var(--l) - var(--r)); } .touch #read { top: calc(84px + var(--t)); } .touch #guide { top: calc(150px + var(--t)); } }
 
+  /* 星図の基地 */
+  #base { position: fixed; inset: 0; touch-action: none; transition: opacity .35s; } #base.go { opacity: 0; pointer-events: none; }
+  .atbase #life, .atbase #read, .atbase #reticle, .atbase #en { display: none; } .touch.playing.atbase #touch { display: none; }
+  #bk { position: absolute; left: calc(clamp(18px, 4vw, 48px) + var(--l)); top: calc(20px + var(--t)); font-size: 22px; font-weight: 900; text-shadow: 0 0 8px #000; } #bk small { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--amber); }
+  #bm { position: absolute; right: calc(18px + var(--r)); top: calc(18px + var(--t)); height: 44px; padding: 0 16px; font-size: 14px; font-weight: 700; background: var(--glass); border: 1px solid var(--line); }
+  #brief { position: absolute; right: calc(clamp(18px, 5vw, 70px) + var(--r)); top: 50%; translate: 0 -46%; width: min(350px, 44vw); padding: 18px; background: var(--glass); border: 1px solid var(--line); border-top: 4px solid var(--c); }
+  .bh { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; } .bh button { height: 44px; background: none; border: 1px solid var(--line); } #bn { font-size: 23px; font-weight: 900; } #bp { margin-top: 2px; font-size: 13px; color: var(--ice); }
+  #bt { margin: 14px 0; font-size: 14px; line-height: 1.75; }
+  #br { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding: 10px 14px; border: 1px solid var(--line); font-size: 13px; line-height: 1.6; } #br b { font: italic 900 52px/1 "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: var(--ice); } #br .g4 { color: var(--amber); } #br .g3 { color: var(--sky); }
+  #bl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; } #bl button { padding: 8px 2px; min-height: 48px; font-weight: 800; font-size: 14px; background: none; border: 1px solid var(--line); } #bl small { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; } #bl button[aria-pressed=true] { background: rgb(38 58 84 / .95); border-color: var(--c); } #bl button:disabled { opacity: .5; cursor: default; }
+  #bo { width: 100%; padding: 14px; font-size: 18px; font-weight: 800; color: var(--night); background: var(--amber); border: 0; } #bo:disabled { opacity: .45; cursor: default; } #base button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (max-aspect-ratio: 85/100) { #brief { left: calc(14px + var(--l)); right: calc(14px + var(--r)); width: auto; top: auto; bottom: calc(16px + var(--b)); translate: none; } }
+  @media (max-height: 520px) and (min-aspect-ratio: 85/100) { #brief { padding: 10px 14px; top: calc(66px + var(--t)); bottom: calc(8px + var(--b)); translate: none; overflow: auto; } #bt { margin: 8px 0; font-size: 13px; line-height: 1.5; } .res #bt { display: none; } #br { margin: 8px 0; padding: 6px 10px; } #br b { font-size: 36px; } #bo { padding: 11px; } }
+
   /* メニュー */
   #menu { position: fixed; inset: 0; overflow: auto; display: flex; padding: calc(24px + var(--t)) calc(20px + var(--r)) calc(24px + var(--b)) calc(clamp(20px, 6vw, 90px) + var(--l)); background: linear-gradient(90deg, rgb(7 13 24 / .82), rgb(7 13 24 / .25) 75%); touch-action: pan-y; }
   #card { width: min(500px, 100%); margin: auto 0; }
@@ -95,7 +109,7 @@
   #modes span { font-size: 12px; font-weight: 500; line-height: 1.5; color: var(--ice); }
   #modes button[aria-pressed=true] { background: rgb(38 58 84 / .92); border-color: var(--c); }
   #go { width: 100%; padding: 15px; font-size: 19px; font-weight: 800; color: var(--night); background: var(--amber); border: 0; touch-action: manipulation; } #go:hover { background: #ffc673; } #go:disabled { opacity: .4; }
-  #again { margin-top: 8px; padding: 10px 16px; font-size: 14px; background: none; border: 1px solid var(--line); }
+  #again, #home { margin-top: 8px; padding: 10px 16px; font-size: 14px; background: none; border: 1px solid var(--line); }
   #note { min-height: 1.4em; margin: 8px 0; font-size: 13px; font-weight: 700; color: var(--amber); }
   .cap { margin: 4px 0 8px; font-size: 13px; font-weight: 700; } .cap i { font-style: normal; margin-left: 12px; } .cap i::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--c); }
   #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
@@ -134,12 +148,21 @@
   <button id="pause" aria-label="一時停止">II</button>
   <button id="eye">操縦席</button>
 </div>
+<div id="base" hidden>
+  <div id="bk"></div><button id="bm">メニュー</button>
+  <div id="brief">
+    <div class="bh"><button id="bv" aria-label="前の星">◀</button><div><h2 id="bn"></h2><p id="bp"></p></div><button id="bx" aria-label="次の星">▶</button></div>
+    <p id="bt"></p><div id="br" hidden></div><div id="bl" role="group" aria-label="難しさ"></div><button id="bo"></button>
+  </div>
+</div>
 <div id="menu"><div id="card">
   <h1>NOVA <em>RIDER</em></h1>
   <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走り、つるで密林を渡り、銃一丁で敵の基地へ忍びこみ、暴走列車を止め、そりで雪崩から逃げ、深海の仲間を救い、砦を守り、巨大兵器を倒せ。</p>
   <p id="state" hidden></p>
   <p id="result" hidden></p>
   <div id="modes" role="group" aria-label="遊び方を選ぶ">
+    <button data-m="base" style="--c: var(--amber)">星図の基地<span>行き先を選んで出撃。評価と勲章を集めて昇進し、最後の大作戦へ</span></button>
+    <button data-m="op" style="--c: var(--alert)">大作戦だけ<span>8つの戦場を続けて戦い、「黒い太陽」から脱出する</span></button>
     <button data-m="story" style="--c: var(--amber)">作戦<span>宇宙と、森、荒野、密林、基地、列車、雪山、深海、砦、巨大兵器を順に進む。5つ目ごとに巨大要塞</span></button>
     <button data-m="space" style="--c: var(--sky)">宇宙だけ<span>戦闘機で飛び回り、敵の編隊を撃ち落とす</span></button>
     <button data-m="fort" style="--c: var(--alert)">要塞だけ<span>黒い月、鉄の王冠、光の輪、岩の巣。姿の違う要塞に挑む</span></button>
@@ -155,8 +178,9 @@
   </div>
   <button id="go">出撃する</button>
   <button id="again" hidden>最初からやりなおす</button>
+  <button id="home" hidden>星図の基地へ戻る</button>
   <p id="note" role="status"></p>
-  <p class="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--vine)">密林</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--diver)">深海</i><i style="--c: var(--turret)">砦</i><i style="--c: var(--giant)">巨大兵器</i><i style="--c: var(--alert)">要塞</i></p>
+  <p class="cap" id="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--vine)">密林</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--diver)">深海</i><i style="--c: var(--turret)">砦</i><i style="--c: var(--giant)">巨大兵器</i><i style="--c: var(--alert)">要塞</i></p>
   <div id="levels"></div>
   <details><summary>操作と遊び方</summary>
     <dl class="d">
@@ -177,6 +201,8 @@
       <dt>操縦席 / 乗り手</dt><dd>目線の切り替え</dd>
     </dl>
     <dl>
+      <dt>星図の基地</dt><dd>←→で星を選び、↑↓で難しさを変え、Enter で出撃する。スマホでは、横になぞるか星に触れて選ぶ。初級をクリアすると中級、中級をクリアすると上級が開く。評価は、受けた傷が少ないほど高い。やられてやりなおすと B まで。評価に応じて勲章がもらえ、階級が上がる</dd>
+      <dt>大作戦</dt><dd>星図では、5種類のミッションをクリアすると発令される。8つの戦場を続けて戦い、やられたら同じ戦場からやりなおせる。最後の要塞では、炉心を撃ったあと、爆風に追いつかれる前に加速して外へ出る</dd>
       <dt>宇宙</dt><dd>小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る</dd>
       <dt>ハイパー空間</dt><dd>次の宇宙や要塞へ向かう時に通る。スペース（スマホは「先へ」）で、すぐに抜けられる</dd>
       <dt>要塞</dt><dd>5つ目ごとに来る。4種類あり、飛ぶたびに次の要塞へ変わる。球体の「黒い月」は回る羽根、「鉄の王冠」は梁と柱、「光の輪」は点滅する光線、「岩の巣」はただよう岩（ビームで砕ける）をよけて進む。スペース（スマホは「回転」）で、弾をはじきながら回る。奥の炉心を照準に入れ続け、ロックオンしたら同じボタンでミサイルを撃つ</dd>
@@ -198,16 +224,16 @@
 <script src="js/math.js?v=f2252527"></script>
 <script src="js/audio.js?v=bd456232"></script>
 <script src="js/cosmos.js?v=c0fccbd0"></script>
-<script src="js/space.js?v=d6938938"></script>
-<script src="js/fortress.js?v=5de71732"></script>
-<script src="js/forts.js?v=7c706077"></script>
+<script src="js/space.js?v=773b6fb0"></script>
+<script src="js/fortress.js?v=a88234cf"></script>
+<script src="js/forts.js?v=b6b6fcb8"></script>
 <script src="js/warp.js?v=5d80d515"></script>
 <script src="js/woods.js?v=297b7cda"></script>
 <script src="js/grove.js?v=4cd5ff95"></script>
 <script src="js/speeder.js?v=fbea728f"></script>
 <script src="js/engine.js?v=2bfbbb15"></script>
 <script src="js/dune.js?v=8c28b094"></script>
-<script src="js/bird.js?v=2c56dccb"></script>
+<script src="js/bird.js?v=fb23793f"></script>
 <script src="js/pack.js?v=050fa341"></script>
 <script src="js/crag.js?v=5b8158df"></script>
 <script src="js/jungle.js?v=452ab722"></script>
@@ -216,13 +242,15 @@
 <script src="js/spy.js?v=b4cbb93e"></script>
 <script src="js/train.js?v=8b04933c"></script>
 <script src="js/frost.js?v=33b0df8f"></script>
-<script src="js/sled.js?v=69a44b0a"></script>
+<script src="js/sled.js?v=62ef78a0"></script>
 <script src="js/deep.js?v=cddeae52"></script>
-<script src="js/diver.js?v=bb4416ea"></script>
+<script src="js/diver.js?v=b6713fd0"></script>
 <script src="js/field.js?v=08d7e781"></script>
-<script src="js/turret.js?v=88881f33"></script>
-<script src="js/giant.js?v=38c33069"></script>
+<script src="js/turret.js?v=26eb6734"></script>
+<script src="js/giant.js?v=a8ebb56e"></script>
+<script src="js/op.js?v=f96bce05"></script>
+<script src="js/base.js?v=30996d09"></script>
 <script src="js/touch.js?v=a19f547d"></script>
-<script src="js/main.js?v=4de972d5"></script>
+<script src="js/main.js?v=920a59cb"></script>
 </body>
 </html>

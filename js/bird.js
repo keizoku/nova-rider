@@ -95,7 +95,7 @@ const Strider = {
     Object.assign(this, { d: 0, u: 0, h: Gorge.floor(0, 0), vh: 0, air: false, coyote: 0, buffer: 0, float: 0, drop: false, phase: 0, step0: 0, yaw: Gorge.yaw(0), py: Gorge.yaw(0), roll: 0, spin: 0, speed: 10, slide: 0, energy: 100, cool: 0, stopCool: 0, burst: 0, kickT: -9, kickCool: 0, kickS: 1, wingK: 0, crouch: 0, safe: 0, target: null, wait: 2.6, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], wrecks: [], dust: [], mines: [], met: {}, crags: [], rocks: [], cracks: [], nextCrag: 0, fallT: 0, trap: 7, note: null, callT: 0, callL: 1, said: -9, calm: 1.2, combo: 0, comboT: 0, tail: null, alarm: 0, hurtT: 0, near: new Map(), run: 0, drawn: null, fade: 0, steer: 0, recoil: 0 });
     Object.assign(Player, { p: Gorge.at(0, 0), v: [0, 0, -10], yaw: this.yaw, pitch: 0 }); this.begin();
   },
-  begin() { this.queue = this.left = Math.min(15, 6 + Math.floor(Game.wave * 1.4)); this.line = this.plan(Game.wave, this.queue); },
+  begin() { this.queue = this.left = Game.short ? 6 : Math.min(15, 6 + Math.floor(Game.wave * 1.4)); this.line = this.plan(Game.wave, this.queue); },
   holding: () => keys.has('Space') || [...Touch.fingers.values()].some((f) => f.kind === 'jump'),
 
   update(dt) {

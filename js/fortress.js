@@ -81,7 +81,7 @@ const Fortress = {
 
   reset() {
     Space.reset.call(this); const n = this.hard, F = FORT_SET;
-    this.K = FortTurn.take(); this.rush = 0; this.rocks = []; this.len = 3000 + Math.min(1600, n * 300); this.boxes = []; this.shots = []; this.phase = 'approach'; this.t = 0; this.lock = 0; this.ammo = 2; this.rollT = -9; this.spinR = 0; this.pull = false; this.fade = 0; this.gone = this.told = this.over = this.cut = false; this.white = 0; this.wallT = 0; this.wave1 = 3; this.beep = 0; this.speed = F.cruise;
+    this.K = FortTurn.take(); this.rush = 0; this.rocks = []; this.len = Game.short ? 3000 : 3000 + Math.min(1600, n * 300); this.boxes = []; this.shots = []; this.phase = 'approach'; this.t = 0; this.lock = 0; this.ammo = 2; this.rollT = -9; this.spinR = 0; this.pull = false; this.fade = 0; this.gone = this.told = this.over = this.cut = false; this.white = 0; this.wallT = 0; this.wave1 = 3; this.beep = 0; this.speed = F.cruise;
     const K = this.K, low = !!(K.round || K.open); Player.p = [0, low ? K.start * 0.09 : 900, K.start]; Player.pitch = this.pitch = -0.1; Player.v = [0, 0, -F.cruise];
     this.build(n); if (Game.hp > 0) Game.heal(30);      // 突入の前に、少し修理
   },
@@ -111,7 +111,7 @@ const Fortress = {
     else if (b.move) b.p[0] = b.kind === 'door' ? Math.sin(t * 0.8 + b.seed) * 12 : b.kind === 'rock' ? b.x0 + Math.sin(t * 0.7 + b.seed) * b.move : b.x0 * 0.4 + Math.sin(t * 0.9 + b.seed) * b.move;
   },
   // 丸い穴の半径。奥の炉心の間では、広くなる
-  bore(z) { return this.K.round + (this.K.hall ? clamp((-this.len + HALL - 12 - z) * 1.5, 0, 205) : 0); },
+  bore(z) { return this.K.round + (this.K.hall && this.phase !== 'flee' ? clamp((-this.len + HALL - 12 - z) * 1.5, 0, 205) : 0); },
 
   // スペース：ふだんは回転して弾をはじく。炉心を狙える所では、ミサイル
   somersault() {
@@ -139,7 +139,7 @@ const Fortress = {
     P.yaw = clamp(P.yaw, -F.yaw, F.yaw); P.pitch = clamp(P.pitch, -F.pitch, F.pitch);
     const wy = this.pull ? 0 : P.yaw, wp = this.pull ? 1.0 : P.pitch - (this.K.round || this.K.open ? 0 : free * (z > 900 ? 0.12 : 0.2)), dy = (wy - this.yaw) * (1 - Math.exp(-7 * dt)); this.yaw += dy; this.pitch = damp(this.pitch, wp, this.pull ? 3.2 : 7, dt);
     this.spin = damp(this.spin, dy / dt, 8, dt); this.roll = damp(this.roll, clamp(this.yaw * 1.1 + this.spin * 0.45, -1.1, 1.1), 6, dt);
-    const fast = (c.boost || this.burst > 0) && !G.dead; this.fast = fast; this.speed = damp(this.speed, fast ? F.boost : F.cruise, fast ? 3.5 : 1.8, dt); this.open = damp(this.open, fast || G.dead ? 0 : 1, 5, dt);
+    const fast = (c.boost || this.burst > 0) && !G.dead; this.fast = fast; this.speed = damp(this.speed, (fast ? F.boost : F.cruise) + (this.phase === 'flee' ? 26 : 0), fast ? 3.5 : 1.8, dt); this.open = damp(this.open, fast || G.dead ? 0 : 1, 5, dt);
     const f = this.dir(); this.rush = G.dead ? 0 : Math.max(0, z - 450) * F.rush; P.v = f.map((x) => x * (this.speed + this.rush)); for (let i = 0; i < 3; i++) { P.p[i] += P.v[i] * dt; if (this.cam) this.cam.p[i] += f[i] * this.rush * dt; }
     this.walls(free, dt);
     // 撃つ
@@ -153,7 +153,7 @@ const Fortress = {
     if (G.dead) { if (Math.random() < dt * 14) this.boom(P.p.map((x) => x + (Math.random() - 0.5) * 6), 3); return; }
     this.missiles(dt); if (this.phase === 'blow') return;
     // 進みぐあい
-    const left = P.p[2] + this.len;
+    const left = P.p[2] + this.len; if (this.phase === 'flee') { this.escape(dt, left); return; }
     if (this.phase === 'approach' && P.p[2] < 0) { this.phase = 'trench'; Sound.whoosh(1); }
     if (this.phase === 'trench') {
       if ((this.wave1 -= dt) <= 0 && left > F.lockFrom + 250) { this.wave1 = Math.max(6.5, 11 - this.hard * 0.7) + Math.random() * 3; this.squadron(); }
@@ -265,6 +265,7 @@ const Fortress = {
     Game.banner('もう一度!!', '引き返して、炉心を狙い直せ');
   },
   win() {
+    if (this.K.flee && this.phase !== 'flee') { this.flee(); return; }
     const g = this.goal(); this.phase = 'blow'; this.t = 0; this.pull = true; this.fade = 0; this.cut = false; this.bolts = []; this.foes = []; this.shots = []; this.tail = this.target = null; Game.score += 3000 + Game.wave * 1000; Game.kills++;
     this.boom([g[0], g[1], g[2] + 8], 26); this.spark([g[0], g[1], g[2] + 10], 60, 90, C.yellow); Sound.explode(1); Game.addShake(1); Game.stop = 0.12; Game.sfx('命中!!', 1.9);
   },
@@ -320,7 +321,7 @@ const Fortress = {
     const segs = []; for (let i = 0; i * 120 < L + 520; i++) { const c = -i * 120 - (K.round || K.open ? 60 : 0); if (this.cut || c < z + 200) segs.push([Math.abs(c - z), i, c]); } segs.sort((a, b) => a[0] - b[0]);      // 手前から描くと速い
     K.draw(this, t, X, put, segs, z, L);
     if (!this.cut) for (const b of this.boxes) if (b.p[2] > z - 1500) this.box(b, t, X, U);
-    if (this.cut) return; const g = this.goal(), glow = K.id === 'nest' ? [0.2, 1.5, 0.75] : [1.5, 0.5, 0.16]; if (z < 700 || !K.hall) X.light([g[0], g[1], g[2] + 6], 26 + Math.sin(t * 6) * 3, glow); X.blast = { p: [g[0], g[1], g[2] + 14], c: glow.map((x) => x * 17) };
+    if (this.cut || this.phase === 'flee') return; const g = this.goal(), glow = K.id === 'nest' ? [0.2, 1.5, 0.75] : [1.5, 0.5, 0.16]; if (z < 700 || !K.hall) X.light([g[0], g[1], g[2] + 6], 26 + Math.sin(t * 6) * 3, glow); X.blast = { p: [g[0], g[1], g[2] + 14], c: glow.map((x) => x * 17) };
     for (const m of this.shots) { const y = Math.atan2(-m.dir[0], -m.dir[2]), q = this.turnTo(y, Math.asin(clamp(m.dir[1], -1, 1)), t * 6), b = m.dir.map((x) => -x); X.put('missile', m.p, q, 1.3, { seed: 1 }); X.light(m.p.map((x, i) => x + b[i] * 2.6), 2.6, [4, 2.2, 0.9]); X.light(m.p.map((x, i) => x + b[i] * 5), 0.5, [7, 3.6, 1.2], 0, b.map((x) => x * 3.6)); }
   },
   // しかけの姿
@@ -336,7 +337,7 @@ const Fortress = {
   },
   // 炉心の間に浮かぶ炉心。光る玉と、回る輪
   core(t, mesh, col) {
-    const X = Cosmos, L = this.len, g = this.goal(), c = [0, g[1], -L - 50], k = 1 + Math.sin(t * 5) * 0.06; X.put(mesh, [0, 0, -L], [0, 0, 0, 1], 12, { r: 300, seed: 101, glow: 0.9 + Math.sin(t * 6) * 0.25 }); if (this.K.id !== 'moon') { X.light(c, 90 * k, col.map((x) => x * 0.8)); return; }
+    const X = Cosmos, L = this.len, g = this.goal(), c = [0, g[1], -L - 50], k = 1 + Math.sin(t * 5) * 0.06; X.put(mesh, [0, 0, -L], [0, 0, 0, 1], 12, { r: 300, seed: 101, glow: 0.9 + Math.sin(t * 6) * 0.25 }); if (this.K.id !== 'moon' && this.K.id !== 'sol') { X.light(c, 90 * k, col.map((x) => x * 0.8)); return; }
     X.put('ball', c, [0, 0, 0, 1], 30 * k, { tint: [1, 1, 1], glow: 1.6, seed: -1, rock: false }); X.light(c, 95 * k, col.map((x) => x * 1.3)); X.light([0, g[1], -L + 2], 60, col.map((x) => x * 0.5));
     for (let i = 0; i < 3; i++) X.put('cage', c, Q.mul(Q.yaw(t * (0.5 + i * 0.17) + i * 2), [Math.sin(t * 0.3 + i), 0, 0, Math.cos(t * 0.3 + i)]), 46 + i * 11, { seed: 1, r: 80 });
   },
@@ -344,10 +345,10 @@ const Fortress = {
     if (e.kind !== 'turret') { Space.foe.call(this, e, t); return; }
     if (e.p[2] < Player.p[2] - 1300) return; const o = { seed: e.seed, flash: e.flash > 0 ? 0.55 : 0, r: 9 }, q = this.turnTo(Math.atan2(-e.f[0], -e.f[2]), Math.asin(clamp(e.f[1], -1, 1)), 0); Cosmos.put('turretBase', e.p, [0, 0, 0, 1], 1.15, o); Cosmos.put('turretGun', [e.p[0], e.p[1] + 2.3, e.p[2]], q, 1.15, o);
   },
-  count() { const d = Player.p[2] + this.len; return this.phase === 'blow' ? '' : `炉心へ<b>${Math.max(0, d).toFixed(0)}</b>m`; },
-  gauge() { return this.phase === 'lock' ? this.lock : clamp(1 - this.loopCool / (FORT_SET.roll + FORT_SET.rollWait), 0, 1); },
+  count() { const d = Player.p[2] + this.len; return this.phase === 'blow' ? '' : this.phase === 'flee' ? `出口へ<b>${Math.max(0, d).toFixed(0)}</b>m` : `炉心へ<b>${Math.max(0, d).toFixed(0)}</b>m`; },
+  gauge() { return this.phase === 'flee' ? clamp(this.gap / 260, 0, 1) : this.phase === 'lock' ? this.lock : clamp(1 - this.loopCool / (FORT_SET.roll + FORT_SET.rollWait), 0, 1); },
   tips() {
-    if (this.phase === 'blow' || this.pull) return '';
+    if (this.phase === 'blow' || this.pull) return ''; if (this.phase === 'flee') return Touch.on ? '<b>脱出!!</b>爆風が追ってくる。「加速」で引き離せ' : '<b>脱出!!</b>爆風が追ってくる。シフトの加速で引き離せ';
     if (this.phase === 'lock') return this.lock >= 1 ? (Touch.on ? '<b>ロックオン!!</b>「ミサイル」を押せ' : '<b>ロックオン!!</b>スペースでミサイル発射') : '<b>炉心</b>赤い枠を照準のまん中に入れ続けろ';
     if (this.tail) return Touch.on ? '<b>後ろに敵機！</b>「回転」で弾をはじき、前へ行かせろ' : '<b>後ろに敵機！</b>スペースの回転で弾をはじき、前へ行かせろ';
     if (this.phase === 'approach') return this.K.tip;

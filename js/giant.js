@@ -34,7 +34,7 @@ const Giant = {
   },
   begin() {}, squawk() {}, loose() { Dune.loose.length = 0; }, drawMines() {}, sow() {},
   build() {
-    const n = this.rank, max = 78 + n * 7, T = this.T = { p: [0, TITAN.stand, -8], yaw: Math.PI, base: TITAN.stand, core: max, max, state: 'walk', t: 0, legs: [], tilt: [0, 0], cool: 4, falls: 0, seed: 1 };
+    const n = this.rank, max = Game.short ? 46 : 78 + n * 7, T = this.T = { p: [0, TITAN.stand, -8], yaw: Math.PI, base: TITAN.stand, core: max, max, state: 'walk', t: 0, legs: [], tilt: [0, 0], cool: 4, falls: 0, seed: 1 };
     for (let i = 0; i < 4; i++) { const hp = 18 + n * 2; T.legs.push({ i, a: Math.PI / 4 + i * Math.PI / 2, hp, max: hp, broken: false, flash: 0, step: -1, foot: null, from: null, to: null, kind: 'joint' }); } for (const l of T.legs) { l.foot = this.home(l); l.knee = l.foot.slice(); }
   },
   home(l, lead = 0) { const T = this.T, a = l.a + T.yaw, x = T.p[0] - Math.sin(a) * TITAN.foot + (T.v ? T.v[0] * lead : 0), z = T.p[2] - Math.cos(a) * TITAN.foot + (T.v ? T.v[2] * lead : 0); return [x, Gorge.land(x, z), z]; },

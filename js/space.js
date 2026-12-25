@@ -44,7 +44,7 @@ const Space = {
     for (let i = 0; i < Math.min(16, 4 + n * 2); i++) list.push('dart');
     for (let i = 0; i < Math.min(6, Math.floor(n / 2)); i++) list[(i * 5 + 3) % list.length] = 'ace';
     for (let i = 0; i < Math.min(3, Math.floor(n / 3)); i++) list.push('whale');
-    this.queue = []; while (list.length) this.queue.push(list.splice(0, 4));
+    if (Game.short) list.splice(0, Math.max(0, list.length - 9)); this.queue = []; while (list.length) this.queue.push(list.splice(0, 4));
     this.total = this.left = this.queue.reduce((s, q) => s + q.length, 0); this.squad = 0;
   },
   dir(yaw = this.yaw, pitch = this.pitch) { const c = Math.cos(pitch); return [-Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c]; },
@@ -242,7 +242,7 @@ const Space = {
   lights(t, eye, c) {
     const P = Player; const l = clamp((this.speed - 40) * 0.03, 0.12, 3.2), way = V.norm(P.v), hot = BEAM_COLOR.map((x) => x * x * 7 + 0.4), red = [8, 1.5, 0.35];
     for (const d of this.dust) { for (let i = 0; i < 3; i++) { const x = d[i] - eye[i]; d[i] -= Math.round(x / 180) * 180; } Cosmos.light(d, 0.018, [0.5, 0.55, 0.65], 0, way.map((x) => x * l)); }      // 流れるちり。速いほど長くのびる
-    for (const e of this.foes) this.foe(e, t);
+    for (const e of this.foes) this.foe(e, t); Wing.draw(t);
     if (c.back > 0.35) this.ship(t); else Cosmos.put('cockpit', eye, this.turnTo(c.yaw, c.pitch, clamp(this.roll * 0.10, -0.1, 0.1)), 1, { seed: -1 });
     for (const b of this.bolts) { const v = V.norm(b.v), a = b.p.map((x, i) => x - v[i] * (b.mine ? 4 : 3)); Cosmos.light(a, b.mine ? 0.26 : 0.42, b.mine ? hot : red, 0, v.map((x) => x * (b.mine ? 4.2 : 3))); if (!b.mine) Cosmos.light(b.p, 1.6, red.map((x) => x * 0.3)); }
     this.bits.forEach((b, i) => { const k = 1 - b.t / b.life; if (b.s > 0.52) Cosmos.put('shard', b.p, Q.mul(b.q, Q.yaw(b.t * 9)), b.s * 0.8, { glow: 0 }); Cosmos.light(b.p, 0.09 * (0.5 + b.s), [6 * k + 0.4, 2.6 * k * k, 0.7 * k * k * k], 0, b.v.map((x) => x * 0.028)); });

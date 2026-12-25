@@ -17,7 +17,7 @@ const Sled = {
   __proto__: Strider, words: { jump: 'ジャンプ', eye: '目線', arrive: '氷の惑星へ降下。', unit: 'm', body: '体力' }, cockpit: false, ice: true, gone: 0, high: [0.75, 1.45], dirt: [0.60, 0.67, 0.76],
   get left() { return Gorge.last && this.d !== undefined ? Math.max(0, Math.round(Gorge.last.c - this.d)) : 0; }, set left(v) {},
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('sled', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '目線'; },
-  reset(keep) { const far = keep ? this.gone : 0; Gorge.ice = true; Gorge.last = { c: 1900 + Math.min(8, Game.wave) * 160, h: 9 }; Strider.reset.call(this, true); Gorge.seed = 70 + Game.stage; Object.assign(this, { gone: far, speed: 22, snow: -SLED.start, rumble: 0, look: 1, over: 0, hops: 0, flakes: null }); this.met.bike = true; Object.assign(Player, { p: Gorge.at(0, 0) }); },
+  reset(keep) { const far = keep ? this.gone : 0; Gorge.ice = true; Gorge.last = { c: (Game.short ? 900 : 1900) + Math.min(8, Game.wave) * 160, h: 9 }; Strider.reset.call(this, true); Gorge.seed = 70 + Game.stage; Object.assign(this, { gone: far, speed: 22, snow: -SLED.start, rumble: 0, look: 1, over: 0, hops: 0, flakes: null }); this.met.bike = true; Object.assign(Player, { p: Gorge.at(0, 0) }); },
   begin() { this.queue = 999; this.line = []; this.wait = 6; this.trap = 1e9; },
   get gap() { return this.d - this.snow; },
 

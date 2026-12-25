@@ -155,9 +155,10 @@ const FORTS = [
 const FortTurn = {
   no: -1, used: false,
   next() {
+    if (Game.mode === 'op') return SOL;
     if (this.no < 0) this.no = Math.max(0, Math.floor(+store.get('fort', 0)) || 0) % FORTS.length;
     return FORTS[(this.no + (this.used ? 1 : 0)) % FORTS.length];
   },
-  take() { const K = this.next(); this.no = FORTS.indexOf(K); this.used = false; return K; },
-  fly() { if (!this.used) { this.used = true; store.set('fort', (this.no + 1) % FORTS.length); } },      // 実際に飛び始めた
+  take() { const K = this.next(); if (K === SOL) return K; this.no = FORTS.indexOf(K); this.used = false; return K; },
+  fly() { if (!this.used && Game.mode !== 'op') { this.used = true; store.set('fort', (this.no + 1) % FORTS.length); } },      // 実際に飛び始めた
 };
