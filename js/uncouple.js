@@ -16,7 +16,7 @@ Object.assign(Rail, {
   uncouple(dt) {
     const here = this.on(this.s), n = Game.wave; if (!this.air && here && here.i >= this.lost && !this.across) { this.across = true; if (this.fall <= 0 && Game.inv <= 0) { Game.score += 300; Game.heal(8); Game.sfx('跳び移った!!', 1.3); } }
     // 切り始める
-    if (!this.cut && !this.bridge && !this.air && here?.cutter?.hide && !this.grip && !this.clear && !Game.dead) { this.cut = { c: here, t: CUT.time, e: here.cutter }; here.cutter = null; Sound.siren(); Game.sfx('連結を切る気だ!', 1.2); }
+    if (!this.cut && !this.wreck && !(this.look > 0) && !this.bridge && !this.air && here?.cutter?.hide && !this.grip && !this.clear && !Game.dead) { this.cut = { c: here, t: CUT.time, e: here.cutter }; here.cutter = null; Sound.siren(); Game.sfx('連結を切る気だ!', 1.2); }
     const k = this.cut; if (k) {
       const e = k.e; if (!this.gateNear && !this.grip && !this.bridge && this.fall <= 0) k.t -= dt; if (here === k.c && here.s + RAIL.len - this.s < CUT.near && k.t < CUT.time - 0.7) k.t = 0;      // 端に近づいたところで切る
       if (here && here.i > k.c.i) k.t = Math.min(k.t, 0.25); this.nextGate = Math.max(this.nextGate, 4);
@@ -25,7 +25,7 @@ Object.assign(Rail, {
     }
     if (!this.lost) return;
     // 遅れていく。いちばん新しく切られた車両より後ろは、みな同じだけ遅れる
-    this.rate = Math.min(this.v, this.rate + (0.55 + Math.min(8, n) * 0.04) * (this.across ? 5 : 1) * dt); const d = -this.rate * dt, last = this.cars[this.lost - 1]; if (this.gapOf(last) < 400) {
+    this.rate = Math.min(this.v, this.rate + (0.55 + Math.min(8, n) * 0.04) * (this.look > 0.6 ? 0.2 : this.across ? 5 : this.wreck ? WRECK.slow : 1) * dt); const d = -this.rate * dt, last = this.cars[this.lost - 1]; if (this.gapOf(last) < 400) {
       const ride = !this.across && !this.air && !this.haul && this.fall <= 0; for (const c of this.cars) if (c.off) { c.s += d; c.mid += d; for (const b of c.box) b.s += d; } for (const e of this.foes) if (e.car?.off) { e.s += d; if (this.gapOf(last) > 45) e.gone = true; } if (ride) this.s += d;
       if (!this.across && this.gapOf(last) < 30) for (const s of [-1, 1]) if (Math.random() < dt * 14) this.spark(this.W(last.s + RAIL.len - 2, s, 0.3), 2, 5);
     }
