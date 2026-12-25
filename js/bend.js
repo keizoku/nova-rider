@@ -2,40 +2,44 @@
 // 谷の急カーブ。谷の計算（js/dune.js の Gorge）は、まっすぐな道のりのまま続け、画面に描く時だけ、カメラの先を90度に折り曲げる
 //   カメラのまわりは動かさないので、当たりや狙いはそのまま使える。曲がった先は、がけの向こうに隠れる
 //   Gorge.turns = { first, every, R } の時だけ、急カーブがある。空と太陽は、曲がった分だけ回る
-const BEND_GLSL = `uniform vec4 uBend[2]; uniform vec3 uBendE;
+const BEND_GLSL = `uniform vec4 uBend[3]; uniform vec3 uBendE;
 vec3 bend1(vec3 p, float d0, vec4 b, bool raw){ if(b.y<=0.0) return p; float q = clamp(d0-b.x,0.0,b.y), h = q*b.z, s = sign(b.z), R = 1.0/abs(b.z), w = p.x-b.w, i = w*s, m = 0.6*R, l = 0.34*R; if(raw&&i>m){ float k = smoothstep(0.0,0.15,q/b.y)*smoothstep(1.0,0.85,q/b.y); i = mix(i,m+l*(1.0-exp(-(i-m)/l)),k); w = i*s; }
-  float r = -p.z-b.x-q; return vec3(b.w+(1.0-cos(h))/b.z+w*cos(h)+r*sin(h),p.y,-b.x-sin(h)/b.z+w*sin(h)-r*cos(h)); }
-vec3 bendAt(vec3 p){ float d0 = -p.z; vec3 q = p; if(uBend[1].y>0.0) q = bend1(q,d0,uBend[1],true); vec4 b = uBend[0]; if(b.y<=0.0) return q; q = bend1(q,d0,b,true); vec3 e = bend1(uBendE,-uBendE.z,b,true), v = q-e; float h = -clamp(-uBendE.z-b.x,0.0,b.y)*b.z; return uBendE+vec3(v.x*cos(h)-v.z*sin(h),v.y,v.x*sin(h)+v.z*cos(h)); }
+  float r = -p.z-b.x-q; if(raw&&r>0.0) w = min(i,m+l+r)*s; return vec3(b.w+(1.0-cos(h))/b.z+w*cos(h)+r*sin(h),p.y,-b.x-sin(h)/b.z+w*sin(h)-r*cos(h)); }
+vec3 bendAt(vec3 p){ float d0 = -p.z; vec3 q = p; if(uBend[2].y>0.0) q = bend1(q,d0,uBend[2],true); if(uBend[1].y>0.0) q = bend1(q,d0,uBend[1],true); vec4 b = uBend[0]; if(b.y<=0.0) return q; q = bend1(q,d0,b,true); vec3 e = bend1(uBendE,-uBendE.z,b,true), v = q-e; float h = -clamp(-uBendE.z-b.x,0.0,b.y)*b.z; return uBendE+vec3(v.x*cos(h)-v.z*sin(h),v.y,v.x*sin(h)+v.z*cos(h)); }
 `;
 const Bend = {
   L: [], on: false, eye: [0, 0, 0], head: 0, scrape: 0,
   // 頂点を画面に置くところへ、折り曲げる計算をはさむ（main.js の Render.program から呼ぶ）
-  patch(vs) { const n = vs.replace(/uVP\*vec4\((\w+),1\.0\)/g, 'uVP*vec4(bendAt($1),1.0)'); if (n === vs) return vs; const i = n.indexOf('void main('); return n.slice(0, i) + BEND_GLSL + n.slice(i); },
+  patch(vs) { const n = vs.replace(/uVP\*vec4\((\w+),1\.0\)/g, 'uVP*vec4(bendAt($1),1.0)'); if (n === vs) return vs; const i = n.includes('vec3 pos(float r') ? n.indexOf('float cut(') : n.indexOf('void main('); return n.slice(0, i) + BEND_GLSL + n.slice(i); },
   // j 番目の急カーブ。s 始まり、L 長さ、k 曲がり（右が正）、a 軸の横位置
   get(j) {
-    const T = Gorge.turns; if (!T || j < 0) return null; const s = T.first + j * T.every + Gorge.rnd(j, 901) * T.every * 0.22, L = T.R * Math.PI / 2, last = Gorge.ice && Gorge.last; if (last && s + L > last.c - 190) return null;
+    const T = Gorge.turns; if (!T || j < 0) return null; const s = T.first + j * T.every + Gorge.rnd(j, 901) * T.every * 0.22, L = T.R * Math.PI / 2, last = Gorge.ice && Gorge.last; if (T.wild) return this.wild(j, T); if (last && s + L > last.c - 190) return null;
     return { s, L, k: this.side(j) / T.R, a: Gorge.cx(s + L / 2), j };
   },
+  // 荒野の曲がりくねった道。ゆるい曲がりから、ヘアピンに近い曲がりまで混ざる
+  wild(j, T) { const r = Gorge.rnd(j, 903), R = 36 + Gorge.rnd(j, 904) * 20, h = r < 0.3 ? 0.8 + r : r < 0.75 ? Math.PI / 2 : 1.75 + (r - 0.75), s = T.first + j * T.every + Gorge.rnd(j, 901) * T.every * 0.18, L = R * h; return { s, L, k: this.weave(j, T) / R, a: Gorge.cx(s + L / 2), j }; },
+  // 左右どちらへ曲がるか。行きすぎて、道が自分と交わらないようにする
+  weave(j) { let H = 0, s = 1; for (let i = 0; i <= j; i++) { const r = Gorge.rnd(i, 903), h = r < 0.3 ? 0.8 + r : r < 0.75 ? Math.PI / 2 : 1.75 + (r - 0.75); s = Gorge.rnd(i, 902) < 0.5 ? -1 : 1; if (Math.abs(H + s * h) > 1.9) s = -s; H += s * h; } return s; },
   // 同じ向きは2回まで
   side(j) { const r = (i) => Gorge.rnd(i, 902) < 0.5 ? -1 : 1; return j > 1 && r(j - 1) === r(j - 2) && r(j) === r(j - 1) ? -r(j) : r(j); },
   near(d, back, ahead, fn) { const T = Gorge.turns; if (!T) return; for (let j = Math.max(0, Math.floor((d - back - T.first) / T.every) - 2); T.first + j * T.every < d + ahead; j++) { const b = this.get(j); if (b && b.s + b.L > d - back) fn(b); } },
   // カメラの場所を決める。毎回、描く前に呼ぶ
   look(eye) {
-    this.eye = eye; this.L = []; this.head = 0; if (!Gorge.turns) return; const d = -eye[2]; let was = null, next = null; for (let j = 0; ; j++) { if (Gorge.turns.first + j * Gorge.turns.every > d + 700) break; const b = this.get(j); if (!b) continue; if (b.s <= d) { was = b; this.head += clamp(d - b.s, 0, b.L) * b.k; } else { next = b; break; } } this.L = [was, next];
+    this.eye = eye; this.L = []; this.head = 0; if (!Gorge.turns) return; const d = -eye[2]; let was = null, next = null, then = null; for (let j = 0; ; j++) { if (Gorge.turns.first + j * Gorge.turns.every > d + 700) break; const b = this.get(j); if (!b) continue; if (b.s <= d) { was = b; this.head += clamp(d - b.s, 0, b.L) * b.k; } else if (!next) next = b; else { then = b; break; } } this.L = [was, next, then];
   },
   load(on) {
-    if (!on && !this.on) return; this.on = on; const gl = Render.gl, a = new Float32Array(8); if (on) this.L.forEach((b, i) => { if (b) a.set([b.s, b.L, b.k, b.a], i * 4); }); for (const p of Render.bent) { if (p.flat) continue; gl.useProgram(p.p); gl.uniform4fv(p.u.uBend, a); gl.uniform3fv(p.u.uBendE, this.eye); }
+    if (!on && !this.on) return; this.on = on; const gl = Render.gl, a = new Float32Array(12); if (on) this.L.forEach((b, i) => { if (b) a.set([b.s, b.L, b.k, b.a], i * 4); }); for (const p of Render.bent) { if (p.flat) continue; gl.useProgram(p.p); gl.uniform4fv(p.u.uBend, a); gl.uniform3fv(p.u.uBendE, this.eye); }
   },
   one(p, d0, b) { if (!b) return p; const q = clamp(d0 - b.s, 0, b.L), h = q * b.k, w = p[0] - b.a, r = -p[2] - b.s - q; return [b.a + (1 - Math.cos(h)) / b.k + w * Math.cos(h) + r * Math.sin(h), p[1], -b.s - Math.sin(h) / b.k + w * Math.sin(h) - r * Math.cos(h)]; },
   // 点が、折り曲げたあとどこに見えるか
-  at(p) { if (!Gorge.turns || !this.L.length) return p; const [b, n] = this.L, d0 = -p[2]; let q = this.one(p, d0, n); if (!b) return q; const E = this.eye, e = this.one(E, -E[2], b), h = -clamp(-E[2] - b.s, 0, b.L) * b.k; q = this.one(q, d0, b); const x = q[0] - e[0], z = q[2] - e[2]; return [E[0] + x * Math.cos(h) - z * Math.sin(h), q[1], E[2] + x * Math.sin(h) + z * Math.cos(h)]; },
+  at(p) { if (!Gorge.turns || !this.L.length) return p; const [b, n, m] = this.L, d0 = -p[2]; let q = this.one(this.one(p, d0, m), d0, n); if (!b) return q; const E = this.eye, e = this.one(E, -E[2], b), h = -clamp(-E[2] - b.s, 0, b.L) * b.k; q = this.one(q, d0, b); const x = q[0] - e[0], z = q[2] - e[2]; return [E[0] + x * Math.cos(h) - z * Math.sin(h), q[1], E[2] + x * Math.sin(h) + z * Math.cos(h)]; },
   // 太陽の向き。曲がった分だけ、谷から見て反対へ回る
   sun() { return this.spin(DUNE_SUN, -this.head); },
   spin(v, h) { if (!h) return v; const c = Math.cos(h), s = Math.sin(h); return [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; },
   // d から e までに、どれだけ向きが変わるか。曲がり角の向こうの敵は狙えない
   between(d, e) { let h = 0; const lo = Math.min(d, e), hi = Math.max(d, e); this.near(lo, 0, hi - lo, (b) => { h += (clamp(hi - b.s, 0, b.L) - clamp(lo - b.s, 0, b.L)) * b.k; }); return h; },
   // いま曲がっている強さ（-1〜1、右が正）。lead で、少し先を見る
-  now(d, lead = 0) { let r = 0; this.near(d, 0, lead + 1, (b) => { r = Math.sign(b.k) * soft(b.s - lead, b.s + b.L * 0.2, d) * (1 - soft(b.s + b.L * 0.82, b.s + b.L, d)); }); return r; },
+  now(d, lead = 0) { let r = 0; this.near(d, 0, lead + 1, (b) => { r = Math.sign(b.k) * Math.min(1, Math.abs(b.k) * 46) * soft(b.s - lead, b.s + b.L * 0.2, d) * (1 - soft(b.s + b.L * 0.82, b.s + b.L, d)); }); return r; },
   free(d, m = 0) { let r = true; this.near(d, 14 + m, 26 + m, () => { r = false; }); return r; },
   // 曲がる時、外へふくらむ速さ。速いほど強い
   push(d, speed, k = 8.5) { return -this.now(d) * k * Math.min(1.7, (speed / 32) ** 2); },

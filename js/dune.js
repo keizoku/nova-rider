@@ -68,7 +68,7 @@ vec3 rockN(vec3 p, vec3 n, float h, float k){ vec3 t = normalize(cross(n,abs(n.y
 // 谷。横の並び（c）は、±1 の内が床、外ががけ。縦の並び（d）は、裂け目のふちに合わせて毎回並べる
 const GORGE_VS = COSMOS_HEAD + `layout(location=0) in vec2 aC; layout(location=1) in float iA; layout(location=2) in float iB; uniform mat4 uVP; out vec3 vW, vN; out vec3 vK;` + COSMOS_GLSL + DUNE_GLSL + `
 float cut(float d, float u){ float q = d-jagAt(u), m = 0.0; for(int i=0;i<8;i++) m = max(m,smoothstep(0.0,0.9,uGap[i].y-abs(q-uGap[i].x))); return m; }
-vec3 pos(float r, float c, out float m){ float s = c<0.0?-1.0:1.0, W = wideAt(r,s), a = abs(c)-1.0, u = a<0.0?c*W:s*(W+a), d = r+jagAt(u); W = wideAt(d,s); u = a<0.0?c*W:s*(W+a+notchAt(d,s)); float h = wallAt(d,s,a), f = floorAt(d,u); m = cut(d,u);
+vec3 pos(float r, float c, out float m){ float s = c<0.0?-1.0:1.0, W = wideAt(r,s), a = abs(c)-1.0; if(uBend[0].y+uBend[1].y>0.0) a = min(a,70.0); float u = a<0.0?c*W:s*(W+a), d = r+jagAt(u); W = wideAt(d,s); u = a<0.0?c*W:s*(W+a+notchAt(d,s)); float h = wallAt(d,s,a), f = floorAt(d,u); m = cut(d,u);
   float bulge = a>0.0 ? smoothstep(0.0,1.2,a)*(textureLod(uTex,vec2(d*0.016+s*0.3,h*0.004),1.0).r*7.0+textureLod(uTex,vec2(d*0.052,h*0.022+s),1.0).g*2.6+textureLod(uTex,vec2(h*0.055+0.3,d*0.002),1.0).r*2.4-3.4) : 0.0; u += s*max(bulge,0.0)*(1.0-valAt(d,u));
   return vec3(cxAt(d)+u,f+max(h,capAt(d,u))-m*(44.0+h*0.8)-valAt(d,u)*(70.0+0.9*max(h,capAt(d,u))),-d); }
 void main(){ float r = aC.y<0.5?iA:iB, m, x; vec3 p = pos(r,aC.x,m); vec3 a = pos(r+0.35,aC.x,x)-p, b = pos(r,aC.x+(abs(aC.x)<1.0?0.02:0.16),x)-p; vN = normalize(cross(a,b)); if(vN.y<0.0) vN = -vN; vW = p; float cd = -p.z, cu = p.x-cxAt(cd); vK = vec3(litAt(p+vN*0.3),m,floorAt(cd,cu)-70.0*valAt(cd,cu)); gl_Position = uVP*vec4(p,1.0); }`;

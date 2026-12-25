@@ -16,7 +16,7 @@ Object.assign(Rail, {
   uncouple(dt) {
     const here = this.on(this.s), n = Game.wave; if (!this.air && here && here.i >= this.lost && !this.across) { this.across = true; if (this.fall <= 0 && Game.inv <= 0) { Game.score += 300; Game.heal(8); Game.sfx('跳び移った!!', 1.3); } }
     // 切り始める
-    if (!this.cut && !this.wreck && !(this.look > 0) && !this.bridge && !this.air && here?.cutter?.hide && !this.grip && !this.clear && !Game.dead) { this.cut = { c: here, t: CUT.time, e: here.cutter }; here.cutter = null; Sound.siren(); Game.sfx('連結を切る気だ!', 1.2); }
+    if (!this.cut && !this.wreck && !(this.look > 0) && !this.bridge && !this.air && here?.cutter?.hide && !this.yard(this.base + this.s, 40) && !this.grip && !this.clear && !Game.dead) { this.cut = { c: here, t: CUT.time, e: here.cutter }; here.cutter = null; Sound.siren(); Game.sfx('連結を切る気だ!', 1.2); }
     const k = this.cut; if (k) {
       const e = k.e; if (!this.gateNear && !this.grip && !this.bridge && this.fall <= 0) k.t -= dt; if (here === k.c && here.s + RAIL.len - this.s < CUT.near && k.t < CUT.time - 0.7) k.t = 0;      // 端に近づいたところで切る
       if (here && here.i > k.c.i) k.t = Math.min(k.t, 0.25); this.nextGate = Math.max(this.nextGate, 4);
