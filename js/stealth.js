@@ -17,33 +17,33 @@ Object.assign(Depot, {
   // 壁ぎわに置く。通り道はふさがない
   stow(R, tight) {
     this.lockers = []; const W = DEPOT.W, H = this.H, m = (x, y) => y * W + x, end = this.goal, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-    for (const o of this.rooms) { const C = []; for (let y = o.k0; y <= o.k1; y++) for (let x = o.i0; x <= o.i1; x++) { if (H[m(x, y)] || Math.abs(x - o.enter) < 2 && y < o.k0 + 2 || o.leave !== undefined && Math.abs(x - o.leave) < 2 && y > o.k1 - 2 || Math.hypot(x - end[0], y - end[1]) < 1.5 || this.kits.some((k) => { const c = this.cellOf(k.p); return c[0] === x && c[1] === y; })) continue; for (const [a, b] of D4) if (this.h(x - a, y - b) >= 9 && !this.h(x + a, y + b)) C.push([x, y, a, b, R()]); }
+    for (const o of this.rooms) { const C = []; for (let y = o.k0; y <= o.k1; y++) for (let x = o.i0; x <= o.i1; x++) { if (H[m(x, y)] || this.vents.some((v) => Math.abs(v.i - x) < 2 && (y === v.a - 1 || y === v.b + 1)) || Math.abs(x - o.enter) < 2 && y < o.k0 + 2 || o.leave !== undefined && Math.abs(x - o.leave) < 2 && y > o.k1 - 2 || Math.hypot(x - end[0], y - end[1]) < 1.5 || this.kits.some((k) => { const c = this.cellOf(k.p); return c[0] === x && c[1] === y; })) continue; for (const [a, b] of D4) if (this.h(x - a, y - b) >= 9 && !this.h(x + a, y + b)) C.push([x, y, a, b, R()]); }
       C.sort((a, b) => a[4] - b[4]); const L = [], want = !o.r ? 1 : o.kind === 'core' ? 2 : (o.i1 - o.i0 + 1) * (o.k1 - o.k0 + 1) > 48 ? 3 : 2;
       for (const [x, y, a, b] of C) { if (L.length >= want) break; if (H[m(x, y)] || H[m(x + a, y + b)] || L.some((l) => Math.hypot(l.i - x, l.k - y) < 3.5)) continue; H[m(x, y)] = DEPOT.locker; if (!tight()) { H[m(x, y)] = 0; continue; } const f = [a, 0, -b], p = this.at(x, y); L.push({ i: x, k: y, p, f, yaw: Math.atan2(-f[0], -f[2]), door: plus(p, f, 1.35), room: o.r }); }
       this.lockers.push(...L);
     }
   },
   // その場所の明るさ。0 まっ暗、1 明るい
-  bright(p) { let s = 0; for (const l of this.lamps) { if (l.dead) continue; const d2 = (l.p[0] - p[0]) ** 2 + (l.p[2] - p[2]) ** 2 + 4.9, R2 = l.r * l.r; if (d2 >= R2) continue; const w = (1 - d2 * d2 / (R2 * R2)) ** 2 / (1 + d2 * 0.3) * 2.2 / Math.sqrt(d2) * (l.small ? 0.7 : 1); if (w > 0.015 && this.sees(l.p, p, 3.2, 1.1)) s += w; } return soft(0.03, 0.14, s); },
+  bright(p) { let s = 0; for (const l of this.lamps) { if (l.dead) continue; const d2 = (l.p[0] - p[0]) ** 2 + (l.p[2] - p[2]) ** 2 + Math.max(1, l.p[1] - p[1] - 1) ** 2, R2 = l.r * l.r; if (d2 >= R2) continue; const hy = l.p[1] > 4 ? 2.4 : 1, w = hy * (1 - d2 * d2 / (R2 * R2)) ** 2 / (1 + d2 * 0.3) * 2.2 / Math.sqrt(d2) * (l.small ? 0.7 : 1); if (w > 0.015 && this.sees(l.p, p, l.p[1], p[1] + 1.1)) s += w; } return soft(0.03, 0.14, s); },
 });
 const SpyOld = { reset: Spy.reset, tumble: Spy.tumble, rouse: Spy.rouse, shoot: Spy.shoot, hud: Spy.hud };
 Object.assign(Spy, {
-  words: { jump: '転がる', eye: '目線', arrive: '敵の基地へ潜入。', unit: 'm', body: '体力', beam: '石', dash: '走る', still: true },
+  words: { jump: '跳ぶ', eye: '目線', arrive: '敵の基地へ潜入。', unit: 'm', body: '体力', beam: '石', dash: '走る', still: true },
   reset(keep) { Object.assign(this, { box: null, nearBox: null, stones: HUSH.stones, stoneT: 0, pebbles: [], rings: [], shots: 0, armed: false, held: false, spotted: 0, dodged: 0, light: 1, guest: null }); SpyOld.reset.call(this, keep); },
-  veiled() { return !!this.box || this.hide || this.light < 1 - HUSH.dark && this.speed < 5; },
+  veiled() { return !!this.box || !!this.duct || !!this.lean || this.y > CLIMB.tall || this.hide || this.light < 1 - HUSH.dark && this.speed < 5; },
 
   // ---- 隠れる ----
   lurk(dt, c) {
     const P = Player; this.armed = this.foes.some((e) => e.state === 'fight') || this.hot > 3; this.light = damp(this.light, Depot.bright(P.p), 9, dt);
     if (this.box) { const L = this.box; this.inT += dt; P.p = plus(L.p, L.f, 0.30); P.v = [0, 0, 0]; const off = Math.atan2(Math.sin(P.yaw - L.yaw), Math.cos(P.yaw - L.yaw)); P.yaw = L.yaw + clamp(off, -0.75, 0.75); this.push = Math.hypot(c.f, c.s) > 0.5 && this.inT > 0.6 ? (this.push || 0) + dt : 0; if (this.push > 0.35) this.leave(); }
-    this.nearBox = this.box || Game.dead ? null : Depot.lockers.find((l) => Math.hypot(l.door[0] - P.p[0], l.door[2] - P.p[2]) < HUSH.reach) || null;
+    this.nearBox = this.box || this.busy() || Game.dead ? null : Depot.lockers.find((l) => Math.hypot(l.door[0] - P.p[0], l.door[2] - P.p[2]) < HUSH.reach) || null;
     if (this.stones < HUSH.stones && (this.stoneT += dt) > HUSH.refill) { this.stoneT = 0; this.stones++; }
-    if (!this.armed && c.fire && !this.held && !this.box && !Game.dead && !this.clear && this.rollT < 0) this.lob(); this.held = c.fire;
+    if (!this.armed && c.fire && !this.held && !this.box && !this.busy() && !Game.dead && !this.clear && this.rollT < 0) this.lob(); this.held = c.fire;
     for (const s of this.pebbles) { s.t += dt; if (s.rest) continue; s.v[1] -= 14 * dt; const q = plus(s.p, s.v, dt); if (Depot.over([q[0], 0, s.p[2]]) > q[1]) s.v[0] *= -0.25; if (Depot.over([s.p[0], 0, q[2]]) > q[1]) s.v[2] *= -0.25; s.p = plus(s.p, s.v, dt); if (s.p[1] < 0.05) { s.p[1] = 0.05; if (!s.hit) { s.hit = true; Sound.tone(0.16, 1900, 1500, 0.07, 'triangle'); Sound.burst(0.18, 4200, 1800, 0.05); setTimeout(() => Sound.tone(0.08, 1700, 1300, 0.06, 'triangle'), 130); this.rings.push({ p: s.p.slice(), t: 0 }); this.lure(s.p, HUSH.ring); } s.v = [s.v[0] * 0.45, -s.v[1] * 0.35, s.v[2] * 0.45]; if (Math.abs(s.v[1]) < 0.5) s.rest = true; } }
     this.pebbles = this.pebbles.filter((s) => s.t < 9); for (const r of this.rings) r.t += dt; this.rings = this.rings.filter((r) => r.t < 0.9);
     if (this.noise > 0 && (this.noisy = (this.noisy || 0) - dt) < 0) { this.noisy = 0.5; this.lure(P.p, this.noise, true); }
     // そばを通りすぎたら、やり過ごせた
-    for (const e of this.foes) { if (e.state === 'fight') { e.close = false; continue; } const l = Math.hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]); if (l < 4.5 && this.veiled() && !(e.hold > 0) && Depot.sees(e.p, this.box ? this.box.door : P.p, 1.6, 1.7)) e.close = true; if (e.close && l > 6.5) { e.close = false; if (e.note < 0.3) { this.dodged++; Game.score += 150; Game.sfx('やり過ごした!', 1.2); Sound.tone(0.08, 620, 930, 0.16, 'sine'); } } }
+    for (const e of this.foes) { if (e.state === 'fight') { e.close = false; continue; } const l = Math.hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]); if (l < 4.5 && this.veiled() && !(e.hold > 0) && (this.duct || Depot.sees(e.p, this.box ? this.box.door : P.p, 1.6, 1.7 + this.y))) e.close = true; if (e.close && l > 6.5) { e.close = false; if (e.note < 0.3) { this.dodged++; Game.score += 150; Game.sfx('やり過ごした!', 1.2); Sound.tone(0.08, 620, 930, 0.16, 'sine'); } } }
   },
   enter(L) { const P = Player; this.box = L; this.inT = this.push = 0; L.seen = this.foes.some((e) => e.state === 'fight' && e.lostT < 0.5 && Math.hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]) < 13); P.p = plus(L.p, L.f, 0.30); P.v = [0, 0, 0]; P.yaw = L.yaw; P.pitch = 0; this.speed = 0; this.cam = null; Sound.burst(0.16, 1500, 500, 0.12, 'lowpass'); Sound.tone(0.07, 260, 170, 0.12, 'square'); },
   leave() { const L = this.box; if (!L) return; this.box = null; Player.p = plus(L.p, L.f, 1.5); Player.p[1] = 0; Depot.slide(Player.p); Player.v = [0, 0, 0]; this.cam = null; this.rollCool = 0.3; Sound.burst(0.14, 900, 1800, 0.12, 'lowpass'); },
@@ -59,8 +59,8 @@ Object.assign(Spy, {
   // 気づいていない間の動き。返り値は [向き, 速さ]
   calm(e, dt, l, to, clearV, a, face) {
     const n = Game.wave, P = Player, S = SPY, dark = 1 - this.light, run = this.speed > 5, sees = clearV && !this.clear && a < S.cone && l < S.see * (1 - 0.5 * dark) * (this.hide ? 0.85 : 1); let go = null, sp = 0;
-    if (sees) e.note = Math.min(1, e.note + dt * (l < 3 ? 1.6 : lerp(1.1, 0.30, l / S.see)) * lerp(1, 0.38, dark) * (this.hide ? 0.7 : 1) * (run ? 1.5 : this.speed < 0.5 ? 0.75 : 1) * (1 + Math.min(10, n) * 0.025)); else e.note = Math.max(0, e.note - dt * 0.30);
-    if (l < 1.05 && !this.box && !this.clear && !Game.dead) { e.note = Math.max(e.note, 0.45); e.alertY = to; }
+    if (sees) e.note = Math.min(1, e.note + dt * (l < 3 ? 1.6 : lerp(1.1, 0.30, l / S.see)) * lerp(1, 0.38, dark) * (this.hide ? 0.7 : 1) * (run ? 1.5 : this.speed < 0.5 ? 0.75 : 1) * (1 + Math.min(10, n) * 0.025) * this.shy(l)); else e.note = Math.max(0, e.note - dt * 0.30);
+    if (l < 1.05 && this.y < 1.2 && !this.busy() && !this.box && !this.clear && !Game.dead) { e.note = Math.max(e.note, 0.45); e.alertY = to; }
     if (e.note >= 1) { this.rouse(e); return [null, 0]; } if (sees) e.alertY = to;
     if (e.pause > 0) { e.pause -= dt; if (e.hunt) face(Math.atan2(e.p[0] - e.hunt.p[0], e.p[2] - e.hunt.p[2]), 3); return [null, 0]; }
     if (e.note > 0.3 && (sees || !e.hunt)) { face(e.alertY ?? to, 2.6); if (!e.huh) { e.huh = true; Sound.tone(0.10, 480, 720, 0.16, 'triangle'); } if (e.note > 0.55 && sees && !e.hunt) this.seek(e, P.p, undefined, 2.2); return [null, 0]; }
@@ -77,7 +77,7 @@ Object.assign(Spy, {
 
   // 奥の端末。離れても進みは残る。途中で見回りが来るので、隠れてやり過ごす
   goal(dt) {
-    if (this.clear || Game.trip > 0) return; const G = Game, g = Depot.at(...Depot.goal), d = Math.hypot(g[0] - Player.p[0], g[2] + 1.5 - Player.p[2]); this.hacking = d < 2.2 && !this.box && this.rollT < 0; if (!this.hacking) return;
+    if (this.clear || Game.trip > 0) return; const G = Game, g = Depot.at(...Depot.goal), d = Math.hypot(g[0] - Player.p[0], g[2] + 1.5 - Player.p[2]); this.hacking = d < 2.2 && !this.box && this.rollT < 0 && this.y < 0.5; if (!this.hacking) return;
     if (!this.hackT) G.banner('データを抜き出し中', '離れても、続きからできる。だれか来たら隠れろ'); const was = this.hackT; this.hackT += dt; if (Math.floor(was * 2) !== Math.floor(this.hackT * 2)) Sound.tone(0.022, 900 + (this.hackT * 2 | 0) % 5 * 160, 1200, 0.04, 'sine');
     if (this.hackT > 2 && !this.guest) { const e = this.send(Depot.rooms[Depot.rooms.length - 1], 'ward'), o = Depot.doors[Depot.doors.length - 1]; e.p = plus(o.p, [0, 0, 2.2]); if (Depot.over(e.p)) e.p = o.p.slice(); e.guest = true; e.hold = 1.2; e.p[1] = 0; this.guest = e; e.hunt = { p: plus(g, [0, 0, 2]), D: Depot.field([Depot.goal[0], Depot.goal[1] - 1]), t: 4 }; e.heard = 1e9; G.sfx('足音が近づいてくる……', 1.2); for (const t of [0, 420, 840, 1260, 1680]) setTimeout(() => Sound.burst(0.10 + t / 16000, 700, 220, 0.07, 'lowpass'), t); }
     if (this.hackT >= HUSH.hack) { this.clear = 2.8; Sound.heal(); const ghost = !this.spotted, pure = !this.shots; G.score += 500 + (ghost ? 1500 : 0) + (pure ? 500 : 0); G.banner(G.label() + ' 突破!!', ghost ? `だれにも気づかれなかった！ +2000${this.dodged ? ` ・ やり過ごした ${this.dodged}回` : ''}` : pure ? '一発も撃たずに到達！ +500' : `データを手に入れた ・ 得点 ${G.score}`); for (const e of this.foes) { e.state = 'walk'; e.note = e.windup = 0; e.hunt = null; e.room = Depot.roomOf(e.p); this.stroll(e); } }
@@ -91,8 +91,8 @@ Object.assign(Spy, {
     for (const e of this.foes) { if (e.hold > 0 || e.state === 'fight' || Math.hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]) > 24) continue; const c = e.note > 0.3 || e.hunt ? [3.2, 1.7, 0.15] : [0.25, 1.5, 1.9]; for (let i = -14; i <= 14; i++) { const y = e.yaw + i / 14 * SPY.cone, d = [-Math.sin(y), 0, -Math.cos(y)]; let r = 1; while (r < SPY.see && !D.over(plus(e.p, d, r))) r += 0.5; for (let s = Math.abs(i) === 14 ? 1.2 : r - 0.35; s < r; s += 0.36) X.light(plus(plus(e.p, d, s), [0, 0.05, 0]), 0.055, c); } if (e.hunt) { const m = plus(e.p, [0, 2.5 * e.size, 0]); for (let i = 0; i < 7; i++) { const a = -2.6 + i * 0.62; X.light(plus(m, V.norm(Game.cam.right).map((x, j) => x * Math.cos(-a) * 0.09 + (j === 1 ? Math.sin(-a) * 0.09 : 0))), 0.028, [4.5, 2.8, 0.3]); } X.light(plus(m, [0, -0.16, 0]), 0.03, [4.5, 2.8, 0.3]); X.light(plus(m, [0, -0.27, 0]), 0.035, [4.5, 2.8, 0.3]); } }
   },
   hud() {
-    SpyOld.hud ? SpyOld.hud.call(this) : Speeder.hud.call(this); const run = this.noise > 0, [s, k] = this.box ? ['ロッカーの中', 'ok'] : run ? ['足音がひびいている', 'bad'] : this.hide ? ['物かげ', 'ok'] : this.light < 1 - HUSH.dark ? ['暗がり', 'ok'] : ['見えやすい', 'mid'], v = $('veil'); if (this.vk !== s || v.hidden) { this.vk = s; v.hidden = false; v.innerHTML = `気配<b>${s}</b>`; v.className = k; }
-    const j = this.box ? '出る' : this.nearBox ? '隠れる' : '転がる', b = this.armed ? '銃' : '石'; if (this.jw !== j || this.words.jump !== j) { this.jw = this.words.jump = j; document.querySelector('#touch .jump').textContent = j; } if (this.words.beam !== b) { this.words.beam = b; $('beam').textContent = b; }
+    SpyOld.hud ? SpyOld.hud.call(this) : Speeder.hud.call(this); const run = this.noise > 0, [s, k] = this.box ? ['ロッカーの中', 'ok'] : this.duct ? ['空気口の中', 'ok'] : run ? ['足音がひびいている', 'bad'] : this.hide ? ['物かげ', 'ok'] : this.lean ? ['壁ぎわ', 'ok'] : this.y > CLIMB.tall ? ['高い所', 'ok'] : this.light < 1 - HUSH.dark ? ['暗がり', 'ok'] : ['見えやすい', 'mid'], v = $('veil'); if (this.vk !== s || v.hidden) { this.vk = s; v.hidden = false; v.innerHTML = `気配<b>${s}</b>`; v.className = k; }
+    const j = this.can?.[1] || '跳ぶ', b = this.armed ? '銃' : '石'; if (this.jw !== j || this.words.jump !== j) { this.jw = this.words.jump = j; document.querySelector('#touch .jump').textContent = j; } if (this.words.beam !== b) { this.words.beam = b; $('beam').textContent = b; }
   },
   ready() { return this.hacking ? this.hackT / HUSH.hack : this.seen; },
   tips() {

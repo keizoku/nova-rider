@@ -6,7 +6,7 @@
 <title>NOVA RIDER</title>
 <meta name="description" content="戦闘機で宇宙を飛び、空中バイクで巨木の森を駆け抜ける、3Dアクションゲーム">
 <style>
-  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --dune: #e08a4f; --vine: #3fb8a0; --spy: #b59cf0; --rail: #e07a5f; --sled: #bfe6f5; --diver: #2fb8b0; --turret: #c9a13b; --giant: #b0563a; --mine: #a9b86a; --alert: #ff5a3c;
+  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --dune: #e08a4f; --vine: #3fb8a0; --spy: #b59cf0; --rail: #e07a5f; --sled: #bfe6f5; --diver: #2fb8b0; --turret: #c9a13b; --giant: #b0563a; --mine: #a9b86a; --town: #7f8fe0; --alert: #ff5a3c;
     --l: env(safe-area-inset-left); --r: env(safe-area-inset-right); --t: env(safe-area-inset-top); --b: env(safe-area-inset-bottom); }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
@@ -144,7 +144,7 @@
   .cap { margin: 4px 0 8px; font-size: 13px; font-weight: 700; } .cap i { font-style: normal; margin-left: 12px; } .cap i::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--c); }
   #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
   #levels.book { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } #levels.book button { padding: 0 12px; text-align: left; font-size: 14px; }
-  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .spy { border-bottom-color: var(--spy); } #levels .rail { border-bottom-color: var(--rail); } #levels .sled { border-bottom-color: var(--sled); } #levels .diver { border-bottom-color: var(--diver); } #levels .turret { border-bottom-color: var(--turret); } #levels .giant { border-bottom-color: var(--giant); } #levels .mine { border-bottom-color: var(--mine); } #levels .fort { border-bottom-color: var(--alert); }
+  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .spy { border-bottom-color: var(--spy); } #levels .rail { border-bottom-color: var(--rail); } #levels .sled { border-bottom-color: var(--sled); } #levels .diver { border-bottom-color: var(--diver); } #levels .turret { border-bottom-color: var(--turret); } #levels .giant { border-bottom-color: var(--giant); } #levels .town { border-bottom-color: var(--town); } #levels .mine { border-bottom-color: var(--mine); } #levels .fort { border-bottom-color: var(--alert); }
   #levels button[aria-current] { background: rgb(38 58 84 / .95); color: var(--amber); } #levels button:hover, #modes button:hover { background: rgb(38 58 84 / .92); }
   details { margin-top: 16px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--line); } summary { font-size: 14px; font-weight: 700; cursor: pointer; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin-top: 12px; font-size: 13px; line-height: 1.6; } dt { font-weight: 700; color: var(--amber); }
@@ -195,7 +195,7 @@
 </div>
 <div id="menu"><div id="card">
   <h1>NOVA <em>RIDER</em></h1>
-  <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走り、つるで密林を渡り、気配を消して敵の基地へ忍びこみ、暴走列車を止め、そりで雪崩から逃げ、深海の仲間を救い、砦を守り、巨大兵器を倒し、地底人のすむ廃坑からトロッコで逃げろ。</p>
+  <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走り、つるで密林を渡り、気配を消して敵の基地へ忍びこみ、暴走列車を止め、そりで雪崩から逃げ、深海の仲間を救い、砦を守り、巨大兵器を倒し、地底人のすむ廃坑からトロッコで逃げ、敵に支配された夜の町を駆け抜けろ。</p>
   <p id="state" hidden></p>
   <p id="result" hidden></p>
   <div id="ways" role="group" aria-label="遊び方を選ぶ">
@@ -216,6 +216,7 @@
     <button data-m="turret" style="--c: var(--turret)" data-t="砲台に座り、四方から来る大群から砦を守る">砦</button>
     <button data-m="giant" style="--c: var(--giant)" data-t="足元を走り抜けて関節を撃ち、倒れたら登って動力をこわす">巨大兵器</button>
     <button data-m="mine" style="--c: var(--mine)" data-t="頭の灯りだけで暗い坑道を進み、地底人に追われながらトロッコで逃げる">廃坑</button>
+    <button data-m="town" style="--c: var(--town)" data-t="敵に支配された夜の町を、屋根と影を伝って、見つからずに駆け抜ける">夜の町</button>
     <button data-m="fort" style="--c: var(--alert)" data-t="黒い月、鉄の王冠、光の輪、岩の巣。姿の違う要塞に挑む">要塞</button>
   </div>
   <p id="about"></p>
@@ -223,14 +224,14 @@
   <button id="again" hidden>最初からやりなおす</button>
   <button id="home" hidden>星図の基地へ戻る</button>
   <p id="note" role="status"></p>
-  <p class="cap" id="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--vine)">密林</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--diver)">深海</i><i style="--c: var(--turret)">砦</i><i style="--c: var(--giant)">巨大兵器</i><i style="--c: var(--mine)">廃坑</i><i style="--c: var(--alert)">要塞</i></p>
+  <p class="cap" id="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--vine)">密林</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--diver)">深海</i><i style="--c: var(--turret)">砦</i><i style="--c: var(--giant)">巨大兵器</i><i style="--c: var(--mine)">廃坑</i><i style="--c: var(--town)">夜の町</i><i style="--c: var(--alert)">要塞</i></p>
   <div id="levels"></div>
   <details><summary>操作と遊び方</summary>
     <dl class="d">
       <dt>マウス / 矢印 / WASD</dt><dd>向きを変える。森では、上下で高さを変える</dd>
       <dt>クリック / E</dt><dd>ビーム。押し続けると連射。赤い枠の敵を自動で狙う</dd>
       <dt>Shift</dt><dd>加速</dd>
-      <dt>スペース</dt><dd>宇宙では宙返り、森では急ブレーキ。どちらも、後ろの敵を前へ行かせる。荒野ではジャンプ、密林では、つるを放したり枝を蹴ったりして飛ぶ。基地では転がってかわす</dd>
+      <dt>スペース</dt><dd>宇宙では宙返り、森では急ブレーキ。どちらも、後ろの敵を前へ行かせる。荒野ではジャンプ、密林では、つるを放したり枝を蹴ったりして飛ぶ。基地と夜の町では、場所に合わせて跳ぶ、登る、隠れる</dd>
       <dt>V</dt><dd>操縦席・乗り手の目線に切り替え</dd>
       <dt>R / M / Esc</dt><dd>最初からやりなおす（大作戦では、いまの章） / 音の切り替え / 一時停止</dd>
     </dl>
@@ -240,7 +241,7 @@
       <dt>加速</dt><dd>しばらく速く進む</dd>
       <dt>宙返り / ブレーキ</dt><dd>後ろの敵を前へ行かせる</dd>
       <dt>飛ぶ（密林）</dt><dd>つるを放して飛ぶ。枝の上ではジャンプ</dd>
-      <dt>転がる（基地）</dt><dd>前か、スティックの方へ転がる。転がる間は弾に当たらない。ロッカーの前では「隠れる」に変わる</dd>
+      <dt>跳ぶ（基地、夜の町）</dt><dd>箱やはしごの前では「登る」、ロッカーの前では「隠れる」、空気口の前では「入る」に変わる。銃を構えている間は「転がる」になり、弾をかわせる</dd>
       <dt>石（基地）</dt><dd>投げた音で、警備兵の気をそらす。見つかった時は「銃」に変わる</dd>
       <dt>操縦席 / 乗り手</dt><dd>目線の切り替え</dd>
     </dl>
@@ -255,12 +256,13 @@
       <dt>森</dt><dd>めざすは森の出口。何も押さなければ、道の方へ自分で向く。横に並んだ敵には体当たり。木にぶつけて倒せる。木をぎりぎりでかわすと得点。倒木は、低い物は上を越え、高い物は下をくぐる。細い枝や若木は、折って進める</dd>
       <dt>荒野</dt><dd>谷の曲がりには、鳥が自分で沿う。光る矢印の急カーブでは外へふくらむので、内側へ寄せる。加速したまま急に曲がると足がすべり、1回転する。「すべる！」と出たら加速をやめる。左右で横へ動き、裂け目と低い岩はジャンプで越える。押し続けると、羽ばたいて長く跳ぶ。横に並んだ敵へ寄せると蹴り、上から落ちると踏みつけ。どちらも、倒すと体力が少し戻る。↑で速く、↓でゆっくり走る。敵は、二本足の機械、後ろから来るスピーダー、光る輪に爆弾を落とす空の敵、ひきに来る車輪。がけの上からは、砂漠の民がねらう。光る線から横へ外れれば当たらない。ふちの大岩か、同じ所のがけを撃ち続けると、がけが崩れて敵を巻きこむ。3波ごとに、樽を落とす砲車か大型が来る</dd>
       <dt>密林</dt><dd>見ている方へ揺れ、見ている方へ飛ぶ。いま飛べば届く時は、行き先のつるや枝が緑に光る。枝の上は自動で走り、端で止まる。↓で立ち止まり、↑か加速で速く走る。空中でも左右に少し動ける。↑か加速で大きく揺れ、↓で小さく揺れる。届かないと川へ落ちて体力が減る。勢いよくぶつかると敵を蹴り飛ばし、体力が少し戻る。敵は、見張り台や枝の上の兵、つるを渡る兵、空の機械。3波ごとに、川から大蛇が来る</dd>
-      <dt>基地</dt><dd>銃は最後の手段。隠れて、警備兵をやり過ごして進む。↑↓で歩き、←→かマウスで見回す。A D で横歩き。歩けば足音は聞こえず、Shift で走るとひびく。床の光る線の内側が、警備兵に見える範囲。隠れ方は3つ。低い箱のそばでは自動でかがみ、灯りの消えた暗がりでは見つかりにくく、ロッカーの前でスペースを押すと中に隠れる。見られながら入ると、引きずり出される。クリックか E で石を投げると、落ちた音の方へ警備兵が見に行く。頭の上の黄色い印がいっぱいになると見つかり、その時だけ銃を抜ける。走って姿を消せば、やがてあきらめる。奥の端末からデータを抜き終えれば突破。途中で見回りが来たら隠れる。だれにも気づかれず、一発も撃たなければ得点が増え、見つかると評価が下がる</dd>
-      <dt>列車</dt><dd>↑で前へ走り、←→で横へ動く。Shift で速く走る。歩いているかぎり屋根からは落ちない。車両のすき間はジャンプで跳び移る。落ちると体力が減り、手前の車両に戻る。鉄の門が近づいたら、↓かスティックをいっぱいに下へ倒して伏せる。途中でトンネルに入る。中の低いはりも、同じように伏せる。赤い大男につかまれたら、ジャンプかビームを連打して投げ落とす。敵が連結を切ったら、すき間が広がる前に、前の車両へ跳び移る。深い谷の鉄橋では、傾く方と反対へふんばり、橋が途切れた所では伏せる。機関車の砲台を壊し、緑の光まで行けば列車が止まって突破。足もとの車両が、突然脱線することもある。横倒しになる前に、前の車両へ跳び移る。木の高架では、上りで転がってくる樽をよけ、頂上からの急な下りでは伏せてつかまる</dd>
+      <dt>基地</dt><dd>銃は最後の手段。隠れて、警備兵をやり過ごして進む。↑↓で歩き、←→かマウスで見回す。A D で横歩き。歩けば足音は聞こえず、Shift で走るとひびく。床の光る線の内側が、警備兵に見える範囲。スペースは、ふだんは跳ぶ。低い箱やはしごの前では登り、壁の空気口の前では中へ入って、となりの部屋まではって抜けられる。天井の高い倉庫の塔に登れば、灯りを落とせる。高い所は見つかりにくく、真上から飛びおりると警備兵を気絶させられる。低い箱のそばでは自動でかがみ、高い物のそばで止まると壁に張りつく。灯りの消えた暗がりでは見つかりにくく、ロッカーの前でスペースを押すと中に隠れる。見られながら入ると、引きずり出される。クリックか E で石を投げると、落ちた音の方へ警備兵が見に行く。頭の上の黄色い印がいっぱいになると見つかり、その時だけ銃を抜ける。走って姿を消せば、やがてあきらめる。奥の端末からデータを抜き終えれば突破。途中で見回りが来たら隠れる。だれにも気づかれず、一発も撃たなければ得点が増え、見つかると評価が下がる</dd>
+      <dt>列車</dt><dd>↑で前へ進み、←→で横へ動く。ふだんは、揺れる屋根を一歩ずつ踏みしめて歩く。Shift で走る。歩いているかぎり屋根からは落ちない。車両のすき間はジャンプで跳び移る。落ちると体力が減り、手前の車両に戻る。鉄の門が近づいたら、↓かスティックをいっぱいに下へ倒して伏せる。途中でトンネルに入る。中の低いはりも、同じように伏せる。赤い大男につかまれたら、ジャンプかビームを連打して投げ落とす。敵が連結を切ったら、すき間が広がる前に、前の車両へ跳び移る。深い谷の鉄橋では、傾く方と反対へふんばり、橋が途切れた所では伏せる。機関車の砲台を壊し、緑の光まで行けば列車が止まって突破。足もとの車両が、突然脱線することもある。横倒しになる前に、前の車両へ跳び移る。木の高架では、上りで転がってくる樽をよけ、頂上からの急な下りでは伏せてつかまる</dd>
       <dt>雪山</dt><dd>坂を自動で滑り降りる。光る矢印の急カーブでは、内側へ寄せる。加速したまま急に曲がるとスピンして、雪崩に追いつかれやすくなる。すべりをこらえて抜ければ「ドリフト成功」で得点。←→で曲がり、↑で加速、↓でブレーキ。後ろから雪崩が追ってくる。照準のまわりの輪がのびるほど近い。追いつかれると大きく体力が減る。雪のこぶに乗ると高く跳び、青い氷の柱にぶつかると遅くなる。敵を倒すと少し回復する。裂け目はジャンプで越える。最後の大きな裂け目を越えれば突破</dd>
       <dt>深海</dt><dd>谷に沿って自動で進む。←→↑↓で動き、スペースで明かりを切りかえる。緑の光を放つ救命カプセルに近づくと、仲間を助けられる。遠くのカプセルは、明かりに答えて光る。明かりをつけていると照準のまわりの輪がのび、いっぱいになると巨大な海の主が来る。明かりを消せばやり過ごせる。撃ち続けて追い払うこともできる。必要な人数を助ければ突破</dd>
       <dt>砦</dt><dd>砲台に座ったまま、←→で回り、↑↓で砲を上げ下げする（マウスでも狙える）。撃ち続けると熱くなって、しばらく撃てない。スペースの大砲は、敵のかたまりを吹き飛ばす。照準のまわりの輪がいっぱいになると撃てる。シフトのシールドは、少しの間、砦を守る。ロケットは撃ち落とせる。敵を全部倒せば突破</dd>
       <dt>廃坑</dt><dd>↑↓で歩き、←→かマウスで見回す。A と D で横歩き、シフトで走る。スペースで転がると、飛びかかりをかわせる。地底人は光が苦手で、頭の灯りで照らすと少しの間ひるむ。奥のトロッコに近づくと飛び乗る。トロッコでは、←→で2本の線路を乗りかえて岩をよけ、スペースで切れた線路を跳び、↓かシフトで落ちた梁をくぐる。追っ手のトロッコは、撃つか、並んだ時に同じ線路へ乗りかえて体当たりすると倒せる。スマホでは、スティックの左右で乗りかえ、「ジャンプ」と「伏せる」を使う</dd>
+      <dt>夜の町</dt><dd>動き方と隠れ方は基地と同じ。敵の見回りと、塔から動く探照灯をかわして、町はずれの緑に光る門まで駆け抜ける。Shift で走る。箱やはしごから屋根へ上がり、走って跳べば路地を越えられる。月の当たらない影は見つかりにくい。塔に登ると、探照灯を止められる。早く着くほど得点が高い</dd>
       <dt>巨大兵器</dt><dd>↑↓で走り、←→で向きを変える（A と D で横へ動く）。シフトで速く走り、スペースでジャンプ。高い所で光るひざの関節を2つこわすと、ひざをつく。その間に体へ向かって走るとよじ登れるので、上の動力を撃つ。しばらくすると起き上がる。足は赤い輪の中に落ち、地面を走る輪はジャンプでかわす。腹の砲は、赤い線から横へ外れる。動力を 0% にすれば突破</dd>
     </dl>
   </details>
@@ -271,7 +273,7 @@
 <script src="js/math.js?v=f2252527"></script>
 <script src="js/audio.js?v=db03d419"></script>
 <script>window.MUSIC_V = { chase: "2b7495d8", dark: "549bb292", home: "97b2ac36", ride: "fc42296b", snow: "6a07fdc3", spy: "8fb9a80d", war: "d9dfa5df", win: "76f53675", wood: "ceec7d56" };</script>
-<script src="js/music.js?v=c7a22fb6"></script>
+<script src="js/music.js?v=d0b8c1c0"></script>
 <script src="js/cosmos.js?v=c0fccbd0"></script>
 <script src="js/space.js?v=773b6fb0"></script>
 <script src="js/fortress.js?v=a88234cf"></script>
@@ -279,7 +281,7 @@
 <script src="js/warp.js?v=5d80d515"></script>
 <script src="js/woods.js?v=297b7cda"></script>
 <script src="js/grove.js?v=9f62fd3b"></script>
-<script src="js/speeder.js?v=30c5add5"></script>
+<script src="js/speeder.js?v=303f75fd"></script>
 <script src="js/engine.js?v=2bfbbb15"></script>
 <script src="js/dune.js?v=4a9cc12a"></script>
 <script src="js/bird.js?v=d19c124a"></script>
@@ -287,10 +289,13 @@
 <script src="js/crag.js?v=5b8158df"></script>
 <script src="js/jungle.js?v=bf0e0a48"></script>
 <script src="js/vine.js?v=be21001e"></script>
-<script src="js/depot.js?v=ac054125"></script>
-<script src="js/spy.js?v=ea632a97"></script>
-<script src="js/stealth.js?v=13649f4b"></script>
-<script src="js/train.js?v=09f5b841"></script>
+<script src="js/gait.js?v=e6d0a66b"></script>
+<script src="js/depot.js?v=fc21bb70"></script>
+<script src="js/spy.js?v=b390eb56"></script>
+<script src="js/stealth.js?v=90fb90bd"></script>
+<script src="js/climb.js?v=02b8e62a"></script>
+<script src="js/town.js?v=4902796a"></script>
+<script src="js/train.js?v=7eeb4927"></script>
 <script src="js/uncouple.js?v=5628d290"></script><script src="js/derail.js?v=aaca72a3"></script><script src="js/coaster.js?v=11e17230"></script>
 <script src="js/wrestle.js?v=7450ceb8"></script>
 <script src="js/tunnel.js?v=59bb796f"></script>
@@ -307,9 +312,9 @@
 <script src="js/cave.js?v=91530da8"></script>
 <script src="js/mine.js?v=ef79fe6e"></script>
 <script src="js/op.js?v=e3bb0a23"></script>
-<script src="js/base.js?v=181b1ed4"></script>
+<script src="js/base.js?v=49ff1363"></script>
 <script src="js/tale.js?v=551474fc"></script>
 <script src="js/touch.js?v=a19f547d"></script>
-<script src="js/main.js?v=e12134eb"></script>
+<script src="js/main.js?v=4fd7bb19"></script>
 </body>
 </html>
