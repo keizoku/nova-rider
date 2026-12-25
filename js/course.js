@@ -36,7 +36,7 @@ const Route = {
     const q = r.spot && !S.clear && r.open !== false && (left < 330 || r.far) ? Game.toScreen(r.spot) : null, e = $('goal'), see = r.spot && !S.clear && r.far && !q; if (e.hidden === !!(q || see)) e.hidden = !(q || see); if (q || see) { const x = see ? (r.side || 1) * 0.86 : clamp(q.x, -0.86, 0.86), y = see ? 0.1 : clamp(q.y, -0.2, 0.55); e.style.transform = `translate(${clamp((x + 1) / 2 * innerWidth, 84, innerWidth - 84)}px, ${(1 - y) / 2 * innerHeight}px)`; const t = `${X.name} ${Math.round(left)}m`; if (e._t !== t) { e._t = t; e.lastElementChild.textContent = t; } }
   },
   // たどり着いた。大作戦では、物語の言葉になる
-  arrive(id, extra = '') { const X = GOALS[id], G = Game, [a, b] = G.mode === 'op' ? X.op : [X.win, `${X.text} ・ 得点 ${G.score}`]; Sound.heal(); Sound.notes([[523, 0.14], [659, 0.14], [784, 0.14], [1047, 0.5]], 0.14, 0.4, 'triangle'); G.banner(a, extra || b); },
+  arrive(id, extra = '') { const X = GOALS[id], G = Game, [a, b] = G.mode === 'op' ? X.op : [X.win, `${X.text} ・ 得点 ${G.score}`]; Sound.heal(); if (!Music.cue('win')) Sound.notes([[523, 0.14], [659, 0.14], [784, 0.14], [1047, 0.5]], 0.14, 0.4, 'triangle'); G.banner(a, extra || b); },
   // 次のコースへ。得点はそのままで、新しい道を最初から
   again(S) { const G = Game, s = [G.score, G.kills]; S.reset(true); S.fade = 1; [G.score, G.kills] = s; G.banner(G.label(), G.news()); },
   mesh(...L) { for (const k of L) if (!Cosmos.mesh[k]) Cosmos.add(k, (BEASTS[k] || CLIMBERS[k])()); },
