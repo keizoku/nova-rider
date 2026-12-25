@@ -16,7 +16,7 @@ Object.assign(Rail, {
     if (!e.rush) { e.rush = true; e.wait = 0.45; Sound.tone(0.28, 170, 85, 0.5, 'sawtooth'); } if ((e.wait -= dt) > 0) return;      // ほえてから走りだす
     const sp = 5.4 + Math.min(1.6, Game.wave * 0.12), s = clamp(e.s + ds / l * sp * dt, e.car.s + 0.6, e.car.s + RAIL.len - 0.6), u = clamp(e.u + du / l * sp * dt, -1.1, 1.1), ok = (a, b) => (this.roof(a, b) ?? 9) <= e.h + 0.1; if (ok(s, e.u)) e.s = s; else { const w = e.u > 0 ? -1.1 : 1.1; if (ok(e.s, damp(e.u, w, 4, dt))) e.u = damp(e.u, w, 4, dt); } if (ok(e.s, u)) e.u = u;      // 荷物はよけて回る
     if (this.air && this.vh < 0 && Math.abs(ds) < 0.95 && Math.abs(du) < 0.85 && this.h > e.h + 0.7) { this.vh = 6; e.hp -= 3; e.stun = 0.5; e.rest = 1.0; e.flash = 0.1; Sound.ko(0.5); Game.sfx('踏みつけ!!', 1.2); if (e.hp <= 0) this.down(e, 80); return; }
-    if (l < WRESTLE.reach && !this.air && Math.abs(this.h - e.h) < 0.3 && !this.grip && this.fall <= 0) this.grab(e);
+    if (l < WRESTLE.reach && !this.air && Math.abs(this.h - e.h) < 0.3 && !this.grip && this.fall <= 0 && !this.haul) this.grab(e);
   },
   grab(e) { this.grip = { e, k: WRESTLE.start, t: 0, hit: 0, sway: 0 }; this.vs = this.vu = 0; this.buffer = 0; this.mash = 0; Sound.thud(0.7); Sound.clank(); Game.addShake(0.4); Game.sfx('つかまれた!', 1.3); },
   // 組み合っている間。k は押し合いの目もり（1 で勝ち、0 で負け）
