@@ -86,7 +86,7 @@ const Game = {
   enter(keep) {
     this.scene = MODES[this.mode].scene(this.stage); this.locked = null; this._guide = '';
     input.jumpPressed = input.dashPressed = false;
-    this.scene.reset(keep); labels();
+    $('grip').hidden = true; document.body.classList.remove('gripping'); this.scene.reset(keep); labels();
   },
   // 面を終えた。作戦で場面が変わる時は true を返し、画面が白くなっている間に入れ替える
   next() {
