@@ -34,7 +34,7 @@ Object.assign(Spy, {
 
   // ---- 隠れる ----
   lurk(dt, c) {
-    const P = Player; this.armed = this.foes.some((e) => e.state === 'fight') || this.hot > 3; this.light = damp(this.light, Depot.bright(P.p), 9, dt);
+    const P = Player; this.armed = this.foes.some((e) => e.state === 'fight') || this.hot > 3 || !!this.eyes?.some((e) => e.mode !== 'home'); this.light = damp(this.light, Depot.bright(P.p), 9, dt);
     if (this.box) { const L = this.box; this.inT += dt; P.p = plus(L.p, L.f, 0.30); P.v = [0, 0, 0]; const off = Math.atan2(Math.sin(P.yaw - L.yaw), Math.cos(P.yaw - L.yaw)); P.yaw = L.yaw + clamp(off, -0.75, 0.75); this.push = Math.hypot(c.f, c.s) > 0.5 && this.inT > 0.6 ? (this.push || 0) + dt : 0; if (this.push > 0.35) this.leave(); }
     this.nearBox = this.box || this.busy() || Game.dead ? null : Depot.lockers.find((l) => Math.hypot(l.door[0] - P.p[0], l.door[2] - P.p[2]) < HUSH.reach) || null;
     if (this.stones < HUSH.stones && (this.stoneT += dt) > HUSH.refill) { this.stoneT = 0; this.stones++; }

@@ -38,7 +38,7 @@ Object.assign(Town, {
     }
     // 引き上げる。応援は、主人公から見えない所まで離れたら、いなくなる
     for (const e of this.foes) if (e.call && e.state !== 'fight' && !e.hunt) e.call = false;
-    if (this.raid && !F.length && this.hot <= 0 && !this.foes.some((e) => e.call)) { this.raid = false; G.score += 300; G.sfx('追っ手をまいた!!', 1.3); }
+    if (this.raid && !F.length && this.hot <= 0 && !this.watchedBy() && !this.foes.some((e) => e.call)) { this.raid = false; G.score += 300; G.sfx('追っ手をまいた!!', 1.3); }
     if (!this.raid) this.foes = this.foes.filter((e) => !(e.rein && e.state !== 'fight' && !e.hunt && Math.hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]) > 15 && !Depot.sees(P.p, e.p, this.y + 1.6, 1.6)));
   },
   // 地面で、p にいちばん近いマス。屋根の上にいても、その下へ兵を集められる
