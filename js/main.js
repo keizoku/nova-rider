@@ -127,7 +127,7 @@ const Game = {
     if (this.scene === Diver) return n === 1 ? '救命カプセルを探し、仲間を母艦へ運べ' : n % 3 === 0 ? '大型の機械魚もいる。仲間を助け出せ' : '海の主に気をつけろ。仲間を助け出せ';
     if (this.scene === Sled) return n === 1 ? '雪崩から逃げろ！ ふもとの格納庫まで滑り降りろ' : '雪崩がさらに速い。追っ手も来る';
     if (this.scene === Rail) return n === 1 ? '屋根を走って先頭へ！ 機関車を止めろ' : '長い列車だ。先頭の機関車を止めろ';
-    if (this.scene === Spy) return n % 3 === 0 ? '奥の部屋に、よろいの隊長がいる！' : n === 1 ? '銃一丁で忍びこみ、奥の端末からデータを奪え' : '見つからずに、奥の端末へ';
+    if (this.scene === Spy) return n % 3 === 0 ? '奥の部屋に、よろいの隊長がいる！' : n === 1 ? '気配を消して、奥の端末からデータを奪え' : '見つからずに、奥の端末へ';
     return n % 3 === 0 ? '大きな砲艦が来る！ 横から撃て' : n % 2 === 0 ? '赤いエースが混ざっている' : '敵の編隊を撃ち落とせ';
   },
 
@@ -176,7 +176,7 @@ let everPlayed = false, freeLook = false, everLocked = false, drag = false, last
 function labels() {
   document.querySelector('#touch .jump').textContent = Game.scene.words.jump; document.querySelector('#touch .dash').textContent = Game.scene.words.dash || '加速';
   $('read').firstElementChild.style.display = Game.scene.words.still ? 'none' : '';
-  $('eye').textContent = Game.scene.cockpit ? 'うしろ' : Game.scene.words.eye; $('body').textContent = Game.scene.words.body || '機体';
+  $('eye').textContent = Game.scene.cockpit ? 'うしろ' : Game.scene.words.eye; $('body').textContent = Game.scene.words.body || '機体'; $('beam').textContent = Game.scene.words.beam || 'ビーム'; if (Game.scene !== Spy) $('veil').hidden = true;
 }
 function play() {
   if (Game.dead) Game.start(Game.stage, true); else if (!everPlayed) Game.start(Game.stage);

@@ -1,7 +1,7 @@
 'use strict';
 // 敵の基地の中。部屋と通路を毎回組み立て、天井灯の光と影、床の映り込みで描く。
 //   1マスは 2m。i は左右、k は奥（-Z）へ。H は、そのマスをふさぐ物の高さ（0 床、低い箱、棚、9 は壁）
-const DEPOT = { cell: 2, W: 13, top: 3.4, wall: 9, low: 1.35, rack: 2.75, lamps: 11 };
+const DEPOT = { cell: 2, W: 13, top: 3.4, wall: 9, low: 1.375, rack: 2.75, locker: 2.5, lamps: 11 };
 const DEPOT_FS = COSMOS_HEAD + `in vec3 vO, vW, vN, vL, vC, vM; out vec4 o;
 uniform vec3 uEye, uFog, uFlashC; uniform vec4 uG; uniform vec4 uL[11]; uniform vec3 uLC[11]; uniform vec4 uLD[11]; uniform vec3 uB[10]; uniform int uN, uBN; uniform float uLevel, uFlash, uGlow, uMirror, uAlarm; uniform vec2 uRes; uniform sampler2D uGrid, uRef;` + COSMOS_GLSL + `
 float cell(vec2 c){ return texelFetch(uGrid,ivec2(c),0).r*9.0; }
@@ -63,7 +63,7 @@ const Depot = {
 
   // ---- 組み立てる ----
   build(seed, wave) {
-    const R = makeRng(seed * 7919 + 13), W = DEPOT.W, n = 5 + Math.min(4, Math.floor(wave / 2)), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), rows = [], set = (i, k, v) => { while (rows.length <= k + 1) rows.push(new Float32Array(W).fill(DEPOT.wall)); rows[k][i] = v; };
+    const R = makeRng(seed * 7919 + 13), W = DEPOT.W, n = 5 + Math.min(2, Math.floor(wave / 3)), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), rows = [], set = (i, k, v) => { while (rows.length <= k + 1) rows.push(new Float32Array(W).fill(DEPOT.wall)); rows[k][i] = v; };
     Object.assign(this, { rooms: [], doors: [], drums: [], lamps: [], beams: [], kits: [], doorAt: new Map(), seed }); let k = 1, door = ri(4, 8), kinds = ['store', 'lab', 'server', 'store', 'lab', 'server'];
     for (let r = 0; r < n; r++) {
       const w = r ? ri(6, 9) : 5, l = r ? ri(6, 9) : 4, a = clamp(door - ri(1, w - 2), 1, W - 1 - w), room = { r, i0: a, i1: a + w - 1, k0: k, k1: k + l - 1, kind: r === 0 ? 'dock' : r === n - 1 ? 'core' : kinds[ri(0, 5)], enter: door }; this.rooms.push(room);
@@ -76,9 +76,10 @@ const Depot = {
       if (!o.r) continue; const area = (o.i1 - o.i0 + 1) * (o.k1 - o.k0 + 1), near = (x, y) => (Math.abs(x - o.enter) < 2 && y < o.k0 + 2) || (o.leave !== undefined && Math.abs(x - o.leave) < 1 && y > o.k1 - 2) || Math.hypot(x - end[0], y - end[1]) < 2;
       let want = Math.round(area * (o.kind === 'server' ? 0.24 : 0.19)), t = 0; while (want > 0 && t++ < 160) { const x = ri(o.i0, o.i1), y = ri(o.k0 + 1, o.k1), long = o.kind === 'server' || R() < 0.4, tall = o.kind === 'server' ? R() < 0.8 : R() < 0.3, m = long ? 2 : 1, put = []; for (let q = 0; q < m; q++) { const Y = y + q; if (Y > o.k1 || H[at(x, Y)] || near(x, Y)) { put.length = 0; break; } put.push(at(x, Y)); } if (!put.length) continue; for (const c of put) H[c] = tall ? DEPOT.rack : DEPOT.low; if (!tight()) for (const c of put) H[c] = 0; else want -= m; }
       if (R() < 0.75) for (let q = 0, c = 0; q < 40 && c < 2; q++) { const x = ri(o.i0, o.i1), y = ri(o.k0 + 1, o.k1), m = at(x, y); if (H[m] || near(x, y)) continue; H[m] = 1.13; if (!tight()) { H[m] = 0; continue; } this.drums.push({ i: x, k: y, p: this.at(x, y), hp: 2, turn: R() * 6 }); c++; }
-      const hue = { store: [1.0, 0.86, 0.66], lab: [0.80, 0.94, 1.0], server: [0.45, 0.78, 1.0], core: [0.62, 1.0, 0.86] }[o.kind], step = 3; for (let y = o.k0 + 1; y <= o.k1; y += step) for (let x = o.i0 + 1; x <= o.i1; x += 3) { const p = this.at(x, y); this.lamps.push({ p: [p[0], 3.22, p[2]], c: hue.map((q) => q * ({ server: 3.6, store: 2.9, lab: 3.4, core: 3.0 }[o.kind])), r: 10.5, dead: R() < 0.30, flick: R() < 0.12, s: R() * 9 }); }
+      const hue = { store: [1.0, 0.86, 0.66], lab: [0.80, 0.94, 1.0], server: [0.45, 0.78, 1.0], core: [0.62, 1.0, 0.86] }[o.kind], step = 3; for (let y = o.k0 + 1; y <= o.k1; y += step) for (let x = o.i0 + 1; x <= o.i1; x += 3) { const p = this.at(x, y); this.lamps.push({ p: [p[0], 3.22, p[2]], c: hue.map((q) => q * ({ server: 3.6, store: 2.9, lab: 3.4, core: 3.0 }[o.kind])), r: 10.5, dead: R() < 0.42, flick: R() < 0.12, s: R() * 9 }); }
       if (o.r % 2 === 0 || o.kind === 'core') for (let q = 0; q < 40; q++) { const x = ri(o.i0, o.i1), y = ri(o.k0 + 1, o.k1); if (H[at(x, y)]) continue; this.kits.push({ p: this.at(x, y) }); break; }
     }
+    this.stow(R, tight);
     { const o = this.rooms[0], p = this.at(o.i0 + 2, o.k0 + 1); this.lamps.push({ p: [p[0], 3.22, p[2]], c: [3.6, 2.5, 1.4], r: 10.5, s: 1 }); }
     for (const d of this.doors) { const len = this.beams.some((b) => b.i === d.i && b.k === d.k + 2) ? 4 : 2, p = this.at(d.i, d.k + len - 1); this.lamps.push({ p: [p[0], 3.22, p[2]], c: [4.0, 2.2, 0.9], r: 8, s: d.k, small: true }); d.p = this.at(d.i, d.k); H[at(d.i, d.k)] = DEPOT.wall; this.doorAt.set(at(d.i, d.k), d); }
     this.spots = []; for (let y = 0; y < this.L; y++) for (let x = 0; x < W; x++) if (!H[at(x, y)]) this.spots.push([x, y]); this.dirty = this.gridDirty = true;
@@ -100,7 +101,7 @@ const Depot = {
         one([x, T / 2, z], U, [0, T / 2, 0], [nx, 0, nz], pale, WALLM); put(0, 0.16, 0.03, 1, 0.16, 0.035, PLANK2, STEELM); put(0, 1.18, 0.02, 1, 0.035, 0.03, kind === 'store' ? HAZARD : kind === 'hall' ? RUST : [0.10, 0.28, 0.38], [0.5, 0.2, 0]); put(0, 2.75, 0.05, 1, 0.05, 0.06, STEEL, STEELM); put(-0.96, T / 2, 0.05, 0.06, T / 2, 0.07, PLANK2, STEELM);
         const q = R(); if (q < 0.18) { put(0, 2.05, 0.03, 0.62, 0.34, 0.03, PLANK2, WALLM); for (let j = 0; j < 5; j++) put(0, 1.83 + j * 0.11, 0.065, 0.55, 0.018, 0.02, STEEL, STEELM); } else if (q < 0.30) { put(0.1, 1.85, 0.05, 0.42, 0.28, 0.04, [0.02, 0.022, 0.025], [0.35, 0.2, 0]); const col = R() < 0.5 ? [0.15, 0.7, 1.0] : [1.0, 0.55, 0.12]; for (let j = 0; j < 5; j++) { const l = 0.08 + R() * 0.26; put(-0.24 + l, 2.03 - j * 0.09, 0.094, l, 0.014, 0.004, col, LAMP(1.4)); } } else if (q < 0.42) { put(0.2, 1.6, 0.09, 0.05, 1.6, 0.05, RUST, STEELM); put(0.4, 1.6, 0.09, 0.035, 1.6, 0.035, STEEL, STEELM); } else if (q < 0.5) { put(0, 0.75, 0.10, 0.34, 0.45, 0.10, PLANK, STEELM); put(0.2, 1.05, 0.205, 0.03, 0.03, 0.006, [0.2, 1.0, 0.4], LAMP(2)); }
       }
-      if (!h || door || h < 1.3 && h !== DEPOT.low) continue;
+      if (!h || door || h === DEPOT.locker || h < 1.3 && h !== DEPOT.low) continue;
       if (h === DEPOT.low) { const col = kind === 'store' ? [[0.24, 0.19, 0.10], [0.10, 0.17, 0.13], [0.20, 0.21, 0.22]][R() * 3 | 0] : [0.24, 0.26, 0.28]; S.slab(c[0], 0.67, c[2], 0.93, 0.60, 0.93, col, WALLM); S.slab(c[0], 0.06, c[2], 0.85, 0.06, 0.85, PLANK2, DULL); S.slab(c[0], 1.30, c[2], 0.97, 0.05, 0.97, PLANK2, STEELM); for (const x of [-1, 1]) for (const z of [-1, 1]) S.slab(c[0] + x * 0.91, 0.67, c[2] + z * 0.91, 0.055, 0.62, 0.055, STEEL, STEELM); for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { S.slab(c[0] + x * 0.945, 0.67, c[2] + z * 0.945, x ? 0.015 : 0.6, 0.36, z ? 0.015 : 0.6, col.map((q) => q * 0.6), WALLM); S.slab(c[0] + x * 0.965 + z * 0.4, 0.92, c[2] + z * 0.965 + x * 0.4, x ? 0.006 : 0.12, 0.05, z ? 0.006 : 0.12, HAZARD, [0.5, 0, 0.12]); } if (R() < 0.35) S.slab(c[0] + (R() - 0.5) * 0.8, 1.42, c[2] + (R() - 0.5) * 0.8, 0.28, 0.09, 0.2, GUNMETAL, STEELM); }
       else if (kind === 'server' || kind === 'core' || kind === 'lab') { S.slab(c[0], 1.37, c[2], 0.88, 1.37, 0.96, [0.035, 0.038, 0.044], [0.45, 0.5, 0]); for (const s of [-1, 1]) for (let j = 0; j < 9; j++) { S.slab(c[0] + s * 0.885, 0.28 + j * 0.28, c[2], 0.012, 0.11, 0.86, [0.075, 0.08, 0.09], STEELM); for (let q = 0; q < 6; q++) if (R() < 0.6) S.slab(c[0] + s * 0.902, 0.28 + j * 0.28 + (R() - 0.5) * 0.12, c[2] - 0.75 + R() * 1.5, 0.004, 0.014, 0.022 + R() * 0.05, R() < 0.15 ? [1, 0.4, 0.1] : R() < 0.5 ? [0.1, 0.9, 0.5] : [0.15, 0.6, 1.0], LAMP(2.4)); } }
       else { for (const x of [-1, 1]) for (const z of [-1, 1]) S.slab(c[0] + x * 0.88, 1.37, c[2] + z * 0.94, 0.045, 1.37, 0.045, [0.35, 0.12, 0.03], [0.5, 0.4, 0]); for (const y of [0.12, 0.98, 1.84, 2.68]) { S.slab(c[0], y, c[2], 0.9, 0.035, 0.96, STEEL, STEELM); if (y < 2.6) for (let j = 0; j < 4; j++) { const hh = 0.16 + R() * 0.22; if (R() < 0.85) S.slab(c[0] + (j & 1 ? 0.42 : -0.42), y + 0.04 + hh, c[2] + (j & 2 ? 0.45 : -0.45), 0.24 + R() * 0.14, hh, 0.26 + R() * 0.14, [[0.25, 0.18, 0.10], [0.11, 0.14, 0.12], [0.20, 0.21, 0.23], [0.30, 0.09, 0.05]][R() * 4 | 0], WALLM); } } }
@@ -111,7 +112,7 @@ const Depot = {
   },
 
   init() {
-    const gl = Render.gl, X = Cosmos; X.base(); this.ready = true; for (const [K, list] of [[SHAPES, ['leaf2', 'drum', 'medkit', 'desk']], [BEASTS, ['gunArm']], [CLIMBERS, Object.keys(CLIMBERS).filter((k) => /^(hero|ward|rifle)/.test(k))]]) for (const k of list) if (!X.mesh[k]) X.add(k, K[k]());
+    const gl = Render.gl, X = Cosmos; X.base(); this.ready = true; for (const [K, list] of [[SHAPES, ['leaf2', 'drum', 'medkit', 'desk', 'locker', 'pebble']], [BEASTS, ['gunArm']], [CLIMBERS, Object.keys(CLIMBERS).filter((k) => /^(hero|ward|rifle)/.test(k))]]) for (const k of list) if (!X.mesh[k]) X.add(k, K[k]());
     this.prog = Render.program(MODEL_VS, DEPOT_FS); this.vao = gl.createVertexArray(); this.buf = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 48, i * 12); } gl.bindVertexArray(null);
     this.grid = gl.createTexture(); this.ref = gl.createTexture(); this.refF = gl.createFramebuffer(); this.refD = gl.createRenderbuffer();
   },
