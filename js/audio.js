@@ -2,8 +2,8 @@
 // 効果音はすべてその場で合成する（音声ファイルなし）
 const HOOTS = [
   [[0, 0.95, 1, 1]],                                                                 // ホー
-  [[0, 0.62, 1, 0.9], [1.0, 0.16, 1.02, 0.7], [1.24, 0.85, 0.97, 1]],                // ホー、ホッホー
-  [[0, 0.5, 1.04, 0.8], [0.8, 0.95, 0.94, 1]],                                       // ホー、ホー
+  [[0, 0.62, 1, 0.9], [1.0, 0.16, 1, 0.7], [1.24, 0.85, 1, 1]],                // ホー、ホッホー
+  [[0, 0.5, 1, 0.8], [0.8, 0.95, 1, 1]],                                       // ホー、ホー
 ];
 const Sound = {
   ctx: null, muted: false,
@@ -66,7 +66,7 @@ const Sound = {
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.09, len * 0.3)); g.gain.setValueAtTime(vol, t + len * 0.55); g.gain.exponentialRampToValueAtTime(0.001, t + len); g.connect(out);
       for (const [m, v] of [[1, 1], [2, 0.12], [3, 0.04]]) {
         const o = c.createOscillator(), w = c.createGain(); w.gain.value = v; o.connect(w); w.connect(g);
-        o.frequency.setValueAtTime(f * m * 0.93, t); o.frequency.linearRampToValueAtTime(f * m, t + len * 0.25); o.frequency.setValueAtTime(f * m, t + len * 0.6); o.frequency.linearRampToValueAtTime(f * m * 0.9, t + len);
+        o.frequency.setValueAtTime(f * m * 0.93, t); o.frequency.linearRampToValueAtTime(f * m, t + len * 0.25);      // 終わりまで、同じ高さを保つ
         o.start(t); o.stop(t + len + 0.02);
       }
       const s = c.createBufferSource(), b = c.createBiquadFilter(), n = c.createGain(); s.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f * 1.6; b.Q.value = 3; n.gain.value = 0.1; s.connect(b); b.connect(n); n.connect(g); s.start(t, Math.random()); s.stop(t + len + 0.02);      // 息
