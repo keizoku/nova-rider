@@ -205,7 +205,7 @@ const Speeder = {
     if (L.hidden = !s) G.locked = null; else { L.style.transform = `translate(${(s.x + 1) / 2 * innerWidth}px, ${(1 - s.y) / 2 * innerHeight}px)`; L.style.setProperty('--s', Math.max(36, 3.4 / s.z / G.cam.ty * innerHeight / 2) + 'px'); if (G.locked !== T) { G.locked = T; L.firstElementChild.getAnimations().forEach((x) => { x.cancel(); x.play(); }); } }
     const arcs = $('behind').children, R = Math.min(innerWidth, innerHeight) * 0.38, c = G.cam, f = Rear.back(this) ? c.fwd : this.dir(), out = (this.words.still ? this.foes.filter((e) => e.state === 'fight' || e.note > 0.2 || e.hunt) : this.foes).map((e) => { const w = e.p.map((x, i) => x - P.p[i]), q = G.toScreen(e.p); return { on: q && Math.abs(q.x) < 0.97 && Math.abs(q.y) < 0.97, a: Math.atan2(V.dot(w, c.right), V.dot(w, f)), d: V.len(w), tail: e === this.tail }; }).filter((o) => !o.on && !G.dead && o.d < 90).sort((x, y) => x.d - y.d);
     for (let i = 0; i < 4; i++) { const o = out[i], el = arcs[i]; el.style.display = o ? 'block' : 'none'; if (!o) continue; el.style.transform = `rotate(${o.a}rad) translateY(${-R}px)`; el.style.opacity = clamp(1.05 - o.d / 90, 0.3, 1).toFixed(2); el.classList.toggle('close', o.tail); } arcs[4].hidden = !this.tail || G.dead || Rear.back(this);
-    const tip = G.dead || this.clear ? '' : this.tips();
+    const tip = G.dead || this.clear && !this.telling ? '' : this.tips();
     $('guide').hidden = !tip; if (tip && set('guide', tip)) G.replay($('guide')); if (!tip) G._guide = ''; $('tunnel').style.opacity = Game.calm ? clamp((Math.abs(this.spin) - 0.6) * 0.4, 0, 0.45) : 0;
   },
 };

@@ -37,12 +37,12 @@ const OUT_TOWERS = [[-24, 14, 13], [17, 22, 15], [47, 12, 12]], OUT_HOUSES = (()
 const AwayOld = { begin: Town.begin, goal: Town.goal, drawTown: Town.drawTown, tips: Town.tips };
 Object.assign(Town, {
   run: null,
-  begin() { this.run = null; this.fade = 0; Depot.out = false; $('reticle').style.opacity = ''; AwayOld.begin.call(this); },
+  begin() { this.run = null; this.telling = false; this.fade = 0; Depot.out = false; $('reticle').style.opacity = ''; AwayOld.begin.call(this); },
   // 門の前に止まっている、カイのバイク
   spot() { const g = Depot.gate; return [g[0], 0.64, g[2] + 3.45]; },
   goal(dt) {
     if (this.clear) return; AwayOld.goal.call(this, dt); if (!this.clear) return; const c = Game.cam;
-    Object.assign(this, { run: 0, part: 'board', through: false, clear: 99, blower: null, bolts: [], loud: this.hot > 0 || this.raid || this.eyes.some((e) => e.mode !== 'home'), from: [Player.p[0], this.y + 0.98, Player.p[2]], yaw0: this.yaw, eye0: c ? c.eye.slice() : null, fwd0: c ? c.fwd.slice() : null }); this.eyes = this.loud ? this.eyes : [];
+    Object.assign(this, { run: 0, telling: true, part: 'board', through: false, clear: 99, blower: null, bolts: [], loud: this.hot > 0 || this.raid || this.eyes.some((e) => e.mode !== 'home'), from: [Player.p[0], this.y + 0.98, Player.p[2]], yaw0: this.yaw, eye0: c ? c.eye.slice() : null, fwd0: c ? c.fwd.slice() : null }); this.eyes = this.loud ? this.eyes : [];
     Game.sfx('乗れ!!', 1.6); if (this.loud) Sound.pip(0.7, 0);
   },
   update(dt) { if (this.run === null) Spy.update.call(this, dt); else this.flee(Math.min(dt, 0.1)); },
