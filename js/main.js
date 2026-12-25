@@ -119,13 +119,13 @@ const Game = {
   news() {
     const n = this.wave; if (this.mode === 'op') return OP[this.stage - 1].say; if (this.scene === Base) return '行き先を選べ';
     if (this.scene === Fortress) { const K = Fortress.K; return `${K.name}：${K.brief}`; }
-    if (this.scene === Speeder) return n === 1 ? '森を駆け抜けろ！ 追っ手を倒せ' : '新しい追っ手だ！';
-    if (this.scene === Strider) return n % 3 === 0 ? (n % 6 ? '最後に砲車が来る！' : '最後に大型が来る！') : n === 1 ? '鳥を駆って谷を抜けろ！ 追っ手を倒せ' : 'スピーダーと空の敵が追ってくる';
-    if (this.scene === Swinger) return n % 3 === 0 ? '最後に、川から大蛇が来る！' : n === 1 ? 'つるから枝へ、枝からつるへ飛び移れ！ 密林の兵を倒せ' : '兵がつるを渡って追ってくる';
+    if (this.scene === Speeder) return n === 1 ? '森を駆け抜けろ！ めざすは、森の出口' : '追っ手をかわして、森の出口へ';
+    if (this.scene === Strider) return n % 3 === 0 ? (n % 6 ? '途中で砲車が来る！ 谷の向こうの通信塔へ' : '途中で大型が来る！ 谷の向こうの通信塔へ') : n === 1 ? '鳥を駆って谷を抜けろ！ めざすは通信塔' : '追っ手をかわして、谷の向こうの通信塔へ';
+    if (this.scene === Swinger) return n % 3 === 0 ? '川に大蛇がいる！ 木の上の隠れ家へ' : n === 1 ? 'つるから枝へ飛び移り、木の上の隠れ家へ' : '兵をかわして、木の上の隠れ家へ';
     if (this.scene === Giant) return n === 1 ? '光る関節を2つこわし、倒れたら登って動力を撃て' : 'さらに頑丈な巨大兵器だ。関節をこわして登れ';
     if (this.scene === Turret) return n === 1 ? '四方から来る敵から、砦を守りぬけ' : n % 2 ? '砲車が増えている。砦を守りぬけ' : 'さらに大群だ！ 砦を守りぬけ';
-    if (this.scene === Diver) return n === 1 ? '救命カプセルを探して、仲間を助け出せ' : n % 3 === 0 ? '大型の機械魚もいる。仲間を助け出せ' : '海の主に気をつけろ。仲間を助け出せ';
-    if (this.scene === Sled) return n === 1 ? '雪崩から逃げろ！ そりでふもとまで滑り降りろ' : '雪崩がさらに速い。追っ手も来る';
+    if (this.scene === Diver) return n === 1 ? '救命カプセルを探し、仲間を母艦へ運べ' : n % 3 === 0 ? '大型の機械魚もいる。仲間を助け出せ' : '海の主に気をつけろ。仲間を助け出せ';
+    if (this.scene === Sled) return n === 1 ? '雪崩から逃げろ！ ふもとの格納庫まで滑り降りろ' : '雪崩がさらに速い。追っ手も来る';
     if (this.scene === Rail) return n === 1 ? '屋根を走って先頭へ！ 機関車を止めろ' : '長い列車だ。先頭の機関車を止めろ';
     if (this.scene === Spy) return n % 3 === 0 ? '奥の部屋に、よろいの隊長がいる！' : n === 1 ? '銃一丁で忍びこみ、奥の端末からデータを奪え' : '見つからずに、奥の端末へ';
     return n % 3 === 0 ? '大きな砲艦が来る！ 横から撃て' : n % 2 === 0 ? '赤いエースが混ざっている' : '敵の編隊を撃ち落とせ';
@@ -281,7 +281,7 @@ function loop(now) {
       else { Render.scale -= 0.1; slow = 0.016; }
     }
   }
-  Game.scene.draw();
+  Game.scene.draw(); Route.show();
 }
 
 function boot() {

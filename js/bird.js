@@ -91,11 +91,11 @@ const Strider = {
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('saddle', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '乗り手'; },
 
   reset(keep) {
-    Gorge.rails = false; if (!this.ice) Gorge.ice = false; Gorge.sea = !!this.sea; Gorge.field = this.field || null; Gorge.turns = this.field ? null : this.sea ? { first: 130, every: 250, R: 42 } : { first: 300, every: 430, R: 46 }; this.bendJ = -1; Bend.L = []; Bend.head = 0; if (!keep) { this.gone = 0; Gorge.seed = 5; } else Gorge.seed = 5 + Game.stage; Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
+    Gorge.rails = false; Gorge.end = 0; this.goalD = 0; if (!this.ice) Gorge.ice = false; Gorge.sea = !!this.sea; Gorge.field = this.field || null; Gorge.turns = this.field ? null : this.sea ? { first: 130, every: 250, R: 42 } : { first: 300, every: 430, R: 46 }; this.bendJ = -1; Bend.L = []; Bend.head = 0; if (!keep) { this.gone = 0; Gorge.seed = 5; } else Gorge.seed = 5 + Game.stage; Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
     Object.assign(this, { d: 0, u: 0, h: Gorge.floor(0, 0), vh: 0, air: false, coyote: 0, buffer: 0, float: 0, drop: false, phase: 0, step0: 0, yaw: Gorge.yaw(0), py: Gorge.yaw(0), roll: 0, spin: 0, speed: 10, slide: 0, energy: 100, cool: 0, stopCool: 0, burst: 0, kickT: -9, kickCool: 0, kickS: 1, wingK: 0, crouch: 0, safe: 0, target: null, wait: 2.6, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], wrecks: [], dust: [], mines: [], met: {}, crags: [], rocks: [], cracks: [], nextCrag: 0, fallT: 0, trap: 7, note: null, callT: 0, callL: 1, said: -9, calm: 1.2, combo: 0, comboT: 0, tail: null, alarm: 0, hurtT: 0, near: new Map(), run: 0, drawn: null, fade: 0, steer: 0, recoil: 0 });
     Object.assign(Player, { p: Gorge.at(0, 0), v: [0, 0, -10], yaw: this.yaw, pitch: 0 }); this.begin();
   },
-  begin() { this.queue = this.left = Game.short ? 6 : Math.min(15, 6 + Math.floor(Game.wave * 1.4)); this.line = this.plan(Game.wave, this.queue); },
+  begin() { this.queue = this.left = 6; this.line = this.plan(Game.wave % 3 ? Game.wave : Game.wave + 1, 6); if (this === Strider) this.plot(); },
   holding: () => keys.has('Space') || [...Touch.fingers.values()].some((f) => f.kind === 'jump'),
 
   update(dt) {
@@ -115,7 +115,7 @@ const Strider = {
     const py = Gorge.yaw(this.d), dp = py - this.py; this.py = py; P.yaw += dp; this.yaw += dp; this.steer = c.x ? 1.2 : this.steer - dt;
     P.yaw = clamp(P.yaw - c.x * 2.6 * dt, py - S.side, py + S.side); P.pitch = 0; if (!c.x) P.yaw = damp(P.yaw, py, this.steer > 0 ? 3.5 : 0.7, dt);
     const was = this.yaw; this.yaw = damp(this.yaw, P.yaw, 9, dt); this.spin = damp(this.spin, (this.yaw - was) / dt + dp / dt * 0.6, 8, dt); this.roll = damp(this.roll, clamp(this.spin * 0.20 + (this.yaw - py) * 0.12, -0.3, 0.3), 7, dt);
-    this.burst -= dt; const fast = (c.boost || this.burst > 0) && !G.dead && !c.slow; this.fast = fast; if (!this.drop) this.speed = damp(this.speed, G.dead ? 0 : c.slow ? S.slow : fast ? S.boost : S.cruise + Math.min(4, Game.wave * 0.5), G.dead ? 1.8 : c.slow ? 2.6 : 1.7, dt);
+    this.burst -= dt; const fast = (c.boost || this.burst > 0) && !G.dead && !c.slow; this.fast = fast; if (!this.drop) this.speed = damp(this.speed, G.dead ? 0 : this.clear ? clamp((this.goalD + 40 - this.d) * 0.8, 0, S.cruise) : c.slow ? S.slow : fast ? S.boost : S.cruise + Math.min(4, Game.wave * 0.5), G.dead ? 1.8 : c.slow ? 2.6 : 1.7, dt);
     const rel = this.yaw - py, sl = Gorge.slope(this.d), dd = this.speed * Math.cos(rel) / Math.hypot(1, sl); this.slide = damp(this.slide, 0, 4, dt);
     const du = -Math.sin(rel) * this.speed + this.slide + Bend.push(this.d, this.speed); this.d += dd * dt; this.u += du * dt; this.gone = (this.gone || 0) + dd * dt;
     const lim = Gorge.wide(this.d, this.u < 0 ? -1 : 1) - 1.7; Bend.ride(this, dt, lim); if (Math.abs(this.u) > lim) { this.u = Math.sign(this.u) * lim; this.slide = 0; this.speed *= 1 - 0.5 * dt; if (Math.random() < dt * 14) this.puff([Gorge.cx(this.d) + this.u, this.h + 1, -this.d], 0.8); }
@@ -154,10 +154,10 @@ const Strider = {
     for (const b of this.dust) { b.t += dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; } this.dust = this.dust.filter((b) => b.t < b.life).slice(-130);
     if (G.dead) return;
     this.comboT -= dt; this.wait -= dt;
-    if (!this.clear && !G.trip && (this.queue > 0 || this.left > 0) && (this.trap -= dt) <= 0 && !this.air) this.trap = this.ambush() ? 13 + Math.random() * 7 : 1;
-    if (this.queue > 0 && this.wait <= 0 && this.foes.filter((e) => !e.extra).length < Math.min(5, 3 + Math.floor(Game.wave / 5))) { this.wait = 2.3; this.send(); }
-    if (!this.queue && !this.foes.some((e) => !e.extra) && this.left <= 0 && !this.clear && Game.trip <= 0) { this.clear = 2.8; G.heal(30); Sound.heal(); this.squawk([0.10, 0.10, 0.10, 0.36], 1, 1, true); G.banner(G.label() + ' 突破!!', `得点 ${Game.score} ・ ここまで ${(this.gone / 1000).toFixed(1)}km`); }
-    if (this.clear > 0 && (this.clear -= dt) <= 0) { this.clear = 0; if (!G.next()) { this.begin(); this.wait = 1.2; G.banner(G.label(), G.news()); } }
+    if (!this.clear && !G.trip && this.d < this.goalD - 190 && (this.trap -= dt) <= 0 && !this.air) this.trap = this.ambush() ? 13 + Math.random() * 7 : 1;
+    this.refill(); if (this.queue > 0 && this.wait <= 0 && !this.clear && this.d < this.goalD - 170 && this.foes.filter((e) => !e.extra).length < Math.min(5, 2 + Math.floor(Game.wave / 3))) { this.wait = Math.max(2.3, 4.8 - Game.wave * 0.3); this.send(); }
+    if (this.d > this.goalD + 14 && !this.clear && !this.drop && Game.trip <= 0) { this.clear = 5; for (const e of this.foes) if (!e.gone) { e.gone = true; e.hp = 0; } this.bolts = []; G.heal(30); G.score += 500; this.squawk([0.10, 0.10, 0.10, 0.36], 1, 1, true); Route.arrive('bird'); }
+    if (this.clear > 0) this.land(dt);
     this.tail = this.foes.find((e) => e.role === 'tail' && e.d < this.d - 3) || null; this.alarm -= dt; if (this.tail && this.alarm <= 0) { this.alarm = 0.9; Sound.tone(0.12, 1250, 820, 0.12, 'square'); }
   },
   // 裂け目に落ちた。画面が白くなる間に、向こう岸へはい上がる
@@ -255,7 +255,7 @@ const Strider = {
     const beat = this.gliding ? Math.sin(t * 23) * 0.62 + 0.25 : this.drop ? Math.sin(t * 30) * 0.8 : 0.42 - Math.cos((this.phase - 0.2) * Math.PI * 4) * 0.5 * (1 - this.airK), w = this.wingK; for (const s of [-1, 1]) { const fold = (1 - w) * 1.38, turn = Q.mul(Q.mul([0, 0, Math.sin(s * lerp(-0.16, beat, w) / 2), Math.cos(s * lerp(-0.16, beat, w) / 2)], Q.yaw(-s * fold)), [Math.sin((1 - w) * 0.35), 0, 0, Math.cos((1 - w) * 0.35)]); Dune.put('birdWing', b.at([s * lerp(0.36, 0.33, w), lerp(2.27, 2.32, w), -0.42]), Q.mul(b.body, turn), [s * z * lerp(0.82, 1.35, w), z, z * lerp(0.86, 1.15, w)], { lit: b.lit, flash: blink, seed: 4 }); }
     if (c.back > 0.35 || G.dead) Dune.put('jockey', b.base, b.body, z, { lit: b.lit, flash: blink, seed: 5 }); { const d = this.aimAt(), y = Math.atan2(-d[0], -d[2]), pz = Math.asin(clamp(d[1], -1, 1)) + this.recoil * 0.22, sh2 = b.at([0.19, 3.03, -0.02]); if (!G.dead) Dune.put('gunArm', inside ? sh2.map((x, i) => x + fwd[i] * 0.25 - up[i] * 0.02) : sh2, Space.turnTo(y, pz, 0), z, { lit: b.lit, seed: 5, glow: 1 + this.recoil * 6 }); if (this.recoil > 0.55) X.light(this.muzzle(), 0.55, [1.6, 3.2, 4.4]); }
     this.drawFoes(t, dt, eye);
-    this.drawMines(); this.loose(); this.blasts(); Dune.frame({ p: eye, right, up, fwd, fov }, t, G.effects ? (G.calm ? 0.3 : 0.7) : 0); this.hud();
+    this.drawMines(); if (this.goalD) this.drawGoal(t); this.loose(); this.blasts(); Dune.frame({ p: eye, right, up, fwd, fov }, t, G.effects ? (G.calm ? 0.3 : 0.7) : 0); this.hud();
   },
   // 追っ手、弾、砂けむり、火花。氷の惑星（js/sled.js）でも使う
   drawFoes(t, dt, eye) {

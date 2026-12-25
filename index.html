@@ -49,6 +49,15 @@
   #guide { position: absolute; left: 50%; top: calc(104px + var(--t)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); padding: 10px 18px; background: var(--glass); border: 1px solid var(--line); font-size: 15px; font-weight: 700; line-height: 1.55; animation: guide .3s ease-out; }
   #guide b { color: var(--amber); margin-right: 12px; }
   @keyframes guide { from { opacity: 0; } }
+  /* コース図と、ゴールの印 */
+  #route { position: absolute; right: calc(20px + var(--r)); top: calc(16px + var(--t)); width: 148px; padding: 8px; background: rgb(7 13 24 / .55); border: 1px solid var(--line); text-align: center; font-size: 13px; font-weight: 700; }
+  #route svg { display: block; width: 100%; aspect-ratio: 1; } #route polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  #rBack { stroke: rgb(7 13 24 / .8); stroke-width: 8; } #rAll { stroke: rgb(200 225 245 / .42); stroke-width: 4; } #rDone { stroke: var(--sky); stroke-width: 4; }
+  #rEnd circle { fill: var(--amber); } #rEnd path { fill: none; stroke: var(--night); stroke-width: 2; stroke-linejoin: round; } #rEnd .f { fill: var(--night); stroke-width: .6; } #rMe { fill: #fff; stroke: var(--night); stroke-width: 1.5; }
+  #rMarks .bad { fill: var(--alert); } #rMarks .gap, #rMarks .car { fill: #9fb4c6; } #rMarks .pod { fill: #6fe0a0; }
+  #route.close #rEnd { animation: near .5s infinite alternate; } @keyframes near { to { opacity: .45; } }
+  #goal { position: absolute; left: 0; top: 0; width: 0; height: 0; } #goal i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; rotate: 45deg; border: 3px solid var(--amber); }
+  #goal span { position: absolute; left: 0; bottom: 16px; translate: -50%; white-space: nowrap; font-size: 14px; font-weight: 700; padding: 3px 9px; background: rgb(7 13 24 / .6); color: var(--amber); }
   #banner { position: absolute; left: 0; right: 0; top: 25%; text-align: center; animation: banner 3.2s both; }
   #banner b { display: block; font-size: clamp(34px, 10vmin, 84px); font-weight: 900; line-height: 1.15; letter-spacing: .06em; }
   #banner span { display: inline-block; margin-top: 10px; padding: 6px 18px; background: var(--glass); border-top: 2px solid var(--amber); font-size: 16px; font-weight: 700; }
@@ -80,7 +89,8 @@
   #stick i { left: -25px; top: -25px; width: 50px; height: 50px; background: rgb(220 232 243 / .7); }
   .touch #read { left: calc(18px + var(--l)); top: calc(14px + var(--t)); bottom: auto; flex-direction: column; gap: 2px; font-size: 11px; } .touch #read b { font-size: 20px; }
   .touch #guide { font-size: 13px; top: calc(88px + var(--t)); }
-  @media (max-width: 700px) { .touch #life { margin: 0; left: calc(18px + var(--l)); right: auto; width: calc(100% - 108px - var(--l) - var(--r)); } .touch #read { top: calc(84px + var(--t)); } .touch #guide { top: calc(150px + var(--t)); } }
+  .touch #route { right: calc(92px + var(--r)); top: calc(12px + var(--t)); width: 104px; padding: 5px; font-size: 11px; } .touch #goal span { font-size: 12px; } @media (min-width: 701px) and (max-width: 1000px) { .touch #life { width: min(360px, calc(100% - 430px)); } }
+  @media (max-width: 700px) { .touch #life { margin: 0; left: calc(18px + var(--l)); right: auto; width: calc(100% - 108px - var(--l) - var(--r)); } .touch #read { top: calc(84px + var(--t)); } .touch #guide { top: calc(238px + var(--t)); } .touch #route { right: calc(14px + var(--r)); top: calc(118px + var(--t)); width: 92px; } }
 
   /* 星図の基地 */
   #base { position: fixed; inset: 0; touch-action: none; transition: opacity .35s; } #base.go { opacity: 0; pointer-events: none; }
@@ -149,6 +159,8 @@
     <div class="bar"><i id="lag"></i><i id="hp"></i><span><em id="body">機体</em> <b id="hpn">100</b></span></div><div id="en" class="bar"><i id="ebar"></i></div></div>
   <div id="behind"><i></i><i></i><i></i><i></i><b hidden>うしろ!!</b></div>
   <div id="read"><span>速さ<b id="spd">0</b>km/h</span><span>撃破<b id="kills">0</b></span></div>
+  <div id="route" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><polyline id="rBack"/><polyline id="rAll"/><polyline id="rDone"/><g id="rMarks"></g><g id="rEnd"><circle r="7"/><path d="M-2.6 4.6V-4.6"/><path class="f" d="M-2.6-4.8L4.6-2.2-2.6 .6Z"/></g><path id="rMe" d="M0-8L5.6 6 0 3-5.6 6Z"/></svg><span id="rName"></span></div>
+  <div id="goal" hidden><i></i><span></span></div>
   <div id="guide" role="status" hidden></div>
   <div id="delta" hidden></div>
   <div id="wipe"></div>
@@ -186,13 +198,13 @@
     <button data-m="base" style="--c: var(--amber)" data-t="行き先と難しさを選んで出撃。評価と勲章を集めて昇進する">星図の基地</button>
     <button data-m="story" style="--c: var(--ice)" data-t="宇宙と地上のステージが次々に続く。どこまで進めるか。5つ目ごとに巨大要塞">勝ち抜き</button>
     <button data-m="space" style="--c: var(--sky)" data-t="戦闘機で飛び回り、敵の編隊を撃ち落とす">宇宙</button>
-    <button data-m="forest" style="--c: var(--moss)" data-t="空中バイクで木の間を抜け、追っ手を倒す">森</button>
-    <button data-m="bird" style="--c: var(--dune)" data-t="大きな鳥にまたがって谷を走り、撃って、蹴って、踏みつける">荒野</button>
-    <button data-m="vine" style="--c: var(--vine)" data-t="つるで揺れ、木の枝を走って跳び移り、撃って、敵を蹴り飛ばす">密林</button>
+    <button data-m="forest" style="--c: var(--moss)" data-t="空中バイクで木の間を抜け、追っ手をかわして森の出口へ">森</button>
+    <button data-m="bird" style="--c: var(--dune)" data-t="大きな鳥にまたがって谷を走り、敵を蹴散らして通信塔へ">荒野</button>
+    <button data-m="vine" style="--c: var(--vine)" data-t="つるで揺れ、木の枝を走って跳び移り、木の上の隠れ家へ">密林</button>
     <button data-m="spy" style="--c: var(--spy)" data-t="銃一丁で忍びこみ、見つからずに奥の端末からデータを奪う">基地</button>
     <button data-m="rail" style="--c: var(--rail)" data-t="走る列車の屋根を跳び移り、砲台を壊して機関車を止める">列車</button>
-    <button data-m="sled" style="--c: var(--sled)" data-t="そりで滑り降り、雪崩と追っ手から逃げきる">雪山</button>
-    <button data-m="diver" style="--c: var(--diver)" data-t="潜水艇で暗い海を進み、巨大な主をかわして仲間を助ける">深海</button>
+    <button data-m="sled" style="--c: var(--sled)" data-t="そりで滑り降り、雪崩より速く、ふもとの格納庫へ">雪山</button>
+    <button data-m="diver" style="--c: var(--diver)" data-t="潜水艇で暗い海を進み、仲間を助けて母艦へ運ぶ">深海</button>
     <button data-m="turret" style="--c: var(--turret)" data-t="砲台に座り、四方から来る大群から砦を守る">砦</button>
     <button data-m="giant" style="--c: var(--giant)" data-t="足元を走り抜けて関節を撃ち、倒れたら登って動力をこわす">巨大兵器</button>
     <button data-m="fort" style="--c: var(--alert)" data-t="黒い月、鉄の王冠、光の輪、岩の巣。姿の違う要塞に挑む">要塞</button>
@@ -226,10 +238,11 @@
       <dt>星図の基地</dt><dd>←→で星を選び、↑↓で難しさを変え、Enter で出撃する。スマホでは、横になぞるか星に触れて選ぶ。初級をクリアすると中級、中級をクリアすると上級が開く。評価は、受けた傷が少ないほど高い。やられてやりなおすと B まで。評価に応じて勲章がもらえ、階級が上がる</dd>
       <dt>大作戦</dt><dd>全11章の物語。章の前とあとに、仲間と話す。スペースか Enter、スマホは画面に触れると、次のせりふへ進む。章ごとに自動で記録するので、いつやめても「続きから」で始められる。やられたら、同じ章からやりなおせる。最後の要塞では、炉心を撃ったあと、爆風に追いつかれる前に加速して外へ出る。クリアすると、星図に「黒い太陽」が現れる</dd>
       <dt>勝ち抜き</dt><dd>宇宙と地上のステージが交互に続き、だんだん難しくなる。5つ目ごとに巨大要塞が来る</dd>
+      <dt>コースの地図</dt><dd>画面の右上に、道のりと今いる所が出る。旗がゴール。近づくと、行き先の名前と距離が景色の中にも出る。森、荒野、密林では、道の半分で体力が少し戻る</dd>
       <dt>宇宙</dt><dd>小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る</dd>
       <dt>ハイパー空間</dt><dd>次の宇宙や要塞へ向かう時に通る。スペース（スマホは「先へ」）で、すぐに抜けられる</dd>
       <dt>要塞</dt><dd>5つ目ごとに来る。4種類あり、飛ぶたびに次の要塞へ変わる。球体の「黒い月」は回る羽根、「鉄の王冠」は梁と柱、「光の輪」は点滅する光線、「岩の巣」はただよう岩（ビームで砕ける）をよけて進む。スペース（スマホは「回転」）で、弾をはじきながら回る。奥の炉心を照準に入れ続け、ロックオンしたら同じボタンでミサイルを撃つ</dd>
-      <dt>森</dt><dd>横に並んだ敵には体当たり。木にぶつけて倒せる。木をぎりぎりでかわすと得点。倒木は、低い物は上を越え、高い物は下をくぐる。細い枝や若木は、折って進める</dd>
+      <dt>森</dt><dd>めざすは森の出口。何も押さなければ、道の方へ自分で向く。横に並んだ敵には体当たり。木にぶつけて倒せる。木をぎりぎりでかわすと得点。倒木は、低い物は上を越え、高い物は下をくぐる。細い枝や若木は、折って進める</dd>
       <dt>荒野</dt><dd>谷の曲がりには、鳥が自分で沿う。光る矢印の急カーブでは外へふくらむので、内側へ寄せる。左右で横へ動き、裂け目と低い岩はジャンプで越える。押し続けると、羽ばたいて長く跳ぶ。横に並んだ敵へ寄せると蹴り、上から落ちると踏みつけ。どちらも、倒すと体力が少し戻る。↑で速く、↓でゆっくり走る。敵は、二本足の機械、後ろから来るスピーダー、光る輪に爆弾を落とす空の敵、ひきに来る車輪。がけの上からは、砂漠の民がねらう。光る線から横へ外れれば当たらない。ふちの大岩か、同じ所のがけを撃ち続けると、がけが崩れて敵を巻きこむ。3波ごとに、樽を落とす砲車か大型が来る</dd>
       <dt>密林</dt><dd>見ている方へ揺れ、見ている方へ飛ぶ。いま飛べば届く時は、行き先のつるや枝が緑に光る。枝の上は自動で走り、端で止まる。↓で立ち止まり、↑か加速で速く走る。空中でも左右に少し動ける。↑か加速で大きく揺れ、↓で小さく揺れる。届かないと川へ落ちて体力が減る。勢いよくぶつかると敵を蹴り飛ばし、体力が少し戻る。敵は、見張り台や枝の上の兵、つるを渡る兵、空の機械。3波ごとに、川から大蛇が来る</dd>
       <dt>基地</dt><dd>↑↓で歩き、←→かマウスで見回す。A D で横歩き、Shift で走る。警備兵は灯りの向いた方しか見えない。目に入ると頭の上に黄色い印がのび、いっぱいになると見つかる。気づかれる前なら一発で倒せる。低い箱のそばで止まると、かがんで隠れる。弾は12発で、自動で込める。赤いドラム缶は撃つと爆発する。奥の端末のそばでデータを抜き終えれば突破。3階ごとに、よろいの隊長がいる</dd>
@@ -252,30 +265,31 @@
 <script src="js/forts.js?v=63041047"></script>
 <script src="js/warp.js?v=5d80d515"></script>
 <script src="js/woods.js?v=297b7cda"></script>
-<script src="js/grove.js?v=4cd5ff95"></script>
-<script src="js/speeder.js?v=fbea728f"></script>
+<script src="js/grove.js?v=9f62fd3b"></script>
+<script src="js/speeder.js?v=30c5add5"></script>
 <script src="js/engine.js?v=2bfbbb15"></script>
-<script src="js/dune.js?v=f227a716"></script>
-<script src="js/bird.js?v=9d61f1d3"></script>
+<script src="js/dune.js?v=a7315920"></script>
+<script src="js/bird.js?v=2b41d5ea"></script>
 <script src="js/pack.js?v=050fa341"></script>
 <script src="js/crag.js?v=5b8158df"></script>
 <script src="js/jungle.js?v=452ab722"></script>
-<script src="js/vine.js?v=3def1d88"></script>
+<script src="js/vine.js?v=be21001e"></script>
 <script src="js/depot.js?v=20c30a4d"></script>
 <script src="js/spy.js?v=b4cbb93e"></script>
-<script src="js/train.js?v=96924c62"></script>
+<script src="js/train.js?v=aa1a43c9"></script>
 <script src="js/frost.js?v=33b0df8f"></script>
-<script src="js/sled.js?v=4f6fea9d"></script>
+<script src="js/sled.js?v=7f282f7c"></script>
 <script src="js/deep.js?v=cddeae52"></script>
-<script src="js/diver.js?v=926b6c13"></script>
+<script src="js/diver.js?v=270f5705"></script>
 <script src="js/field.js?v=08d7e781"></script>
 <script src="js/bend.js?v=88c17e12"></script>
 <script src="js/turret.js?v=26eb6734"></script>
 <script src="js/giant.js?v=a8ebb56e"></script>
+<script src="js/course.js?v=30d97727"></script>
 <script src="js/op.js?v=e3bb0a23"></script>
 <script src="js/base.js?v=7c7c188a"></script>
-<script src="js/tale.js?v=79ba2b56"></script>
+<script src="js/tale.js?v=e0100a21"></script>
 <script src="js/touch.js?v=a19f547d"></script>
-<script src="js/main.js?v=8b36ac2c"></script>
+<script src="js/main.js?v=0631d85f"></script>
 </body>
 </html>

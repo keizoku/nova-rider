@@ -51,10 +51,10 @@ const Speeder = {
   reset(keep) {
     Object.assign(Player, { p: [0, landAt(0, 0) + 1.6, 0], v: [0, 0, -RIDER.cruise], yaw: 0, pitch: 0 });
     Object.assign(this, { yaw: 0, roll: 0, spin: 0, nose: 0, speed: 20, slide: 0, energy: 100, cool: 0, side: 1, stopT: -9, stopCool: 0, burst: 0, target: null, wait: 2.2, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], combo: 0, comboT: 0, tail: null, alarm: 0, dist: 0, lift: 1.7, near: new Map(), hurtT: 0, run: 0, drawn: null });
-    this.birdT = 2.5 + Math.random() * 2; if (!keep) { this.far = 0; Grove.seed = 7; } Grove.last = null; Grove.trees.clear(); Grove.broken.clear(); Grove.was = null; this.wasV = undefined; this.pushK = 0;
+    this.birdT = 2.5 + Math.random() * 2; if (!keep) this.far = 0; Grove.seed = 7 + Game.stage; this.plot(); this.steerT = this.fade = 0; Grove.last = null; Grove.trees.clear(); Grove.broken.clear(); Grove.was = null; this.wasV = undefined; this.pushK = 0;
     this.motes = Array.from({ length: 90 }, () => [0, 1, 2].map(() => (Math.random() - 0.5) * 44)); this.begin();
   },
-  begin() { this.queue = this.left = Math.min(14, 2 + Game.wave); },
+  begin() { this.queue = this.left = 1; },      // 敵は、出口が近づくまで現れ続ける
   dir(yaw = this.yaw, pitch = 0) { const c = Math.cos(pitch); return [-Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c]; },
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('handle', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '乗り手'; },
   stopping() { return this.stopT >= 0; },
@@ -73,13 +73,13 @@ const Speeder = {
   },
 
   step(dt, c) {
-    const P = Player, S = RIDER, G = Game; G.time += dt; this.tip += dt; this.hurtT -= dt;
+    const P = Player, S = RIDER, G = Game; G.time += dt; this.tip += dt; this.hurtT -= dt; this.fade = Math.max(0, (this.fade || 0) - dt * 1.6); if (this.clear) { c.x = c.y = 0; c.fire = false; }
     // 狙い（P.yaw）を左右に動かし、機体がそれを追う。押すのをやめると、まっすぐに戻る
     P.yaw -= c.x * S.yaw * dt * (1 + (this.stopping() ? 0.7 : 0)); P.yaw = clamp(P.yaw, this.yaw - 0.55, this.yaw + 0.55);
-    P.pitch = clamp(P.pitch + c.y * 1.9 * dt, -0.5, 0.75); if (!c.y) P.pitch = damp(P.pitch, 0, 1.6, dt);
+    P.pitch = clamp(P.pitch + c.y * 1.9 * dt, -0.5, 0.75); if (!c.y) P.pitch = damp(P.pitch, 0, 1.6, dt); const away = this.homing(c, dt);
     const m = S.turn * dt, dy = clamp((P.yaw - this.yaw) * (1 - Math.exp(-5.5 * dt)), -m, m); this.yaw += dy; this.spin = damp(this.spin, dy / dt, 9, dt); this.roll = damp(this.roll, clamp(this.spin * 0.85 - this.slide * 0.04, -0.95, 0.95), 8, dt);
     this.burst -= dt; this.stopCool -= dt; if (this.stopT >= 0) { this.stopT += dt; if (this.stopT > S.stop) this.stopT = -9; }
-    const fast = (c.boost || this.burst > 0) && !this.stopping() && !G.dead; this.fast = fast; this.speed = damp(this.speed, G.dead ? 0 : this.stopping() ? S.brake : fast ? S.boost : S.cruise + Math.min(8, Game.wave), G.dead ? 1.6 : this.stopping() ? 5 : fast ? 2.2 : 1.5, dt);
+    const fast = (c.boost || this.burst > 0) && !this.stopping() && !G.dead; this.fast = fast; this.speed = damp(this.speed, G.dead ? 0 : this.clear ? clamp((away - 12) * 0.9, 0, 46) : this.stopping() ? S.brake : fast ? S.boost : S.cruise + Math.min(8, Game.wave), G.dead ? 1.6 : this.clear ? 6 : this.stopping() ? 5 : fast ? 2.2 : 1.5, dt);
     const f = this.dir(), r = [Math.cos(this.yaw), 0, -Math.sin(this.yaw)]; this.slide = damp(this.slide, 0, 3.2, dt);
     // ぶつかりそうな木を、少しだけ自動でよける
     let nudge = 0; Grove.around(P.p[0], P.p[2], 34, (t) => { const x = t.x - P.p[0], z = t.z - P.p[2], ah = x * f[0] + z * f[2], sd = x * r[0] + z * r[2], gap = Math.abs(sd) - t.r; if (ah > 0 && ah < this.speed * 0.55 && gap < 1.25) nudge -= Math.sign(sd || 1) * (1.25 - gap) * 5.5 * (1 - ah / (this.speed * 0.55)); }); if (G.dead) nudge = 0;
@@ -102,9 +102,9 @@ const Speeder = {
     for (const b of this.bits) { b.t += dt; b.v[1] -= 14 * dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; } this.bits = this.bits.filter((b) => b.t < b.life).slice(-300); for (const b of this.booms) b.t += dt; this.booms = this.booms.filter((b) => b.t < b.life);
     if (G.dead) return;
     this.comboT -= dt; this.wait -= dt;
-    if (this.queue > 0 && this.wait <= 0 && this.foes.length < Math.min(5, 1 + Math.ceil(Game.wave / 2))) { this.queue--; this.wait = 1.6; this.send(); }
-    if (!this.queue && !this.foes.length && this.left <= 0 && !this.clear && Game.trip <= 0) { this.clear = 2.6; G.heal(30); Sound.heal(); G.banner(G.label() + ' 突破!!', `得点 ${Game.score} ・ ここまで ${(this.far / 1000).toFixed(1)}km`); }
-    if (this.clear > 0 && (this.clear -= dt) <= 0) { this.clear = 0; if (!G.next()) { this.begin(); this.wait = 1.2; G.banner(G.label(), G.news()); } }
+    if (this.wait <= 0 && !this.clear && away > 420 && this.foes.length < Math.min(5, 1 + Math.ceil(Game.wave / 2))) { this.wait = Math.max(2.2, 4.4 - Game.wave * 0.2); this.send(); }
+    if (away < 52 && !this.clear && Game.trip <= 0) { this.clear = 5; for (const e of this.foes) e.hp = -99; this.foes = []; this.bolts = []; G.heal(30); G.score += 500; Route.arrive('forest'); }
+    if (this.clear > 0) this.land(dt);
     this.tail = this.foes.find((e) => e.role === 'tail' && !e.over && V.len(e.p.map((x, i) => x - P.p[i])) < 45) || null; this.alarm -= dt; if (this.tail && this.alarm <= 0) { this.alarm = 0.9; Sound.tone(0.14, 1250, 820, 0.12, 'square'); }
   },
 
@@ -180,7 +180,7 @@ const Speeder = {
     const hot = BEAM_COLOR.map((x) => x * x * 7 + 0.4), red = [8, 1.3, 0.3]; for (const b of this.bolts) { const v = V.norm(b.v); X.light(b.p.map((x, i) => x - v[i] * 1.2), 0.10, b.mine ? hot : red, 0, v.map((x) => x * 1.5)); X.light(b.p, 0.7, (b.mine ? hot : red).map((x) => x * 0.10)); }
     for (const m of this.motes) { for (let i = 0; i < 3; i++) m[i] -= Math.round((m[i] - eye[i]) / 44) * 44; const s = this.speed * 0.006, d = V.norm(P.v); X.light(m, 0.012, [0.55, 0.45, 0.26], 0, d.map((x) => x * Math.max(0.02, s))); }
     for (const b of this.bits) { const k = 1 - b.t / b.life; if ((!b.hot || b.s > 0.5) && V.len(b.p.map((x, i) => x - eye[i])) > 3.5) { Grove.put('chip', b.p, Q.mul(b.q, [Math.sin(b.t * 7), 0, 0, Math.cos(b.t * 7)]), b.s * 0.3 * Math.min(1, k * 3), { glow: 0 }); } if (b.hot) X.light(b.p, 0.035 * (0.5 + b.s), [6 * k + 0.3, 2.4 * k * k, 0.6 * k * k * k], 0, b.v.map((x) => x * 0.02)); }
-    this.blasts();
+    this.blasts(); this.drawGoal(t);
     Grove.frame({ p: eye, right, up, fwd, fov }, t, G.effects ? (Game.calm ? 0.35 : 0.85) : 0); this.hud();
   },
 
@@ -195,10 +195,11 @@ const Speeder = {
   tips() {
     return this.tail && Game.kills < 12 ? (Touch.on ? '<b>後ろにつかれた！</b>「ブレーキ」で前へ行かせろ' : '<b>後ろにつかれた！</b>スペースの急ブレーキで前へ行かせろ') : this.tip < 9 && Game.kills < 3 ? (Touch.on ? '<b>森の疾走</b>スティックの左右で曲がり、上下で高さを変える。「ビーム」で撃つ' : '<b>森の疾走</b>←→ かマウスで曲がり、↑↓ で高さを変える。クリックか E で撃つ') : this.tip < 17 && Game.kills < 5 ? '<b>コツ</b>横に並んだ敵には体当たり！ 木にぶつけて倒せる' : '';
   },
+  get toGo() { const r = this.route(); return Math.max(0, Math.round(r.end - r.d)); },
   ready() { return clamp(1 - this.stopCool / (RIDER.stop + RIDER.stopWait), 0, 1); },      // 照準の輪。急ブレーキが使えるまで
   hud() {
     const G = Game, P = Player, set = (id, v) => { if (G['_' + id] !== v) { G['_' + id] = v; $(id).innerHTML = v; return true; } };
-    set('lv', G.label()); set('left', `あと<b>${this.left}</b>${this.words.unit}`); set('hpn', Math.ceil(G.hp)); set('score', `★<b>${Game.score}</b>`); for (const id of ['hp', 'lag']) $(id).style.transform = `scaleX(${G.hp / 100})`;
+    set('lv', G.label()); set('left', this.goalD && !(this.need > 0 && this.left > 0) ? (this.clear ? '' : `あと<b>${this.toGo}</b>m`) : `あと<b>${this.left}</b>${this.words.unit}`); set('hpn', Math.ceil(G.hp)); set('score', `★<b>${Game.score}</b>`); for (const id of ['hp', 'lag']) $(id).style.transform = `scaleX(${G.hp / 100})`;
     const low = G.hp <= 30; $('life').classList.toggle('mid', G.hp <= 60 && !low); $('life').classList.toggle('low', low); $('danger').hidden = !low; $('ebar').style.transform = `scaleX(${this.energy / 100})`; $('en').classList.toggle('low', this.energy < 12); $('spd').textContent = (this.speed * 3.6).toFixed(0); $('kills').textContent = Game.kills;
     const d = this.dir(P.yaw), T = this.target, a = G.toScreen(P.p.map((x, i) => x + d[i] * 60 + (i === 1 ? 0.6 : 0))), s = T && G.toScreen(this.mid ? this.mid(T) : T.p.map((x, i) => x + (i === 1 ? 0.3 : 0))), L = $('lock'); $('reticle').style.transform = a ? `translate(${a.x / 2 * innerWidth}px, ${-a.y / 2 * innerHeight}px)` : ''; $('ring').style.strokeDashoffset = 100 - this.ready() * 100; $('reticle').classList.remove('full');
     if (L.hidden = !s) G.locked = null; else { L.style.transform = `translate(${(s.x + 1) / 2 * innerWidth}px, ${(1 - s.y) / 2 * innerHeight}px)`; L.style.setProperty('--s', Math.max(36, 3.4 / s.z / G.cam.ty * innerHeight / 2) + 'px'); if (G.locked !== T) { G.locked = T; L.firstElementChild.getAnimations().forEach((x) => { x.cancel(); x.play(); }); } }
