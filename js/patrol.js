@@ -12,6 +12,22 @@ Object.assign(SHAPES, {
     S.tube([0.10, 0.20, 0.08], [0.13, 0.52, 0.12], 0.010, 0.006, STEEL, METAL, 6); S.slab(0.13, 0.53, 0.12, 0.018, 0.018, 0.018, [1, 0.12, 0.05], LAMP(4)); return S;
   },
 });
+// ロボットのつぶやき。「むにゃむにゃ…」と、口を閉じた低い声が、意味の分からない言葉をつぶやき続ける
+//   near は近さ（0〜1）、pan は左右、hot は追っている時（早口で、少し高く、せきたてる）。返り値は、つぶやきの長さ（秒）
+Sound.mutter = function (near = 1, pan = 0, hot = false, key = 1) {
+  if (!this.ctx) return 1;
+  const c = this.ctx, t0 = c.currentTime + 0.02, out = c.createGain(), far = c.createBiquadFilter(), side = c.createStereoPanner ? c.createStereoPanner() : c.createGain(), beat = hot ? 0.115 : 0.165, pairs = hot ? 5 : 3 + (Math.random() * 3 | 0);
+  if (side.pan) side.pan.value = clamp(pan, -1, 1); far.type = 'lowpass'; far.frequency.value = 700 + near * 3000; out.gain.value = near * near * (hot ? 1.8 : 1.5); out.connect(far); far.connect(side); side.connect(this.out);
+  for (const [wait, k] of [[0.13, 0.32], [0.29, 0.20], [0.53, 0.10]]) { const d = c.createDelay(1), g = c.createGain(); d.delayTime.value = wait; g.gain.value = k; far.connect(d); d.connect(g); g.connect(this.out); }      // 路地にこもる響き
+  // 口の形。[長さ, 声の大きさ, 低いひびき, 中のひびき, 高いひびき]
+  const seq = []; for (let i = 0; i < pairs; i++) { const v = 0.85 + Math.random() * 0.3; seq.push([0.55, 0.30, 250, 900, 2200], [0.75 * v, 0.85, 330, 1050, 2150], [0.40, 0.32, 260, 1500, 2400], [0.30, 0.75, 310, 2100, 2750], [1.05 * v, 1.0, 690 + Math.random() * 90, 1330, 2500]); if (!hot && Math.random() < 0.25) seq.push([0.6, 0.02, 300, 1000, 2200]); }
+  const total = seq.reduce((a, s) => a + s[0] * beat, 0), end = t0 + total, mix = c.createGain(), voice = c.createGain(), ring = c.createGain(), wob = c.createOscillator(), dep = c.createGain(); mix.gain.value = 0.0001; mix.connect(out);
+  ring.gain.value = 0.68; wob.type = 'sine'; wob.frequency.value = hot ? 47 : 31; dep.gain.value = 0.32; wob.connect(dep); dep.connect(ring.gain); ring.connect(mix);      // 機械らしい、ざらついたふるえ
+  const F = [[7, 1.0], [9, 0.62], [9, 0.22]].map(([q, v]) => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = 'bandpass'; b.Q.value = q; g.gain.value = v * 1.9; voice.connect(b); b.connect(g); g.connect(ring); return b; });
+  const base = (hot ? 122 : 92) * key, O = [[1, 0.6, 'sawtooth'], [1.013, 0.45, 'sawtooth'], [0.5, 0.35, 'square']].map(([m, v, type]) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; g.gain.value = v; o.connect(g); g.connect(voice); return [o, m]; }); let t = t0, n = 0;
+  for (const [len, vol, ...f] of seq) { const l = len * beat, at = t + Math.min(0.035, l * 0.5); mix.gain.linearRampToValueAtTime(Math.max(0.001, vol), at); F.forEach((b, i) => b.frequency.linearRampToValueAtTime(f[i], at)); if (n++ % 5 === 0) { const p = base * (0.92 + Math.random() * 0.2 + (hot ? n * 0.006 : 0)); for (const [o, m] of O) o.frequency.linearRampToValueAtTime(p * m, at); } t += l; mix.gain.setValueAtTime(Math.max(0.001, vol), Math.max(at, t - 0.004)); F.forEach((b, i) => b.frequency.setValueAtTime(f[i], Math.max(at, t - 0.004))); }
+  mix.gain.linearRampToValueAtTime(0.0001, end + 0.07); for (const [o, m] of O) { o.frequency.setValueAtTime(base * m, t0); o.start(t0); o.stop(end + 0.1); } wob.start(t0); wob.stop(end + 0.1); return total;
+};
 const EyeOld = { begin: Town.begin, blast: Town.blast, chase: Town.chase, aim: Town.aim, mid: Town.mid, fly: Town.fly, tips: Town.tips, drawTown: Town.drawTown };
 Object.assign(Town, {
   begin() { Object.assign(this, { eyes: [], due: [], built: 0 }); EyeOld.begin.call(this); },
@@ -45,8 +61,9 @@ Object.assign(Town, {
       const home = e.mode === 'home', d = home ? [e.p[0] < 0 ? -1 : 1, 0, 0.3] : minus(e.goal, e.p), far = home ? 9 : Math.hypot(d[0], d[2]), u = V.norm([d[0], 0, d[2]]); let roof = 0; for (const s of [0, 0.7, 1.6, 2.6, 3.8]) roof = Math.max(roof, Math.min(8, Depot.over(plus(e.p, u, Math.min(s, far))))); const ht = home ? 16 : Math.max(roof + 1.1, this.y + 2.7) + Math.sin(G.time * 1.9 + e.seed) * 0.12, max = EYE.speed + Math.min(1.4, n * 0.15), sp = home ? 7 : Math.min(max, far * 1.8);
       let want = u.map((x) => x * sp); if (Depot.over(plus(e.p, u, 0.9)) > e.p[1] - 0.45 && e.p[1] < 8.8) want = [0, 0, 0]; for (const o of this.eyes) if (o !== e) { const q = minus(e.p, o.p), m = Math.hypot(q[0], q[2]); if (m < 3.5) want = plus(want, V.norm([q[0] || 0.1, 0, q[2]]), 2.5); }
       e.v = [damp(e.v[0], want[0], 3.2, dt), damp(e.v[1], clamp((ht - e.p[1]) * 2.6, -3.5, 5.5), 6, dt), damp(e.v[2], want[2], 3.2, dt)]; e.p = plus(e.p, e.v, dt); const sweep = Math.sin(G.time * 1.6 + e.seed) * 1.0, ty = e.mode === 'lock' || e.note > 0.2 ? to : far > 1.5 ? Math.atan2(-u[0], -u[2]) + sweep * 0.8 : e.yaw + sweep; e.yaw += clamp(Math.atan2(Math.sin(ty - e.yaw), Math.cos(ty - e.yaw)), -3.2 * dt, 3.2 * dt); hum = Math.max(hum, 1 - l / 20);
+      if (!home && (e.sayT = (e.sayT ?? Math.random() * 0.4) - dt) <= 0) { const near = clamp(1.12 - V.len(w) / 24, 0, 1), hot = e.mode === 'lock'; e.sayT = near > 0.05 ? Sound.mutter(near, this.heard(e.p).pan, hot, 0.9 + (e.seed % 1) * 0.25) + (hot ? 0.10 : 0.35 + Math.random() * 0.5) : 0.4; }
     }
-    this.eyes = this.eyes.filter((e) => e.hp > 0 && !(e.mode === 'home' && e.p[1] > 14)); if (hum > 0 && (this.humT = (this.humT || 0) - dt) <= 0) { this.humT = 0.34; Sound.tone(0.055 * hum, 92, 86, 0.42, 'triangle'); Sound.burst(0.05 * hum, 420, 360, 0.40, 'bandpass'); }
+    this.eyes = this.eyes.filter((e) => e.hp > 0 && !(e.mode === 'home' && e.p[1] > 14)); if (hum > 0 && (this.humT = (this.humT || 0) - dt) <= 0) { this.humT = 0.34; Sound.tone(0.035 * hum, 62, 58, 0.42, 'triangle'); }
   },
   // 居場所を知らせる。追っている兵は見失わず、近くの兵も走ってくる
   tell(b) {
