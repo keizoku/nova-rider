@@ -32,7 +32,7 @@ const Rail = {
   track: (d) => Math.sin(d * 0.035) + 0.55 * Math.sin(d * 0.083) + 0.28,
 
   reset(keep) {
-    if (!keep) this.gone = 0; Gorge.rails = true; Gorge.ice = false; Gorge.seed = 40 + Game.stage; Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
+    if (!keep) this.gone = 0; Gorge.rails = true; Gorge.ice = Gorge.sea = false; Gorge.seed = 40 + Game.stage; Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
     Object.assign(this, { base: 30, v: RAIL.cruise, s: 3, u: 0, h: 4, vs: 0, vu: 0, vh: 0, air: false, coyote: 0, buffer: 0, duck: 0, low: false, stride: 0, speed: 0, energy: 100, cool: 0, burst: 0, recoil: 0, flashT: 0, hop: 0, tip: 0, spin: 0, yaw: Gorge.yaw(30), way: Gorge.yaw(30), foes: [], bolts: [], bits: [], booms: [], bodies: [], gates: [], nextGate: 9, target: null, tail: null, combo: 0, comboT: 0, cam: null, clear: 0, drawn: null, clack: 0, fall: 0, called: 0, met: {} });
     this.lay(); Object.assign(Player, { v: [0, 0, 0], yaw: this.way, pitch: 0 }); this.frames(); Player.p = this.W(this.s, this.u, this.h);
   },

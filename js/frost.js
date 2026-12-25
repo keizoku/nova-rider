@@ -1,6 +1,6 @@
 'use strict';
 // 氷の惑星の景色。荒野（js/dune.js）の谷の形と描き方を使い、色と質感を雪山に差しかえる。谷は前へ下る坂になる
-//   Dune.skin(true) で雪山、Dune.skin(false) で荒野。Gorge.ice が true の間だけ、地面が下り坂になる
+//   Dune.skin(true) で雪山、Dune.skin(false) で荒野にする。Gorge.ice が true の間だけ、地面が下り坂になる
 const FROST_SLOPE = 0.2;
 { const floor = Gorge.floor, gap = Gorge.gap, near = Gorge.near; Object.assign(Gorge, {
   ice: false, last: null,
@@ -30,11 +30,12 @@ void main(){ vec3 n0 = normalize(vN), v = normalize(uEye-vW), gx = cross(dFdx(vW
   vec3 hv = normalize(v+uSun); float spec = pow(max(dot(n,hv),0.0),glaze>0.3?160.0:24.0); c += SUNC*sh*spec*(glaze*2.2+snow*0.10); vec3 rr = reflect(-v,n); c = mix(c,haze(vec3(rr.x,abs(rr.y),rr.z))*0.9,glaze*snow*(0.10+0.5*pow(1.0-max(dot(n,v),0.0),4.0)));
   vec2 cell = floor(p*26.0); float tw = h1(cell+37.0); vec3 rn2 = normalize(vec3(h1(cell)-0.5,0.55,h1(cell+91.0)-0.5)); c += SUNC*sh*snow*step(0.93,tw)*pow(max(dot(rn2,hv),0.0),90.0)*7.0*(1.0-smoothstep(8.0,26.0,dist));      // 雪の結晶のきらめき
   c += SUNC*sh*alb*pow(1.0-max(dot(n,v),0.0),3.0)*pow(max(dot(-v,uSun),0.0),2.0)*0.4; o = veil(c,vW,1.0); }`;
+const DUNE_SKINS = { ice: (D) => D.freeze() };
 Object.assign(Dune, {
-  // 荒野と雪山で、プログラムと木の形を入れかえる
-  skin(ice) {
-    if (!this.ready || !!this.iced === ice) return; const keep = (o) => { for (const k of ['gorge', 'plant', 'beast', 'sky', 'air']) o[k] = this[k]; o.thorn = this.kinds.thorn; return o; }; if (!this.sand) this.sand = keep({}); if (!this.snow) this.snow = this.freeze();
-    const S = ice ? this.snow : this.sand; for (const k of ['gorge', 'plant', 'beast', 'sky', 'air']) this[k] = S[k]; this.kinds.thorn = S.thorn; this.iced = ice; this.last = this.was = null;
+  // 場所ごとに、プログラムと木の形を入れかえる。false は荒野、true は雪山、'sea' は深海（js/deep.js）
+  skin(k) {
+    k = k === true ? 'ice' : k || 'sand'; const now = this.worn || 'sand'; if (!this.ready || now === k) return; const L = this.looks || (this.looks = {}), all = ['gorge', 'plant', 'beast', 'sky', 'air']; if (!L.sand) { L.sand = { thorn: this.kinds.thorn }; for (const x of all) L.sand[x] = this[x]; }
+    const S = L[k] || (L[k] = DUNE_SKINS[k](this)); for (const x of all) this[x] = S[x]; this.kinds.thorn = S.thorn; this.worn = k; this.last = this.was = null;
   },
   freeze() {
     const P = (v, f) => Render.program(v, f), ice = (s) => s.split(DUNE_GLSL).join(FROST_GLSL), snow = 'vec3(0.62,0.69,0.77)'; const a = DUNE_FS.indexOf('  else if(uKind==2){'), b = DUNE_FS.indexOf('  else if(uKind==3){');
