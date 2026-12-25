@@ -10,9 +10,9 @@ const Music = {
   bus: null, song: '', now: null, hot: -1, bufs: {}, wait: {}, cueEnd: 0,
   // どの曲か。hot が 1 なら目の前で、0 なら遠くで
   want() {
-    const S = Game.scene, busy = S.tense || S.foes.length > 0 ? 1 : 0; if (Game.dead) return ['', 0]; if (S === Spy) return S.quiet ? ['spy', 1] : ['chase', 1]; if (S.quiet) return ['home', 1];
+    const S = Game.scene, busy = S.tense || S.foes.length > 0 ? 1 : 0; if (Game.dead) return ['', 0]; if (S === Spy) return S.quiet ? ['spy', 1] : ['chase', 1]; if (S.quiet && S !== Mine) return ['home', 1];
     if (S === Fortress || S === Turret || S === Giant) return ['war', 1]; if (S === Swinger || S === Diver) return S.lord ? ['war', 1] : ['dark', busy];
-    if (S === Strider) return ['ride', busy]; if (S === Sled) return ['snow', 1]; if (S === Speeder) return ['wood', busy]; return ['chase', S === Rail ? 1 : busy];
+    if (S === Mine) return S.ride ? ['chase', 1] : ['dark', S.foes.length ? 1 : 0]; if (S === Strider) return ['ride', busy]; if (S === Sled) return ['snow', 1]; if (S === Speeder) return ['wood', busy]; return ['chase', S === Rail ? 1 : busy];
   },
   // 曲を読みこむ。スマホの記憶を使いすぎないように、最近の3曲だけ残す
   load(id) {
