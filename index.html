@@ -6,7 +6,7 @@
 <title>NOVA RIDER</title>
 <meta name="description" content="戦闘機で宇宙を飛び、空中バイクで巨木の森を駆け抜ける、3Dアクションゲーム">
 <style>
-  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --dune: #e08a4f; --vine: #3fb8a0; --spy: #b59cf0; --rail: #e07a5f; --sled: #bfe6f5; --diver: #2fb8b0; --turret: #c9a13b; --alert: #ff5a3c;
+  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --dune: #e08a4f; --vine: #3fb8a0; --spy: #b59cf0; --rail: #e07a5f; --sled: #bfe6f5; --diver: #2fb8b0; --turret: #c9a13b; --giant: #b0563a; --alert: #ff5a3c;
     --l: env(safe-area-inset-left); --r: env(safe-area-inset-right); --t: env(safe-area-inset-top); --b: env(safe-area-inset-bottom); }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
@@ -99,7 +99,7 @@
   #note { min-height: 1.4em; margin: 8px 0; font-size: 13px; font-weight: 700; color: var(--amber); }
   .cap { margin: 4px 0 8px; font-size: 13px; font-weight: 700; } .cap i { font-style: normal; margin-left: 12px; } .cap i::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--c); }
   #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
-  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .spy { border-bottom-color: var(--spy); } #levels .rail { border-bottom-color: var(--rail); } #levels .sled { border-bottom-color: var(--sled); } #levels .diver { border-bottom-color: var(--diver); } #levels .turret { border-bottom-color: var(--turret); } #levels .fort { border-bottom-color: var(--alert); }
+  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .spy { border-bottom-color: var(--spy); } #levels .rail { border-bottom-color: var(--rail); } #levels .sled { border-bottom-color: var(--sled); } #levels .diver { border-bottom-color: var(--diver); } #levels .turret { border-bottom-color: var(--turret); } #levels .giant { border-bottom-color: var(--giant); } #levels .fort { border-bottom-color: var(--alert); }
   #levels button[aria-current] { background: rgb(38 58 84 / .95); color: var(--amber); } #levels button:hover, #modes button:hover { background: rgb(38 58 84 / .92); }
   details { margin-top: 16px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--line); } summary { font-size: 14px; font-weight: 700; cursor: pointer; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin-top: 12px; font-size: 13px; line-height: 1.6; } dt { font-weight: 700; color: var(--amber); }
@@ -136,11 +136,11 @@
 </div>
 <div id="menu"><div id="card">
   <h1>NOVA <em>RIDER</em></h1>
-  <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走り、つるで密林を渡り、銃一丁で敵の基地へ忍びこみ、暴走列車を止め、そりで雪崩から逃げ、深海の仲間を救い、砦を守りぬけ。</p>
+  <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走り、つるで密林を渡り、銃一丁で敵の基地へ忍びこみ、暴走列車を止め、そりで雪崩から逃げ、深海の仲間を救い、砦を守り、巨大兵器を倒せ。</p>
   <p id="state" hidden></p>
   <p id="result" hidden></p>
   <div id="modes" role="group" aria-label="遊び方を選ぶ">
-    <button data-m="story" style="--c: var(--amber)">作戦<span>宇宙と、森、荒野、密林、基地、列車、雪山、深海、砦を順に進む。5つ目ごとに巨大要塞</span></button>
+    <button data-m="story" style="--c: var(--amber)">作戦<span>宇宙と、森、荒野、密林、基地、列車、雪山、深海、砦、巨大兵器を順に進む。5つ目ごとに巨大要塞</span></button>
     <button data-m="space" style="--c: var(--sky)">宇宙だけ<span>戦闘機で飛び回り、敵の編隊を撃ち落とす</span></button>
     <button data-m="fort" style="--c: var(--alert)">要塞だけ<span>黒い月、鉄の王冠、光の輪、岩の巣。姿の違う要塞に挑む</span></button>
     <button data-m="forest" style="--c: var(--moss)">森だけ<span>空中バイクで木の間を抜け、追っ手を倒す</span></button>
@@ -151,11 +151,12 @@
     <button data-m="sled" style="--c: var(--sled)">雪山だけ<span>そりで滑り降り、雪崩と追っ手から逃げきる</span></button>
     <button data-m="diver" style="--c: var(--diver)">深海だけ<span>潜水艇で暗い海を進み、巨大な主をかわして仲間を助ける</span></button>
     <button data-m="turret" style="--c: var(--turret)">砦だけ<span>砲台に座り、四方から来る大群から砦を守る</span></button>
+    <button data-m="giant" style="--c: var(--giant)">巨大兵器だけ<span>足元を走り抜けて関節を撃ち、倒れたら登って動力をこわす</span></button>
   </div>
   <button id="go">出撃する</button>
   <button id="again" hidden>最初からやりなおす</button>
   <p id="note" role="status"></p>
-  <p class="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--vine)">密林</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--diver)">深海</i><i style="--c: var(--turret)">砦</i><i style="--c: var(--alert)">要塞</i></p>
+  <p class="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--vine)">密林</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--diver)">深海</i><i style="--c: var(--turret)">砦</i><i style="--c: var(--giant)">巨大兵器</i><i style="--c: var(--alert)">要塞</i></p>
   <div id="levels"></div>
   <details><summary>操作と遊び方</summary>
     <dl class="d">
@@ -187,6 +188,7 @@
       <dt>雪山</dt><dd>坂を自動で滑り降りる。←→で曲がり、↑で加速、↓でブレーキ。後ろから雪崩が追ってくる。照準のまわりの輪がのびるほど近い。追いつかれると大きく体力が減る。雪のこぶに乗ると高く跳び、青い氷の柱にぶつかると遅くなる。敵を倒すと少し回復する。裂け目はジャンプで越える。最後の大きな裂け目を越えれば突破</dd>
       <dt>深海</dt><dd>谷に沿って自動で進む。←→↑↓で動き、スペースで明かりを切りかえる。緑の光を放つ救命カプセルに近づくと、仲間を助けられる。遠くのカプセルは、明かりに答えて光る。明かりをつけていると照準のまわりの輪がのび、いっぱいになると巨大な海の主が来る。明かりを消せばやり過ごせる。撃ち続けて追い払うこともできる。必要な人数を助ければ突破</dd>
       <dt>砦</dt><dd>砲台に座ったまま、←→で回り、↑↓で砲を上げ下げする（マウスでも狙える）。撃ち続けると熱くなって、しばらく撃てない。スペースの大砲は、敵のかたまりを吹き飛ばす。照準のまわりの輪がいっぱいになると撃てる。シフトのシールドは、少しの間、砦を守る。ロケットは撃ち落とせる。敵を全部倒せば突破</dd>
+      <dt>巨大兵器</dt><dd>↑↓で走り、←→で向きを変える（A と D で横へ動く）。シフトで速く走り、スペースでジャンプ。高い所で光るひざの関節を2つこわすと、ひざをつく。その間に体へ向かって走るとよじ登れるので、上の動力を撃つ。しばらくすると起き上がる。足は赤い輪の中に落ち、地面を走る輪はジャンプでかわす。腹の砲は、赤い線から横へ外れる。動力を 0% にすれば突破</dd>
     </dl>
   </details>
   <label class="opt">狙いの感度<input id="sens" type="range" min="0.3" max="3" step="0.1"></label>
@@ -217,9 +219,10 @@
 <script src="js/sled.js?v=69a44b0a"></script>
 <script src="js/deep.js?v=cddeae52"></script>
 <script src="js/diver.js?v=bb4416ea"></script>
-<script src="js/field.js?v=a331e019"></script>
+<script src="js/field.js?v=08d7e781"></script>
 <script src="js/turret.js?v=88881f33"></script>
+<script src="js/giant.js?v=38c33069"></script>
 <script src="js/touch.js?v=a19f547d"></script>
-<script src="js/main.js?v=6e6331e0"></script>
+<script src="js/main.js?v=4de972d5"></script>
 </body>
 </html>
