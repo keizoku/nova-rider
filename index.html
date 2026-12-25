@@ -96,6 +96,17 @@
   @media (max-aspect-ratio: 85/100) { #brief { left: calc(14px + var(--l)); right: calc(14px + var(--r)); width: auto; top: auto; bottom: calc(16px + var(--b)); translate: none; } }
   @media (max-height: 520px) and (min-aspect-ratio: 85/100) { #brief { padding: 10px 14px; top: calc(66px + var(--t)); bottom: calc(8px + var(--b)); translate: none; overflow: auto; } #bt { margin: 8px 0; font-size: 13px; line-height: 1.5; } .res #bt { display: none; } #br { margin: 8px 0; padding: 6px 10px; } #br b { font-size: 36px; } #bo { padding: 11px; } }
 
+  /* 大作戦の会話 */
+  #talk { position: fixed; inset: 0; touch-action: manipulation; cursor: pointer; transition: opacity .35s; } #talk.go { opacity: 0; pointer-events: none; } #talk button { cursor: pointer; background: var(--glass); border: 1px solid var(--line); min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 700; -webkit-tap-highlight-color: transparent; }
+  #tk { position: absolute; right: calc(18px + var(--r)); top: calc(18px + var(--t)); display: flex; gap: 8px; }
+  #tb { position: absolute; left: 0; right: 0; bottom: calc(24px + var(--b)); margin: 0 auto; width: min(780px, calc(100% - 28px - var(--l) - var(--r))); display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; padding: 16px 18px; background: rgb(7 13 24 / .86); border: 1px solid var(--line); border-top: 3px solid var(--amber); }
+  #tf { grid-row: 1 / 4; width: 116px; height: 116px; border: 1px solid var(--line); overflow: hidden; } #tf svg { display: block; width: 100%; height: 100%; }
+  #tn { font-size: 14px; font-weight: 800; color: var(--amber); } #tt { min-height: 3.4em; font-size: 18px; line-height: 1.7; font-weight: 600; } #tt i { font-style: normal; visibility: hidden; } #tx { justify-self: end; }
+  .foe #tb { border-top-color: var(--alert); } .foe #tn { color: var(--alert); } #talk.foe::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(255 40 20 / .10) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 30vmin rgb(190 20 10 / .5); }
+  .chapter #tb { grid-template-columns: 1fr; text-align: center; } .chapter #tn { font-size: 20px; } .chapter #tt { min-height: 0; margin: 2px 0 10px; font-size: clamp(28px, 6vmin, 46px); font-weight: 900; line-height: 1.25; } .chapter #tx { justify-self: center; }
+  @media (max-width: 600px) { #tf { width: 84px; height: 84px; grid-row: 1 / 3; } #tb { gap: 4px 14px; padding: 14px; } #tt { font-size: 16px; min-height: 6.8em; } #tx { grid-column: 1 / -1; width: 100%; } .chapter #tt { min-height: 0; } }
+  @media (max-height: 520px) { #tb { bottom: calc(10px + var(--b)); padding: 10px 14px; } #tf { width: 92px; height: 92px; } #tt { font-size: 16px; line-height: 1.55; min-height: 3.1em; } }
+
   /* メニュー */
   #menu { position: fixed; inset: 0; overflow: auto; display: flex; padding: calc(24px + var(--t)) calc(20px + var(--r)) calc(24px + var(--b)) calc(clamp(20px, 6vw, 90px) + var(--l)); background: linear-gradient(90deg, rgb(7 13 24 / .82), rgb(7 13 24 / .25) 75%); touch-action: pan-y; }
   #card { width: min(500px, 100%); margin: auto 0; }
@@ -104,15 +115,18 @@
   .lead { margin: 12px 0 20px; font-size: 14px; line-height: 1.7; color: var(--ice); }
   #state { font-size: 22px; font-weight: 800; color: var(--amber); } #result { margin: 6px 0 16px; font-size: 13px; line-height: 1.6; }
   button { font: inherit; color: inherit; cursor: pointer; }
-  #modes { display: grid; gap: 6px; margin-bottom: 14px; }
-  #modes button { display: grid; grid-template-columns: 5.5em 1fr; align-items: baseline; text-align: left; padding: 11px 14px; background: var(--glass); border: 1px solid var(--line); border-left: 4px solid var(--c); font-weight: 800; font-size: 16px; touch-action: manipulation; }
-  #modes span { font-size: 12px; font-weight: 500; line-height: 1.5; color: var(--ice); }
-  #modes button[aria-pressed=true] { background: rgb(38 58 84 / .92); border-color: var(--c); }
+  #ways button { word-break: keep-all; } #ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } #ways button { padding: 16px 14px; text-align: left; font-size: 19px; font-weight: 900; line-height: 1.3; background: var(--glass); border: 1px solid var(--line); border-top: 4px solid var(--line); touch-action: manipulation; } #ways span { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--ice); }
+  #ways button[aria-pressed=true] { background: rgb(38 58 84 / .95); border-color: var(--amber); } #ways button:hover { background: rgb(38 58 84 / .92); }
+  #modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin-bottom: 12px; }
+  #modes button { min-height: 46px; padding: 8px 10px; text-align: left; background: var(--glass); border: 1px solid var(--line); border-left: 4px solid var(--c); font-weight: 800; font-size: 15px; touch-action: manipulation; }
+  #modes button[aria-pressed=true] { background: rgb(38 58 84 / .95); border-color: var(--c); }
+  #about { margin: 0 0 14px; font-size: 14px; line-height: 1.7; } #about b { color: var(--amber); }
   #go { width: 100%; padding: 15px; font-size: 19px; font-weight: 800; color: var(--night); background: var(--amber); border: 0; touch-action: manipulation; } #go:hover { background: #ffc673; } #go:disabled { opacity: .4; }
   #again, #home { margin-top: 8px; padding: 10px 16px; font-size: 14px; background: none; border: 1px solid var(--line); }
   #note { min-height: 1.4em; margin: 8px 0; font-size: 13px; font-weight: 700; color: var(--amber); }
   .cap { margin: 4px 0 8px; font-size: 13px; font-weight: 700; } .cap i { font-style: normal; margin-left: 12px; } .cap i::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--c); }
   #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  #levels.book { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } #levels.book button { padding: 0 12px; text-align: left; font-size: 14px; }
   #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .spy { border-bottom-color: var(--spy); } #levels .rail { border-bottom-color: var(--rail); } #levels .sled { border-bottom-color: var(--sled); } #levels .diver { border-bottom-color: var(--diver); } #levels .turret { border-bottom-color: var(--turret); } #levels .giant { border-bottom-color: var(--giant); } #levels .fort { border-bottom-color: var(--alert); }
   #levels button[aria-current] { background: rgb(38 58 84 / .95); color: var(--amber); } #levels button:hover, #modes button:hover { background: rgb(38 58 84 / .92); }
   details { margin-top: 16px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--line); } summary { font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -155,27 +169,35 @@
     <p id="bt"></p><div id="br" hidden></div><div id="bl" role="group" aria-label="難しさ"></div><button id="bo"></button>
   </div>
 </div>
+<div id="talk" hidden>
+  <div id="tk"><button id="ts">会話をとばす</button><button id="tm">メニュー</button></div>
+  <div id="tb"><div id="tf"></div><div id="tn"></div><p id="tt"></p><button id="tx"></button></div>
+</div>
 <div id="menu"><div id="card">
   <h1>NOVA <em>RIDER</em></h1>
   <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走り、つるで密林を渡り、銃一丁で敵の基地へ忍びこみ、暴走列車を止め、そりで雪崩から逃げ、深海の仲間を救い、砦を守り、巨大兵器を倒せ。</p>
   <p id="state" hidden></p>
   <p id="result" hidden></p>
-  <div id="modes" role="group" aria-label="遊び方を選ぶ">
-    <button data-m="base" style="--c: var(--amber)">星図の基地<span>行き先を選んで出撃。評価と勲章を集めて昇進し、最後の大作戦へ</span></button>
-    <button data-m="op" style="--c: var(--alert)">大作戦だけ<span>8つの戦場を続けて戦い、「黒い太陽」から脱出する</span></button>
-    <button data-m="story" style="--c: var(--amber)">作戦<span>宇宙と、森、荒野、密林、基地、列車、雪山、深海、砦、巨大兵器を順に進む。5つ目ごとに巨大要塞</span></button>
-    <button data-m="space" style="--c: var(--sky)">宇宙だけ<span>戦闘機で飛び回り、敵の編隊を撃ち落とす</span></button>
-    <button data-m="fort" style="--c: var(--alert)">要塞だけ<span>黒い月、鉄の王冠、光の輪、岩の巣。姿の違う要塞に挑む</span></button>
-    <button data-m="forest" style="--c: var(--moss)">森だけ<span>空中バイクで木の間を抜け、追っ手を倒す</span></button>
-    <button data-m="bird" style="--c: var(--dune)">荒野だけ<span>大きな鳥にまたがって谷を走り、撃って、蹴って、踏みつける</span></button>
-    <button data-m="vine" style="--c: var(--vine)">密林だけ<span>つるで揺れ、木の枝を走って跳び移り、撃って、敵を蹴り飛ばす</span></button>
-    <button data-m="spy" style="--c: var(--spy)">基地だけ<span>銃一丁で忍びこみ、見つからずに奥の端末からデータを奪う</span></button>
-    <button data-m="rail" style="--c: var(--rail)">列車だけ<span>走る列車の屋根を跳び移り、砲台を壊して機関車を止める</span></button>
-    <button data-m="sled" style="--c: var(--sled)">雪山だけ<span>そりで滑り降り、雪崩と追っ手から逃げきる</span></button>
-    <button data-m="diver" style="--c: var(--diver)">深海だけ<span>潜水艇で暗い海を進み、巨大な主をかわして仲間を助ける</span></button>
-    <button data-m="turret" style="--c: var(--turret)">砦だけ<span>砲台に座り、四方から来る大群から砦を守る</span></button>
-    <button data-m="giant" style="--c: var(--giant)">巨大兵器だけ<span>足元を走り抜けて関節を撃ち、倒れたら登って動力をこわす</span></button>
+  <div id="ways" role="group" aria-label="遊び方を選ぶ">
+    <button id="wo">大作戦<span>全11章の物語</span></button>
+    <button id="ws">ステージを<wbr>選んで遊ぶ<span>好きな場面だけ</span></button>
   </div>
+  <div id="modes" role="group" aria-label="ステージを選ぶ" hidden>
+    <button data-m="base" style="--c: var(--amber)" data-t="行き先と難しさを選んで出撃。評価と勲章を集めて昇進する">星図の基地</button>
+    <button data-m="story" style="--c: var(--ice)" data-t="宇宙と地上のステージが次々に続く。どこまで進めるか。5つ目ごとに巨大要塞">勝ち抜き</button>
+    <button data-m="space" style="--c: var(--sky)" data-t="戦闘機で飛び回り、敵の編隊を撃ち落とす">宇宙</button>
+    <button data-m="forest" style="--c: var(--moss)" data-t="空中バイクで木の間を抜け、追っ手を倒す">森</button>
+    <button data-m="bird" style="--c: var(--dune)" data-t="大きな鳥にまたがって谷を走り、撃って、蹴って、踏みつける">荒野</button>
+    <button data-m="vine" style="--c: var(--vine)" data-t="つるで揺れ、木の枝を走って跳び移り、撃って、敵を蹴り飛ばす">密林</button>
+    <button data-m="spy" style="--c: var(--spy)" data-t="銃一丁で忍びこみ、見つからずに奥の端末からデータを奪う">基地</button>
+    <button data-m="rail" style="--c: var(--rail)" data-t="走る列車の屋根を跳び移り、砲台を壊して機関車を止める">列車</button>
+    <button data-m="sled" style="--c: var(--sled)" data-t="そりで滑り降り、雪崩と追っ手から逃げきる">雪山</button>
+    <button data-m="diver" style="--c: var(--diver)" data-t="潜水艇で暗い海を進み、巨大な主をかわして仲間を助ける">深海</button>
+    <button data-m="turret" style="--c: var(--turret)" data-t="砲台に座り、四方から来る大群から砦を守る">砦</button>
+    <button data-m="giant" style="--c: var(--giant)" data-t="足元を走り抜けて関節を撃ち、倒れたら登って動力をこわす">巨大兵器</button>
+    <button data-m="fort" style="--c: var(--alert)" data-t="黒い月、鉄の王冠、光の輪、岩の巣。姿の違う要塞に挑む">要塞</button>
+  </div>
+  <p id="about"></p>
   <button id="go">出撃する</button>
   <button id="again" hidden>最初からやりなおす</button>
   <button id="home" hidden>星図の基地へ戻る</button>
@@ -189,7 +211,7 @@
       <dt>Shift</dt><dd>加速</dd>
       <dt>スペース</dt><dd>宇宙では宙返り、森では急ブレーキ。どちらも、後ろの敵を前へ行かせる。荒野ではジャンプ、密林では、つるを放したり枝を蹴ったりして飛ぶ。基地では転がってかわす</dd>
       <dt>V</dt><dd>操縦席・乗り手の目線に切り替え</dd>
-      <dt>R / M / Esc</dt><dd>最初からやりなおす / 音の切り替え / 一時停止</dd>
+      <dt>R / M / Esc</dt><dd>最初からやりなおす（大作戦では、いまの章） / 音の切り替え / 一時停止</dd>
     </dl>
     <dl class="t">
       <dt>左側をなぞる</dt><dd>向きを変える。森では、上下で高さを変える</dd>
@@ -202,7 +224,8 @@
     </dl>
     <dl>
       <dt>星図の基地</dt><dd>←→で星を選び、↑↓で難しさを変え、Enter で出撃する。スマホでは、横になぞるか星に触れて選ぶ。初級をクリアすると中級、中級をクリアすると上級が開く。評価は、受けた傷が少ないほど高い。やられてやりなおすと B まで。評価に応じて勲章がもらえ、階級が上がる</dd>
-      <dt>大作戦</dt><dd>星図では、5種類のミッションをクリアすると発令される。8つの戦場を続けて戦い、やられたら同じ戦場からやりなおせる。最後の要塞では、炉心を撃ったあと、爆風に追いつかれる前に加速して外へ出る</dd>
+      <dt>大作戦</dt><dd>全11章の物語。章の前とあとに、仲間と話す。スペースか Enter、スマホは画面に触れると、次のせりふへ進む。章ごとに自動で記録するので、いつやめても「続きから」で始められる。やられたら、同じ章からやりなおせる。最後の要塞では、炉心を撃ったあと、爆風に追いつかれる前に加速して外へ出る。クリアすると、星図に「黒い太陽」が現れる</dd>
+      <dt>勝ち抜き</dt><dd>宇宙と地上のステージが交互に続き、だんだん難しくなる。5つ目ごとに巨大要塞が来る</dd>
       <dt>宇宙</dt><dd>小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る</dd>
       <dt>ハイパー空間</dt><dd>次の宇宙や要塞へ向かう時に通る。スペース（スマホは「先へ」）で、すぐに抜けられる</dd>
       <dt>要塞</dt><dd>5つ目ごとに来る。4種類あり、飛ぶたびに次の要塞へ変わる。球体の「黒い月」は回る羽根、「鉄の王冠」は梁と柱、「光の輪」は点滅する光線、「岩の巣」はただよう岩（ビームで砕ける）をよけて進む。スペース（スマホは「回転」）で、弾をはじきながら回る。奥の炉心を照準に入れ続け、ロックオンしたら同じボタンでミサイルを撃つ</dd>
@@ -226,7 +249,7 @@
 <script src="js/cosmos.js?v=c0fccbd0"></script>
 <script src="js/space.js?v=773b6fb0"></script>
 <script src="js/fortress.js?v=a88234cf"></script>
-<script src="js/forts.js?v=b6b6fcb8"></script>
+<script src="js/forts.js?v=63041047"></script>
 <script src="js/warp.js?v=5d80d515"></script>
 <script src="js/woods.js?v=297b7cda"></script>
 <script src="js/grove.js?v=4cd5ff95"></script>
@@ -237,10 +260,10 @@
 <script src="js/pack.js?v=050fa341"></script>
 <script src="js/crag.js?v=5b8158df"></script>
 <script src="js/jungle.js?v=452ab722"></script>
-<script src="js/vine.js?v=922ae754"></script>
+<script src="js/vine.js?v=3def1d88"></script>
 <script src="js/depot.js?v=20c30a4d"></script>
 <script src="js/spy.js?v=b4cbb93e"></script>
-<script src="js/train.js?v=8b04933c"></script>
+<script src="js/train.js?v=4e86ab39"></script>
 <script src="js/frost.js?v=33b0df8f"></script>
 <script src="js/sled.js?v=62ef78a0"></script>
 <script src="js/deep.js?v=cddeae52"></script>
@@ -248,9 +271,10 @@
 <script src="js/field.js?v=08d7e781"></script>
 <script src="js/turret.js?v=26eb6734"></script>
 <script src="js/giant.js?v=a8ebb56e"></script>
-<script src="js/op.js?v=f96bce05"></script>
-<script src="js/base.js?v=30996d09"></script>
+<script src="js/op.js?v=e3bb0a23"></script>
+<script src="js/base.js?v=7c7c188a"></script>
+<script src="js/tale.js?v=79ba2b56"></script>
 <script src="js/touch.js?v=a19f547d"></script>
-<script src="js/main.js?v=920a59cb"></script>
+<script src="js/main.js?v=c03b20b1"></script>
 </body>
 </html>

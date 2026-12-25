@@ -15,9 +15,8 @@ const MISSIONS = [
   { id: 'turret', place: '夕暮れの草原', say: '砦に大群が迫っている。砲台につき、最後まで守りぬけ。' },
   { id: 'giant', place: '灰の星', say: '山のような歩行兵器が動き出した。関節をこわし、登って動力を撃て。' },
   { id: 'fort', place: '敵の要塞', say: '巨大要塞が姿を現した。奥へ飛び込み、炉心にミサイルを撃ち込め。' },
-  { id: 'op', place: '黒い太陽', say: '全部隊が集結した。空、雪、海、森、荒野を越えて、敵の本拠地を討て。8つの戦場を続けて戦う。' },
+  { id: 'sol', place: '敵の本拠地', say: '記録の中の「黒い太陽」にもう一度挑む。炉心を撃ち、爆発する前に脱出しろ。' },
 ];
-const OP_NEED = 5;      // 大作戦が開くまでに、クリアしておくミッションの数
 const GRADES = ['', 'C', 'B', 'A', 'S'], RANKS = [[0, '訓練生'], [3, '隊員'], [10, '分隊長'], [22, '小隊長'], [42, '中隊長'], [75, '大隊長'], [120, '司令官'], [180, '伝説のライダー']];
 
 // 記録。{ 'space': [評価, 評価, 評価], … } 評価は 1=C から 4=S
@@ -26,13 +25,12 @@ const Log = {
   all() { if (!this.d) { try { this.d = JSON.parse(store.get('log', '{}')) || {}; } catch { this.d = {}; } } return this.d; },
   of(id) { const r = this.all()[id]; return Array.isArray(r) ? [0, 1, 2].map((i) => clamp(r[i] | 0, 0, 4)) : [0, 0, 0]; },
   put(id, lv, g) { const r = this.of(id); r[lv] = Math.max(r[lv], g); this.all()[id] = r; store.set('log', JSON.stringify(this.d)); },
-  done() { return MISSIONS.filter((m) => m.id !== 'op' && this.of(m.id).some((g) => g)).length; },
-  points() { return MISSIONS.reduce((s, m) => s + this.of(m.id).reduce((q, g, i) => q + g * (m.id === 'op' ? 6 : i + 1), 0), 0); },
+  points() { return this.of('op')[0] * 6 + MISSIONS.reduce((s, m) => s + this.of(m.id).reduce((q, g, i) => q + g * (i + 1), 0), 0); },
   rank(p = this.points()) { let r = RANKS[0]; for (const x of RANKS) if (p >= x[0]) r = x; return r[1]; },
   next(p = this.points()) { return RANKS.find((x) => x[0] > p) || null; },
 };
 // 評価。受けた傷の合計で決まる。一度やられていたら B まで
-const grade = (hurt, tries, op) => { const k = op ? 3 : 1, g = hurt <= 20 * k ? 4 : hurt <= 55 * k ? 3 : hurt <= 110 * k ? 2 : 1; return tries ? Math.min(2, g) : g; };
+const grade = (hurt, tries, op) => { const k = op ? 4 : 1, g = hurt <= 20 * k ? 4 : hurt <= 55 * k ? 3 : hurt <= 110 * k ? 2 : 1; return tries ? Math.min(2, g) : g; };
 
 const N3 = (x, y, z) => { const h = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = (t) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), w = f(z - k); let r = 0; for (let n = 0; n < 8; n++) { const a = n & 1, b = n >> 1 & 1, c = n >> 2; r += h(i + a, j + b, k + c) * (a ? u : 1 - u) * (b ? v : 1 - v) * (c ? w : 1 - w); } return r; };
 const FBM = (p, s) => { let r = 0, a = 0.5; for (let i = 0; i < 4; i++) { r += a * N3(p[0] * s + 7.3 * i, p[1] * s + 3.1 * i, p[2] * s + 11.7 * i); s *= 2.1; a *= 0.5; } return r / 0.94; };
@@ -74,10 +72,10 @@ const Base = {
   words: { jump: '出撃', eye: '', arrive: '' }, foes: [], quiet: true, ground: true, tense: false, fade: 0, speed: 0, cockpit: false, at: 0, pos: 0, lv: 0, last: null, cheer: 0, go: -1, drawn: null, zoom: 0,
   flip() {},
   get M() { return MISSIONS[this.at]; },
-  open(m) { return m.id !== 'op' || Log.done() >= OP_NEED; },
+  open(m) { return m.id !== 'sol' || Log.of('op')[0] > 0; },
   reset() { Object.assign(this, { go: -1, zoom: 0, fade: 1, t: 0, near: null }); Object.assign(Player, { p: [0, 0, 0], v: [0, 0, 0], yaw: 0, pitch: 0 }); this.lv = Math.min(this.lv, this.top()); },
   // 選べるいちばん上の難しさ。前の難しさをクリアすると開く
-  top(m = this.M) { if (m.id === 'op') return 0; const r = Log.of(m.id); return r[1] ? 2 : r[0] ? 1 : 0; },
+  top(m = this.M) { const r = Log.of(m.id); return r[1] ? 2 : r[0] ? 1 : 0; },
   pick(i, jump) { const n = MISSIONS.length, was = this.at; if (this.go >= 0) return; this.at = (i + n) % n; if (this.at === was && !jump) return; let d = this.at - (this.pos % n + n) % n; if (d > n / 2) d -= n; if (d < -n / 2) d += n; this.pos0 = this.pos + d; this.lv = this.top(); this.last = null; Sound.tone(0.10, 700, 980, 0.07, 'sine'); this.card(); },
   level(i) { if (i < 0 || i > this.top() || this.go >= 0) return; this.lv = i; Sound.tone(0.09, 900, 900, 0.05, 'square'); this.card(); },
   launch() { if (this.go >= 0) return; if (!this.open(this.M)) { Sound.empty(); return; } this.go = 0; this.last = null; this.cheer = 0; Sound.horn(); Sound.whoosh(1); $('base').classList.add('go'); lockPointer(); },
@@ -87,18 +85,18 @@ const Base = {
   },
   // 任務から戻った。r は { id, lv, g, hurt, time, kills, up（昇進した階級）, opened }
   debrief(r) {
-    this.at = MISSIONS.findIndex((m) => m.id === r.id); this.pos = this.pos0 = this.at; this.lv = r.lv; this.last = r; this.cheer = r.id === 'op' ? 16 : r.up ? 5 : 0; this.boomT = 0; Sound.heal(); if (this.cheer) Sound.notes([[523, 0], [659, 0.16], [784, 0.32], [1047, 0.5], [784, 0.74], [1047, 0.9]], 0.13, 0.4, 'triangle');
-    if (r.id === 'op') Game.banner('作戦成功!!', '黒い太陽は消え、銀河に朝が来た'); else if (r.up) Game.banner('昇進！', `きょうから「${r.up}」だ`); else if (r.opened) Game.banner('大作戦、発令', '全部隊が集結した。星図の「黒い太陽」を選べ'); else Game.banner('任務完了', `${MODES[r.id].name} ・ 評価 ${GRADES[r.g]}`);
+    this.at = MISSIONS.findIndex((m) => m.id === (r.id === 'op' ? 'sol' : r.id)); this.pos = this.pos0 = this.at; this.lv = r.lv; this.last = r; this.cheer = r.id === 'op' ? 16 : r.up ? 5 : 0; this.boomT = 0; Sound.heal(); if (this.cheer) Sound.notes([[523, 0], [659, 0.16], [784, 0.32], [1047, 0.5], [784, 0.74], [1047, 0.9]], 0.13, 0.4, 'triangle');
+    if (r.id === 'op') Game.banner('作戦成功!!', '黒い太陽は消え、銀河に朝が来た'); else if (r.up) Game.banner('昇進！', `きょうから「${r.up}」だ`); else Game.banner('任務完了', `${MODES[r.id].name} ・ 評価 ${GRADES[r.g]}`);
   },
 
   // ---- 画面の札 ----
   card() {
-    const m = this.M, r = Log.of(m.id), p = Log.points(), nx = Log.next(p), op = m.id === 'op', open = this.open(m), L = this.last, set = (id, v) => { $(id).innerHTML = v; }; if (L) this.at = MISSIONS.findIndex((x) => x.id === L.id);
-    set('bk', `${Log.rank(p)}<small>勲章 ${p}${nx ? ` ・ あと ${nx[0] - p} で「${nx[1]}」` : ''}</small>`); set('bn', op ? '最後の大作戦' : MODES[m.id].name); set('bp', m.place);
-    set('bt', !open ? `ちがうミッションを ${OP_NEED} 種類クリアすると発令される。いま ${Log.done()} 種類。` : m.say);
+    const m = this.M, r = Log.of(m.id), p = Log.points(), nx = Log.next(p), op = m.id === 'sol', open = this.open(m), L = this.last, set = (id, v) => { $(id).innerHTML = v; }; 
+    set('bk', `${Log.rank(p)}<small>勲章 ${p}${nx ? ` ・ あと ${nx[0] - p} で「${nx[1]}」` : ''}</small>`); set('bn', L?.id === 'op' ? '大作戦' : MODES[m.id].name); set('bp', m.place);
+    set('bt', !open ? '大作戦を最後までクリアすると、ここに挑めるようになる。大作戦は、メニューから始められる。' : m.say);
     $('br').hidden = !L; $('base').classList.toggle('res', !!L); if (L) set('br', `<b class="g${L.g}">${GRADES[L.g]}</b><span>${L.id === 'op' ? '作戦成功' : '任務完了'}<br>${Math.floor(L.time / 60)}分${String(Math.floor(L.time % 60)).padStart(2, '0')}秒 ・ 撃破 ${L.kills}<br>受けた傷 ${Math.round(L.hurt)}${L.tries ? ` ・ やりなおし ${L.tries}回` : ''}</span>`);
-    $('bl').hidden = op; LEVELS.forEach((x, i) => { const b = $('bl').children[i], shut = i > this.top(); b.innerHTML = `${x.name}<small>${shut ? '🔒' : r[i] ? '評価 ' + GRADES[r[i]] : '未クリア'}</small>`; b.disabled = shut; b.setAttribute('aria-pressed', i === this.lv); });
-    $('bo').disabled = !open; $('bo').textContent = !open ? 'まだ出撃できない' : L ? 'もう一度出撃' : op && r[0] ? `出撃する（評価 ${GRADES[r[0]]}）` : '出撃する'; $('base').style.setProperty('--c', op ? 'var(--alert)' : `var(--${{ space: 'sky', forest: 'moss', bird: 'dune', fort: 'alert' }[m.id] || m.id})`);
+    $('bl').hidden = !open; LEVELS.forEach((x, i) => { const b = $('bl').children[i], shut = i > this.top(); b.innerHTML = `${x.name}<small>${shut ? '🔒' : r[i] ? '評価 ' + GRADES[r[i]] : '未クリア'}</small>`; b.disabled = shut; b.setAttribute('aria-pressed', i === this.lv); });
+    $('bo').disabled = !open; $('bo').textContent = !open ? 'まだ出撃できない' : L && L.id !== 'op' ? 'もう一度出撃' : '出撃する'; $('base').style.setProperty('--c', op ? 'var(--alert)' : `var(--${{ space: 'sky', forest: 'moss', bird: 'dune', fort: 'alert' }[m.id] || m.id})`);
   },
   show() { if (!Game.running) return; const on = Game.running && Game.scene === this && Game.trip <= 0.5; if ($('base').hidden === on) { $('base').hidden = !on; document.body.classList.toggle('atbase', on); if (on) { $('base').classList.remove('go'); this.card(); if (document.pointerLockElement) document.exitPointerLock(); } } },
   init() {
@@ -118,9 +116,9 @@ const Base = {
   // ---- 描く ----
   spot(i) { const n = MISSIONS.length, a = (i - this.pos) / n * Math.PI * 2, c = Math.cos(a), k = Math.pow(clamp((c - 0.86) / 0.14, 0, 1), 1.2), R = 2.25; return { p: [Math.sin(a) * R * 1.2, 1.82 + 0.18 * k + 0.05 * Math.sin(Game.time * 0.9 + i * 2), c * R - 0.2 + k * 0.35], s: lerp(0.20, 0.50, k), k }; },
   draw() {
-    const X = Cosmos, G = Game, t = G.time, dt = clamp(t - (this.drawn ?? t), 0, 0.1); this.drawn = t; if (!Render.gl) return; if (!this.made) { this.made = true; for (const k in BASE_SHAPES) X.add(k, BASE_SHAPES[k]()); for (const k of Object.keys(CLIMBERS)) if (!X.mesh[k]) X.add(k, CLIMBERS[k]()); }
+    const X = Cosmos, G = Game, t = G.time, dt = clamp(t - (this.drawn ?? t), 0, 0.1); this.drawn = t; if (!Render.gl) return; if (!Base.made) { Base.made = true; for (const k in BASE_SHAPES) X.add(k, BASE_SHAPES[k]()); for (const k of Object.keys(CLIMBERS)) if (!X.mesh[k]) X.add(k, CLIMBERS[k]()); }
     X.begin(); const I = [0, 0, 0, 1], wide = innerWidth / innerHeight, tall = wide < 0.85, low = innerHeight < 520, z = this.zoom, sel = this.spot(this.at), sway = Math.sin(t * 0.23) * 0.12;
-    let eye = tall ? [0.1 + sway, 2.75, 8.6] : [0.9 + sway, 2.5, 6.9], to = tall ? [0, 0.62, 0] : [low ? 1.3 : 1.15, 1.72, 0]; eye = eye.map((x, i) => lerp(x, sel.p[i] + [0, 0.05, 0.75][i], z * 0.92)); to = to.map((x, i) => lerp(x, sel.p[i], z));
+    let eye = tall ? [0.1 + sway, 2.75, 8.6] : [0.9 + sway, 2.5, 6.9], to = tall ? [0, this.story ? 0.95 : 0.62, 0] : this.story ? [0.15, 1.28, 0] : [low ? 1.3 : 1.15, 1.72, 0]; eye = eye.map((x, i) => lerp(x, sel.p[i] + [0, 0.05, 0.75][i], z * 0.92)); to = to.map((x, i) => lerp(x, sel.p[i], z));
     const fwd = V.norm(minus(to, eye)), right = V.norm(V.cross(fwd, [0, 1, 0])), up = V.cross(right, fwd), fov = (tall ? 62 : 54) * Math.PI / 180; G.cam = { eye, right, up, fwd, ty: Math.tan(fov / 2), tx: Math.tan(fov / 2) * wide };
     X.put('bridge', [0, 0, 0], I, 1, { r: 20, seed: 101 }); X.blast = { p: [0, 1.9, 0.4], c: [0.35, 0.9, 1.4] };
     // 星図
@@ -145,9 +143,9 @@ const Base = {
     const X = Cosmos, { p, s, k } = this.spot(i), q = Q.mul([Math.sin(0.18), 0, 0, Math.cos(0.18)], Q.yaw(t * 0.25 + i)), r = Log.of(m.id);
     if (m.id === 'space') { for (let j = 0; j < 9; j++) { const a = j / 9 * 6.283 + t * 0.16, d = 0.72 + (j * 5 % 3) * 0.16; X.put('rock' + j % 4, plus(p, [Math.cos(a) * d * s, Math.sin(a) * 0.28 * s + Math.sin(j * 3) * 0.10 * s, Math.sin(a) * d * s]), Q.yaw(t * 0.4 + j), s * (0.13 + (j * 7 % 5) * 0.03), { rock: true, seed: j, tint: [1.5, 1.4, 1.35], r: s }); } fighter(p, Q.mul(Q.yaw(t * 0.35), Space.turnTo(0, 0.12, 0.2)), 1, 0.5, 2, s * 0.13); }
     else if (m.id === 'fort') { X.put('moon', p, q, s * 0.0092, { r: s, seed: 200, glow: 1.4 }); X.put('orbit', p, Q.mul(Q.yaw(0.5), [Math.sin(0.62), 0, 0, Math.cos(0.62)]), s * 0.0125, { r: s, seed: 101, glow: 0.9 }); }
-    else if (m.id === 'op') { const on = this.open(m) ? 1 : 0.25; X.put('moon', p, q, s * 0.0092, { r: s, seed: 200, glow: 3 * on }); X.light(p, s * 2.3, [1.0, 0.20, 0.04].map((x) => x * on)); X.light(p, s * 1.35, [1.9, 0.5, 0.1].map((x) => x * on)); }
+    else if (m.id === 'sol') { const on = this.open(m) || this.story ? 1 : 0.25; X.put('moon', p, q, s * 0.0092, { r: s, seed: 200, glow: 3 * on }); X.light(p, s * 2.3, [1.0, 0.20, 0.04].map((x) => x * on)); X.light(p, s * 1.35, [1.9, 0.5, 0.1].map((x) => x * on)); }
     else { X.put('g_' + m.id, p, q, s, { r: s * 1.2, seed: -1 }); X.light(plus(p, V.norm(minus(p, G_EYE())), s * 1.1), s * 1.7, [0.05, 0.13, 0.19]); }
-    if (m.id !== 'op') for (let j = 0; j < 3; j++) X.light([p[0] + (j - 1) * s * 0.34, p[1] + s * 1.28 + 0.03, p[2]], 0.016 + k * 0.014, r[j] ? [5, 3.2, 0.8] : [0.12, 0.2, 0.26]); else if (r[0]) X.light([p[0], p[1] + s * 1.3 + 0.03, p[2]], 0.05, [5, 3.2, 0.8]);
+    if (!this.story) for (let j = 0; j < 3; j++) X.light([p[0] + (j - 1) * s * 0.34, p[1] + s * 1.28 + 0.03, p[2]], 0.016 + k * 0.014, r[j] ? [5, 3.2, 0.8] : [0.12, 0.2, 0.26]);
   },
 };
 const G_EYE = () => Game.cam ? Game.cam.eye : [0, 2, 7];

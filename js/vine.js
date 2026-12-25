@@ -31,7 +31,7 @@ const Swinger = {
   },
   get d() { return -this.hand[2]; },
   begin() {
-    const n = Game.wave, boss = n % 3 === 0, m = Math.min(15, 5 + Math.floor(n * 1.3)), R = Math.random; this.line = Array.from({ length: m }, (_, i) => i < 2 && n === 1 ? 'guard' : i === 2 ? 'raider' : i === 4 ? 'drone' : ['guard', 'raider', 'raider', 'drone'][R() * 4 | 0]); if (boss) this.line.push('snake'); this.queue = this.left = this.line.length;
+    const n = Game.wave, boss = n % 3 === 0, m = Game.short ? 5 : Math.min(15, 5 + Math.floor(n * 1.3)), R = Math.random; this.line = Array.from({ length: m }, (_, i) => i < 2 && n === 1 ? 'guard' : i === 2 ? 'raider' : i === 4 ? 'drone' : ['guard', 'raider', 'raider', 'drone'][R() * 4 | 0]); if (boss) this.line.push('snake'); this.queue = this.left = this.line.length;
   },
 
   update(dt) {

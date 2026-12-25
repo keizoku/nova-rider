@@ -38,7 +38,7 @@ const Rail = {
   },
   // 車両を並べる。最後が機関車
   lay() {
-    const n = Game.wave, R = Math.random, N = 7 + Math.min(4, n >> 1), kinds = ['carBox', 'carFlat', 'carTank'], C = this.cars = []; let last = '', at = 0;
+    const n = Game.wave, R = Math.random, N = Game.short ? 5 : 7 + Math.min(4, n >> 1), kinds = ['carBox', 'carFlat', 'carTank'], C = this.cars = []; let last = '', at = 0;
     for (let i = 0; i <= N; i++) { let k = i === N ? 'loco' : i ? kinds[R() * 3 | 0] : 'carBox'; if (i < N && k === last) k = kinds[(kinds.indexOf(k) + 1) % 3]; last = k; const c = { i, kind: k, s: at, mid: at + RAIL.len / 2, top: k === 'carFlat' ? 3.03 : 4, box: [] }; at += RAIL.len + RAIL.gap;
       if (i && k !== 'loco') for (let j = 0; j < 2; j++) if (R() < 0.8) { const big = R() < 0.35; c.box.push({ s: c.s + 4.2 + j * 5.4 + R() * 1.6, u: (R() < 0.5 ? -1 : 1) * (0.55 + R() * 0.25), a: 0.55, b: 0.45 + R() * 0.3, h: big ? 1.35 : 0.95 }); } C.push(c); }
     const L = C[N]; this.end = L.s + 3.5; for (const c of C.slice(1, N)) { const m = 1 + (R() < 0.25 + n * 0.12 ? 1 : 0) + (n > 5 && R() < 0.5 ? 1 : 0); for (let j = 0; j < m; j++) { const at = c.s + 6 + j * 3.6 + R() * 3, w = [R() - 0.5, 0.55, -0.55].map((x) => x * 1.8).find((x) => this.roof(at, x) === c.top) ?? 0; this.add('ward', { car: c, s: at, u: w, h: c.top, hp: 3 + Math.floor(n / 4) }); } }
