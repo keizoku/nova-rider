@@ -91,7 +91,7 @@ const Strider = {
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('saddle', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '乗り手'; },
 
   reset(keep) {
-    Gorge.rails = false; if (!this.ice) Gorge.ice = false; Gorge.sea = !!this.sea; Gorge.field = this.field || null; if (!keep) { this.gone = 0; Gorge.seed = 5; } else Gorge.seed = 5 + Game.stage; Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
+    Gorge.rails = false; if (!this.ice) Gorge.ice = false; Gorge.sea = !!this.sea; Gorge.field = this.field || null; Gorge.turns = this.field ? null : this.sea ? { first: 130, every: 250, R: 42 } : { first: 300, every: 430, R: 46 }; this.bendJ = -1; Bend.L = []; Bend.head = 0; if (!keep) { this.gone = 0; Gorge.seed = 5; } else Gorge.seed = 5 + Game.stage; Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
     Object.assign(this, { d: 0, u: 0, h: Gorge.floor(0, 0), vh: 0, air: false, coyote: 0, buffer: 0, float: 0, drop: false, phase: 0, step0: 0, yaw: Gorge.yaw(0), py: Gorge.yaw(0), roll: 0, spin: 0, speed: 10, slide: 0, energy: 100, cool: 0, stopCool: 0, burst: 0, kickT: -9, kickCool: 0, kickS: 1, wingK: 0, crouch: 0, safe: 0, target: null, wait: 2.6, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], wrecks: [], dust: [], mines: [], met: {}, crags: [], rocks: [], cracks: [], nextCrag: 0, fallT: 0, trap: 7, note: null, callT: 0, callL: 1, said: -9, calm: 1.2, combo: 0, comboT: 0, tail: null, alarm: 0, hurtT: 0, near: new Map(), run: 0, drawn: null, fade: 0, steer: 0, recoil: 0 });
     Object.assign(Player, { p: Gorge.at(0, 0), v: [0, 0, -10], yaw: this.yaw, pitch: 0 }); this.begin();
   },
@@ -117,8 +117,8 @@ const Strider = {
     const was = this.yaw; this.yaw = damp(this.yaw, P.yaw, 9, dt); this.spin = damp(this.spin, (this.yaw - was) / dt + dp / dt * 0.6, 8, dt); this.roll = damp(this.roll, clamp(this.spin * 0.20 + (this.yaw - py) * 0.12, -0.3, 0.3), 7, dt);
     this.burst -= dt; const fast = (c.boost || this.burst > 0) && !G.dead && !c.slow; this.fast = fast; if (!this.drop) this.speed = damp(this.speed, G.dead ? 0 : c.slow ? S.slow : fast ? S.boost : S.cruise + Math.min(4, Game.wave * 0.5), G.dead ? 1.8 : c.slow ? 2.6 : 1.7, dt);
     const rel = this.yaw - py, sl = Gorge.slope(this.d), dd = this.speed * Math.cos(rel) / Math.hypot(1, sl); this.slide = damp(this.slide, 0, 4, dt);
-    const du = -Math.sin(rel) * this.speed + this.slide; this.d += dd * dt; this.u += du * dt; this.gone = (this.gone || 0) + dd * dt;
-    const lim = Gorge.wide(this.d, this.u < 0 ? -1 : 1) - 1.7; if (Math.abs(this.u) > lim) { this.u = Math.sign(this.u) * lim; this.slide = 0; this.speed *= 1 - 0.5 * dt; if (Math.random() < dt * 14) this.puff([Gorge.cx(this.d) + this.u, this.h + 1, -this.d], 0.8); }
+    const du = -Math.sin(rel) * this.speed + this.slide + Bend.push(this.d, this.speed); this.d += dd * dt; this.u += du * dt; this.gone = (this.gone || 0) + dd * dt;
+    const lim = Gorge.wide(this.d, this.u < 0 ? -1 : 1) - 1.7; Bend.ride(this, dt, lim); if (Math.abs(this.u) > lim) { this.u = Math.sign(this.u) * lim; this.slide = 0; this.speed *= 1 - 0.5 * dt; if (Math.random() < dt * 14) this.puff([Gorge.cx(this.d) + this.u, this.h + 1, -this.d], 0.8); }
 
     // 地面、跳ぶ、落ちる
     const g = Gorge.floor(this.d, this.u), hole = Gorge.over(this.d, this.u); this.buffer -= dt;
@@ -168,8 +168,8 @@ const Strider = {
   mid(e) { return [e.p[0], e.p[1] + (PACK[e.kind] ? PACK[e.kind].mid : e.kind === 'bike' ? 0.4 : 1.95 * e.size), e.p[2]]; },
   aim() {
     const P = Player.p, d = this.dir(Player.yaw); let best = null, m = Touch.on ? 0.22 : 0.14;
-    for (const e of this.foes) { const w = e.p.map((x, i) => x - P[i]), l = V.len(w), a = (e.extra ? 0.03 : 0) + Math.acos(clamp((w[0] * d[0] + w[2] * d[2]) / (Math.hypot(w[0], w[2]) || 1), -1, 1)) - Math.atan(1.3 / l) - (e === this.target ? 0.05 : 0); if (l < 170 && l > 3 && a < m) { m = a; best = e; } }
-    for (const c of this.crags) { const w = c.p.map((x, i) => x - P[i]), l = V.len(w), prey = this.foes.some((e) => Math.abs(e.d - c.d) < 10 && Math.sign(e.u) === c.s && Math.abs(e.u) > 5), a = Math.acos(clamp((w[0] * d[0] + w[2] * d[2]) / (Math.hypot(w[0], w[2]) || 1), -1, 1)) - Math.atan(2 / l) + (prey ? -0.04 : 0.06) - (c === this.target ? 0.04 : 0); if (l < 110 && l > 16 && a < m) { m = a; best = c; } } this.target = best;      // ふちの大岩。まわりに敵がいれば優先する
+    for (const e of this.foes) { if (Math.abs(Bend.between(this.d, e.d)) > 0.55) continue; const w = e.p.map((x, i) => x - P[i]), l = V.len(w), a = (e.extra ? 0.03 : 0) + Math.acos(clamp((w[0] * d[0] + w[2] * d[2]) / (Math.hypot(w[0], w[2]) || 1), -1, 1)) - Math.atan(1.3 / l) - (e === this.target ? 0.05 : 0); if (l < 170 && l > 3 && a < m) { m = a; best = e; } }
+    for (const c of this.crags) { if (Math.abs(Bend.between(this.d, c.d)) > 0.55) continue; const w = c.p.map((x, i) => x - P[i]), l = V.len(w), prey = this.foes.some((e) => Math.abs(e.d - c.d) < 10 && Math.sign(e.u) === c.s && Math.abs(e.u) > 5), a = Math.acos(clamp((w[0] * d[0] + w[2] * d[2]) / (Math.hypot(w[0], w[2]) || 1), -1, 1)) - Math.atan(2 / l) + (prey ? -0.04 : 0.06) - (c === this.target ? 0.04 : 0); if (l < 110 && l > 16 && a < m) { m = a; best = c; } } this.target = best;      // ふちの大岩。まわりに敵がいれば優先する
   },
   // 銃口の場所。乗り手の右肩から、狙う向きへ
   muzzle() { const q = Q.yaw(this.yaw), s = BIRD.size, a = Q.rot(q, [0.20 * s, 3.05 * s, -0.05 * s]), d = this.aimAt(); return Player.p.map((x, i) => x + a[i] + d[i] * 1.0); },
@@ -244,7 +244,7 @@ const Strider = {
     const P = Player, G = Game, t = G.time, dt = clamp(t - (this.drawn ?? t), 0, 0.1); this.drawn = t; if (!Dune.ready) Dune.init(); Dune.skin(false); const X = Cosmos; X.begin(); Dune.items.length = 0;
     const inside = this.cockpit && !G.dead, wide = innerWidth / innerHeight, tall = wide < 0.8, wy = lerp(this.py, P.yaw, 0.45), z = BIRD.size, c = this.cam || (this.cam = { yaw: wy, y: this.h, fov: 0, back: inside ? 0 : 1, u: this.u });
     c.yaw = damp(c.yaw, inside ? lerp(this.yaw, P.yaw, 0.6) : wy, 9, dt); c.y = damp(c.y, this.h, this.air ? 7 : 12, dt); c.u = damp(c.u, this.u, 10, dt); c.fov = damp(c.fov, clamp((this.speed - 24) / 14, -0.4, 1), 3, dt); c.back = damp(c.back, inside ? 0 : 1, 9, dt);
-    const sh = G.effects && !G.calm ? G.shake * G.shake : 0, stride = G.effects && !G.calm && !this.air ? Math.sin(this.phase * Math.PI * 4) * 0.007 * clamp(this.speed / 25, 0, 1) : 0, pitch = lerp(-0.07, -0.165, c.back) + Math.sin(t * 57) * sh * 0.03 + stride, yaw = c.yaw + Math.cos(t * 49) * sh * 0.03, lean = G.calm ? 0 : this.roll * 0.35;
+    const sh = G.effects && !G.calm ? G.shake * G.shake : 0, stride = G.effects && !G.calm && !this.air ? Math.sin(this.phase * Math.PI * 4) * 0.007 * clamp(this.speed / 25, 0, 1) : 0, pitch = lerp(-0.07, -0.165, c.back) + Math.sin(t * 57) * sh * 0.03 + stride, yaw = c.yaw - Bend.now(this.d, 26) * 0.24 + Math.cos(t * 49) * sh * 0.03, lean = G.calm ? 0 : this.roll * 0.35;
     const fwd = this.dir(yaw, pitch), r0 = [Math.cos(yaw), 0, -Math.sin(yaw)], u0 = V.cross(r0, fwd), cl = Math.cos(lean), sl = Math.sin(lean), right = r0.map((x, i) => x * cl + u0[i] * sl), up = u0.map((x, i) => x * cl - r0[i] * sl), far = (tall ? 9.6 : 7.1) - c.fov * 0.5;
     const Px = [Gorge.cx(this.d) + c.u, 0, P.p[2]], eye = [Px[0] - fwd[0] * far * c.back, c.y + lerp(3.72 * z, 3.45 * z, c.back) - fwd[1] * far * c.back, Px[2] - fwd[2] * far * c.back]; eye[1] += stride * (inside ? 14 : 6); eye[1] = Math.max(eye[1], Gorge.land(eye[0], eye[2]) + 0.8);
     const fov = ((tall ? 82 : 64) + c.fov * (G.calm ? 4 : 11)) * Math.PI / 180; G.cam = { eye, right, up, fwd, ty: Math.tan(fov / 2), tx: Math.tan(fov / 2) * wide };
@@ -269,7 +269,7 @@ const Strider = {
   },
   tips() {
     const T = Touch.on, G = Game, gap = !this.air && G.kills < 14 && (() => { let r = false; Gorge.near(this.d + this.speed * 1.1, this.speed * 0.9, (g) => { if (g.c > this.d) r = true; }); return r; })(), side = this.foes.some((e) => Math.abs(e.d - this.d) < 5 && Math.abs(e.u - this.u) < 8);
-    return this.drop ? '' : this.note ? this.note.tip : gap ? `<b>裂け目だ！</b>${T ? '「ジャンプ」' : 'スペース'}で跳べ。押し続けると、羽ばたいて長く跳ぶ` : side && G.kills < 8 ? `<b>横に並んだ！</b>${T ? '敵の方へスティックを倒す' : '敵の方へ ← → を押す'}と、鳥が蹴る` : this.tip < 9 && G.kills < 3 ? (T ? '<b>荒野の騎鳥</b>スティックの左右で横へ動く。「ビーム」で撃つ' : '<b>荒野の騎鳥</b>← → で横へ動く。クリックか E で撃つ') : this.tail && G.kills < 12 ? `<b>後ろから撃たれている！</b>${T ? 'スティックを下' : '↓'}で速さを落とし、追い越させろ` : this.tip < 18 && G.kills < 5 ? '<b>コツ</b>跳んで、上から敵を踏みつけても倒せる' : '';
+    return this.drop ? '' : this.note ? this.note.tip : Bend.tip(this.d, this.speed) ? Bend.tip(this.d, this.speed) : gap ? `<b>裂け目だ！</b>${T ? '「ジャンプ」' : 'スペース'}で跳べ。押し続けると、羽ばたいて長く跳ぶ` : side && G.kills < 8 ? `<b>横に並んだ！</b>${T ? '敵の方へスティックを倒す' : '敵の方へ ← → を押す'}と、鳥が蹴る` : this.tip < 9 && G.kills < 3 ? (T ? '<b>荒野の騎鳥</b>スティックの左右で横へ動く。「ビーム」で撃つ' : '<b>荒野の騎鳥</b>← → で横へ動く。クリックか E で撃つ') : this.tail && G.kills < 12 ? `<b>後ろから撃たれている！</b>${T ? 'スティックを下' : '↓'}で速さを落とし、追い越させろ` : this.tip < 18 && G.kills < 5 ? '<b>コツ</b>跳んで、上から敵を踏みつけても倒せる' : '';
   },
   ready: () => 1,
 };

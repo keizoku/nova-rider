@@ -39,7 +39,9 @@ const Render = {
     this.canvas = canvas; this.empty = gl.createVertexArray();
     return true;
   },
+  bent: [],
   program(vs, fs) {
+    vs = Bend.patch(vs);      // 谷の急カーブ（js/bend.js）
     const gl = this.gl, p = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
       const sh = gl.createShader(t);
@@ -54,7 +56,7 @@ const Render = {
       const name = gl.getActiveUniform(p, i).name;
       u[name.replace('[0]', '')] = gl.getUniformLocation(p, name);
     }
-    return { p, u };
+    const r = { p, u, flat: fs.length < 90 }; if (u.uBend) this.bent.push(r); return r;      // flat は影だけの描き方。影は、折り曲げる前の形で作る
   },
   resize() {
     const c = this.canvas, r = Math.min(window.devicePixelRatio || 1, 2) * this.scale;
@@ -159,7 +161,7 @@ const Game = {
   },
   // 世界の点が画面のどこに映るか（中央が 0、端が ±1）。後ろなら null
   toScreen(p) {
-    const c = this.cam, d = p.map((x, i) => x - c.eye[i]), z = V.dot(d, c.fwd);
+    const c = this.cam; if (Gorge.turns) p = Bend.at(p); const d = p.map((x, i) => x - c.eye[i]), z = V.dot(d, c.fwd);
     return z < 0.1 ? null : { x: V.dot(d, c.right) / z / c.tx, y: V.dot(d, c.up) / z / c.ty, z };
   },
 };
