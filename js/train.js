@@ -32,7 +32,7 @@ const Rail = {
   track: (d) => Math.sin(d * 0.035) + 0.55 * Math.sin(d * 0.083) + 0.28,
 
   reset(keep) {
-    if (!keep) this.gone = 0; Gorge.rails = true; Gorge.seed = 40 + Game.stage; Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
+    if (!keep) this.gone = 0; Gorge.rails = true; Gorge.ice = false; Gorge.seed = 40 + Game.stage; Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
     Object.assign(this, { base: 30, v: RAIL.cruise, s: 3, u: 0, h: 4, vs: 0, vu: 0, vh: 0, air: false, coyote: 0, buffer: 0, duck: 0, low: false, stride: 0, speed: 0, energy: 100, cool: 0, burst: 0, recoil: 0, flashT: 0, hop: 0, tip: 0, spin: 0, yaw: Gorge.yaw(30), way: Gorge.yaw(30), foes: [], bolts: [], bits: [], booms: [], bodies: [], gates: [], nextGate: 9, target: null, tail: null, combo: 0, comboT: 0, cam: null, clear: 0, drawn: null, clack: 0, fall: 0, called: 0, met: {} });
     this.lay(); Object.assign(Player, { v: [0, 0, 0], yaw: this.way, pitch: 0 }); this.frames(); Player.p = this.W(this.s, this.u, this.h);
   },
@@ -132,7 +132,7 @@ const Rail = {
 
   // ---- 描く ----
   draw() {
-    const P = Player, G = Game, t = G.time, dt = clamp(t - (this.drawn ?? t), 0, 0.1), X = Cosmos; this.drawn = t; if (!Dune.ready) Dune.init(); for (const k of Object.keys(CLIMBERS).filter((k) => /^(hero|ward|rifle)/.test(k))) if (!X.mesh[k]) X.add(k, CLIMBERS[k]()); X.begin(); Dune.items.length = 0;
+    const P = Player, G = Game, t = G.time, dt = clamp(t - (this.drawn ?? t), 0, 0.1), X = Cosmos; this.drawn = t; if (!Dune.ready) Dune.init(); Dune.skin(false); for (const k of Object.keys(CLIMBERS).filter((k) => /^(hero|ward|rifle)/.test(k))) if (!X.mesh[k]) X.add(k, CLIMBERS[k]()); X.begin(); Dune.items.length = 0;
     const inside = this.cockpit && !G.dead, wide = innerWidth / innerHeight, tall = wide < 0.8, c = this.cam || (this.cam = { back: inside ? 0 : 1, h: this.h, u: this.u, fov: 0 }); c.back = damp(c.back, inside ? 0 : 1, 9, dt); c.h = damp(c.h, this.h, this.air ? 6 : 10, dt); c.u = damp(c.u, this.u, 9, dt); const sh = G.effects && !G.calm ? G.shake * G.shake : 0, jolt = G.effects && !G.calm ? Math.sin(t * 21) * 0.0018 + Math.sin(t * 13.3) * 0.0018 : 0, rel = Math.atan2(Math.sin(P.yaw - this.way), Math.cos(P.yaw - this.way)), yaw = this.way + rel * lerp(1, 0.72, c.back) + Math.cos(t * 49) * sh * 0.03, pitch = lerp(P.pitch, -0.17 + P.pitch * 0.6, c.back) + Math.sin(t * 57) * sh * 0.03 + jolt, fwd = this.dir(yaw, pitch), right = V.norm(V.cross(fwd, [0, 1, 0])), up = V.cross(right, fwd), far = (tall ? 6.6 : 5.0) * c.back, foot = this.W(this.s, c.u, c.h), eye = plus(plus(plus(foot, [0, lerp(lerp(1.62, 0.85, this.duck), 1.95, c.back), 0]), fwd, -far), right, 0.55 * c.back);
     const fov = (tall ? 84 : 68) * Math.PI / 180; G.cam = { eye, right, up, fwd, ty: Math.tan(fov / 2), tx: Math.tan(fov / 2) * wide }; const near = (p, r) => V.len(minus(p, eye)) < r;
     // 線路、車両、荷物、門

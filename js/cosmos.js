@@ -120,6 +120,7 @@ void main(){ float r = length(c), t = vT.y;
   else if(vT.x<1.5) o = vec4(vC*(exp(-c.x*c.x*22.0)+0.10*exp(-c.x*c.x*4.0))*smoothstep(1.0,0.75,abs(c.y))*smoothstep(1.0,0.8,abs(c.x)),0.0);
   else if(vT.x<2.5){ vec3 p = vec3(c*1.5,vT.z*37.0+t*0.9); float n = fbm(p+fbm(p*1.7)*1.3), d = smoothstep(0.0,0.42,1.0-r+(n-0.5)*1.25-t*0.25)*smoothstep(1.0,0.82,r); float heat = clamp(1.35-t*1.25+(n-0.5)*1.9-r*0.45,0.0,1.6);
     vec3 f = mix(vec3(0.05,0.035,0.03),vec3(0.85,0.15,0.025),smoothstep(0.12,0.55,heat)); f = mix(f,vec3(1.9,0.72,0.17),smoothstep(0.5,0.95,heat)); f = mix(f,vec3(3.6,2.6,1.5),smoothstep(0.95,1.4,heat)); float a = d*smoothstep(1.0,0.55,t); o = vec4(f*a,a*0.92); }
+  else if(vT.x>4.5){ float n = fbm(vec3(c*1.5,vT.z*41.0+t*0.9)), m = fbm(vec3(c*3.7+n*2.0,vT.z*17.0-t*1.4)), a = smoothstep(0.22,0.46,(1.0-r)+(n-0.5)*0.85+(m-0.5)*0.25)*smoothstep(1.0,0.85,r)*smoothstep(0.0,0.22,t)*smoothstep(1.0,0.60,t), l = clamp(0.40+0.60*c.y+0.25*c.x+(m-0.5)*1.9+(n-0.5)*0.9,0.0,1.0); o = vec4(vC*mix(vec3(0.42,0.53,0.70),vec3(1.10,1.05,1.0),l)*a,a); }      // 雪けむり。むくむくして、上から日が当たる
   else if(vT.x>3.5){ float n = fbm(vec3(c*1.6,vT.z*41.0+t*0.7)), a = smoothstep(0.15,0.75,(1.0-r)+(n-0.5)*0.9)*smoothstep(1.0,0.7,r)*(1.0-t)*(1.0-t)*0.55; o = vec4(vC*(0.7+0.6*n)*a,a); }      // 砂ぼこり
   else { float w = 0.016+0.03*t; o = vec4(vC*exp(-pow((r-0.88)/w,2.0))*(1.0-t)*(0.6+0.8*n3(vec3(atan(c.y,c.x)*4.0,vT.z*9.0,1.0))),0.0); }
 }`;
@@ -262,7 +263,7 @@ const Cosmos = {
   },
   begin() { this.items.length = 0; this.n = 0; this.blast = this.pit = this.lamp = this.warp = null; },
   put(mesh, p, q, s, o = {}) { this.items.push({ mesh, p, q, s: typeof s === 'number' ? [s, s, s] : s, ...o }); },
-  // 光。kind 0 玉、2 火の玉、3 輪、4 砂ぼこり。axis を渡すと、その向きにのびる筋になる
+  // 光。kind 0 玉、2 火の玉、3 輪、4 砂ぼこり、5 雪けむり。axis を渡すと、その向きにのびる筋になる
   light(p, size, col, kind = 0, axis = null, age = 0, seed = 0) { if (this.n < 1400) this.spr.set([p[0], p[1], p[2], axis ? axis[0] : 0, axis ? axis[1] : 0, axis ? axis[2] : 0, size, axis ? 1 : kind, col[0], col[1], col[2], age, seed], this.n++ * 13); },
 
   frame(cam, time) {
