@@ -11,7 +11,7 @@ Object.assign(SHAPES, {
 });
 Object.assign(Depot, {
   buildTown(seed, wave) {
-    const R = makeRng(seed * 6007 + 71), W = DEPOT.W = TOWN.W, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), N = 4 + Math.min(2, Math.floor(wave / 3)), deep = 9, L = this.L = 4 + N * deep + 5, H = this.H = new Float32Array(W * L), at = (i, k) => k * W + i, T = TOWN;
+    const R = makeRng(seed * 6007 + 71), W = DEPOT.W = TOWN.W, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), N = 2 + Math.min(2, Math.floor(wave / 4)), deep = 9, L = this.L = 4 + (N + MARKET.n) * deep + 5, H = this.H = new Float32Array(W * L), at = (i, k) => k * W + i, T = TOWN;
     this.x0 = -W; Object.assign(this, { rooms: [], doors: [], drums: [], lamps: [], beams: [], kits: [], doorAt: new Map(), seed, sky: true, vents: [], ladders: [], tower: null, lockers: [], beacons: [], houses: [], flags: [], lines: [] });
     for (let k = 0; k < L; k++) for (let i = 0; i < W; i++) if (!i || !k || i === W - 1 || k === L - 1) H[at(i, k)] = 9; const mid = 8, gate = ri(5, 11); this.goal = [gate, L - 2]; this.gate = this.at(gate, L - 1);
     const tight = () => { const D = this.field([mid, 1]); for (let c = 0; c < H.length; c++) if (!H[c] && D[c] < 0) return false; return true; };
@@ -27,16 +27,17 @@ Object.assign(Depot, {
         x += w + 1; n++;
       }
     }
+    this.bazaar(N, R, tight);
     // 屋根へ上がる箱とはしご。どの家にも、できるだけ1つ
-    for (const o of this.houses) { const C = []; for (let k = o.k0; k <= o.k1; k++) for (const [i, a] of [[o.i0 - 1, 1], [o.i1 + 1, -1]]) C.push([i, k, a, 0]); for (let i = o.i0; i <= o.i1; i++) for (const [k, b] of [[o.k0 - 1, 1], [o.k1 + 1, -1]]) C.push([i, k, 0, b]); C.sort(() => R() - 0.5); let done = 0; for (const [i, k, a, b] of C) { if (done > (R() < 0.5 ? 1 : 0)) break; if (this.h(i, k) || this.ladders.some((l) => { const c = this.cellOf(l.p); return c[0] === i && c[1] === k; })) continue; const top = this.h(i + a, k + b); if (top === T.low && R() < 0.6) { H[at(i, k)] = DEPOT.low; if (!tight()) H[at(i, k)] = 0; else done++; } else if (top <= T.high) { this.ladder(i + a, k + b, -a, -b); done++; } } }
+    for (const o of this.houses) { if (o.bz) continue; const C = []; for (let k = o.k0; k <= o.k1; k++) for (const [i, a] of [[o.i0 - 1, 1], [o.i1 + 1, -1]]) C.push([i, k, a, 0]); for (let i = o.i0; i <= o.i1; i++) for (const [k, b] of [[o.k0 - 1, 1], [o.k1 + 1, -1]]) C.push([i, k, 0, b]); C.sort(() => R() - 0.5); let done = 0; for (const [i, k, a, b] of C) { if (done > (R() < 0.5 ? 1 : 0)) break; if (this.h(i, k) || this.ladders.some((l) => { const c = this.cellOf(l.p); return c[0] === i && c[1] === k; })) continue; const top = this.h(i + a, k + b); if (top === T.low && R() < 0.6) { H[at(i, k)] = DEPOT.low; if (!tight()) H[at(i, k)] = 0; else done++; } else if (top <= T.high) { this.ladder(i + a, k + b, -a, -b); done++; } } }
     for (const b of this.beacons) { const C = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, c]) => this.h(b.i + a, b.k + c) < 6 && this.h(b.i + a, b.k + c) > 2); if (C.length) this.ladder(b.i, b.k, ...C[Math.floor(R() * C.length)]); }
-    for (let q = 0, m = 0; q < 200 && m < N * 4; q++) { const i = ri(1, W - 2), k = ri(4, L - 4); if (H[at(i, k)] || this.ladders.some((l) => { const c = this.cellOf(l.p); return Math.abs(c[0] - i) + Math.abs(c[1] - k) < 1; })) continue; H[at(i, k)] = DEPOT.low; if (!tight()) { H[at(i, k)] = 0; continue; } m++; }
+    for (let q = 0, m = 0; q < 200 && m < N * 4; q++) { const i = ri(1, W - 2), k = ri(4, this.market.k0 - 1); if (H[at(i, k)] || this.ladders.some((l) => { const c = this.cellOf(l.p); return Math.abs(c[0] - i) + Math.abs(c[1] - k) < 1; })) continue; H[at(i, k)] = DEPOT.low; if (!tight()) { H[at(i, k)] = 0; continue; } m++; }
     // 街灯。壁から出た腕の先
-    for (const o of this.houses) for (const side of [0, 1]) { if (R() < 0.45) continue; const i = ri(o.i0, o.i1), k = side ? o.k1 + 1 : o.k0 - 1; if (this.h(i, k) >= 2) continue; const p = this.at(i, k), s = side ? 1 : -1; this.lamps.push({ p: [p[0], 2.55, p[2] + s * 0.35], wall: [p[0], 2.75, p[2] + s * 1], c: R() < 0.7 ? [5.2, 2.7, 0.95] : [2.6, 3.3, 3.6], r: 10, dead: R() < 0.2, flick: R() < 0.12, s: R() * 9, small: true }); }
-    for (const o of this.houses) if (R() < 0.5) { const i = ri(o.i0, o.i1), side = R() < 0.5, k = side ? o.k1 : o.k0; if (this.h(i, k) > 2.7 && this.h(i, side ? k + 1 : k - 1) < 2) { const p = this.at(i, k); this.flags.push({ p: [p[0], this.h(i, k) - 0.25, p[2] + (side ? -1.06 : 1.06)], yaw: side ? Math.PI : 0, s: R() * 9 }); } }
-    for (const r of [2, N]) for (let q = 0; q < 40; q++) { const o = this.rooms[r], i = ri(1, W - 2), k = ri(o.k0, o.k1); if (!H[at(i, k)]) { this.kits.push({ p: this.at(i, k) }); break; } }
+    for (const o of this.houses) for (const side of [0, 1]) { if (o.bz || R() < 0.45) continue; const i = ri(o.i0, o.i1), k = side ? o.k1 + 1 : o.k0 - 1; if (this.h(i, k) >= 2) continue; const p = this.at(i, k), s = side ? 1 : -1; this.lamps.push({ p: [p[0], 2.55, p[2] + s * 0.35], wall: [p[0], 2.75, p[2] + s * 1], c: R() < 0.7 ? [5.2, 2.7, 0.95] : [2.6, 3.3, 3.6], r: 10, dead: R() < 0.2, flick: R() < 0.12, s: R() * 9, small: true }); }
+    for (const o of this.houses) if (!o.bz && R() < 0.5) { const i = ri(o.i0, o.i1), side = R() < 0.5, k = side ? o.k1 : o.k0; if (this.h(i, k) > 2.7 && this.h(i, side ? k + 1 : k - 1) < 2) { const p = this.at(i, k); this.flags.push({ p: [p[0], this.h(i, k) - 0.25, p[2] + (side ? -1.06 : 1.06)], yaw: side ? Math.PI : 0, s: R() * 9 }); } }
+    for (const r of [2, N + 1]) for (let q = 0; q < 40; q++) { const o = this.rooms[r], i = ri(1, W - 2), k = ri(o.k0, o.k1); if (!H[at(i, k)]) { this.kits.push({ p: this.at(i, k) }); break; } }
     { const g = this.gate; this.lamps.push({ p: [g[0], 2.8, g[2] + 1.6], wall: null, c: [0.9, 3.6, 1.8], r: 9, s: 1, small: true, gate: true }); }
-    this.spots = []; for (let k = 1; k < L - 1; k++) for (let i = 1; i < W - 1; i++) if (!H[at(i, k)]) this.spots.push([i, k]); this.dirty = this.gridDirty = true;
+    this.glow(R); this.spots = []; for (let k = 1; k < L - 1; k++) for (let i = 1; i < W - 1; i++) if (!H[at(i, k)]) this.spots.push([i, k]); this.dirty = this.gridDirty = true;
   },
   moonlit(p) { const q = [p[0], p[1] + 1.1, p[2]]; for (let s = 0.4; s < 13; s += 0.6) { const a = plus(q, MOON, s); if (this.over(a) > a[1]) return false; } return true; },
   shapeTown() {
@@ -44,7 +45,8 @@ Object.assign(Depot, {
     const hs = (i, k) => this.houses.find((o) => i >= o.i0 && i <= o.i1 && k >= o.k0 && k <= o.k1);
     for (let k = 0; k < this.L; k++) for (let i = 0; i < W; i++) {
       const h = this.H[k * W + i], c = this.at(i, k), o = hs(i, k), rim = h >= 9, col = o ? HUE[o.hue] : HUE[(i * 3 + k >> 3) % 5];
-      if (h < 2) one([c[0], 0, c[2]], [1, 0, 0], [0, 0, 1], [0, 1, 0], [0.105, 0.10, 0.095], [0.40, 0.05, 0]); else one([c[0], h, c[2]], [1, 0, 0], [0, 0, 1], [0, 1, 0], col.map((x) => x * 0.62), [0.9, 0, 0]);
+      if (h < 2) one([c[0], 0, c[2]], [1, 0, 0], [0, 0, 1], [0, 1, 0], ...(this.inMarket(k) ? [[0.075, 0.072, 0.075], [0.20, 0.05, 0]] : [[0.105, 0.10, 0.095], [0.40, 0.05, 0]])); else one([c[0], h, c[2]], [1, 0, 0], [0, 0, 1], [0, 1, 0], col.map((x) => x * 0.62), [0.9, 0, 0]);
+      if (this.stalls.has(k * W + i)) { this.stall(S, c, R); continue; }
       if (h === DEPOT.low) { const C = [[0.17, 0.10, 0.05], [0.10, 0.12, 0.09], [0.15, 0.13, 0.10]][R() * 3 | 0]; S.slab(c[0], 0.68, c[2], 0.90, 0.64, 0.90, C, MW); for (const y of [0.10, 0.68, 1.28]) S.slab(c[0], y, c[2], 0.96, 0.07, 0.96, WOOD, MW); for (const a of [-1, 1]) for (const b of [-1, 1]) S.slab(c[0] + a * 0.90, 0.68, c[2] + b * 0.90, 0.07, 0.66, 0.07, WOOD, MW); continue; } if (h < 2) continue;
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const X = i + a, K = k + b; if (X < 0 || K < 0 || X >= W || K >= this.L) continue; const g = this.h(X, K); if (g >= h) continue; const y0 = g < 2 ? 0 : g, nx = a, nz = -b, x = c[0] + a, z = c[2] - b, U = a ? [0, 0, 1] : [1, 0, 0], put = (u, y, d, w, hh, t, cc, mat) => S.slab(x + nx * d + U[0] * u, y, z + nz * d + U[2] * u, a ? t : w, hh, a ? w : t, cc, mat);
