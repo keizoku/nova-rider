@@ -31,7 +31,7 @@ Object.assign(Rail, {
   sway(c) {
     const { t, omen, hold, side } = c.wr, T = Game.time, k = t < 0 ? clamp(1 + t / omen, 0, 1) : 1, end = soft(hold + 0.35, hold + 1.35, t), shake = (0.35 + 0.65 * k) * (1 - end); let roll = (Math.sin(T * 23) * 0.012 + Math.sin(T * 9.3) * 0.022) * shake, x = Math.sin(T * 11) * 0.05 * shake, y = Math.abs(Math.sin(T * 17)) * 0.07 * shake, yaw = 0;
     if (t > 0) { const a = soft(0, hold, t); roll += side * (0.07 * soft(0, 0.2, t) + 0.22 * a * a + 1.24 * end * end); x += side * (0.5 * soft(0, 0.3, t) + 1.3 * a + 2.2 * end); y -= 0.22 * soft(0, 0.15, t); yaw = -side * (0.05 * a + 0.16 * end); }
-    y += Math.abs(Math.sin(roll)) * 1.3; return { x, y, roll, yaw };
+    y += Math.abs(Math.sin(roll)) * 1.3; const up = this.hill(this.base + c.mid); if (end > 0 && up > 0.5) { y -= up * end * end; x += side * 4 * end * Math.min(1, up / 6); } return { x, y, roll, yaw };
   },
   rollAt(s) { const c = this.car(s); return this.lean(this.base + s) + (c.wr && c.wr.t < c.wr.hold + 0.3 ? this.sway(c).roll : 0); },
   jolt(c) { const w = this.sway(c); c.p = plus(c.p, Q.rot(Q.yaw(c.yaw), [w.x, w.y, 0])); c.q = Q.mul(Q.mul(c.q, Q.yaw(w.yaw)), Space.turnTo(0, 0, -w.roll)); },

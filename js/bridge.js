@@ -30,8 +30,8 @@ Object.assign(Rail, {
   lean(d) { const v = Gorge.val(d); if (!v) return 0; let r = 0; for (const [c, s] of v.tilts) { const x = Math.abs(d - c) / BRIDGE.span; if (x < 1) r += s * BRIDGE.lean * Math.cos(x * Math.PI / 2) ** 2; } return r; },
   // 跳び越える時の、浮き上がる高さ。line は線路だけの高さ
   rise(d) { const v = Gorge.val(d); if (!v || d < v.g0 - 26 || d > v.g1 + 9) return 0; const H = BRIDGE.hop, m = v.g0 + BRIDGE.gap * 0.45; return d < m ? H * soft(v.g0 - 26, m, d) : H * (1 - ((d - m) / (v.g1 + 9 - m)) ** 2); },
-  track(d) { return Rail.flat(d) + (Gorge.rails && Gorge.vals.length ? Rail.rise(d) : 0); },
-  line(d) { const v = Gorge.val(d); return Rail.flat(d) + (v && d <= v.g0 + 0.1 ? Rail.rise(d) : 0); },
+  track(d) { return Rail.flat(d) + Rail.hill(d) + (Gorge.rails && Gorge.vals.length ? Rail.rise(d) : 0); },
+  line(d) { const v = Gorge.val(d); return Rail.flat(d) + Rail.hill(d) + (v && d <= v.g0 + 0.1 ? Rail.rise(d) : 0); },
   torn(d) { const v = Gorge.val(d); return !!v && d > v.g0 - 0.1 && d < v.g1 - 0.1; },
   span() { Gorge.carve(); this.bridge = null; this.slideT = 0; this.leapt = null; this.landed = null; },
   viaduct(dt) {
