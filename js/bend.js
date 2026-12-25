@@ -39,12 +39,30 @@ const Bend = {
   free(d, m = 0) { let r = true; this.near(d, 14 + m, 26 + m, () => { r = false; }); return r; },
   // 曲がる時、外へふくらむ速さ。速いほど強い
   push(d, speed, k = 8.5) { return -this.now(d) * k * Math.min(1.7, (speed / 32) ** 2); },
-  tip(d, speed) { let t = ''; this.near(d, -4, Math.max(45, speed * 2.4), (b) => { if (t || d > b.s + b.L * 0.5) return; const r = b.k > 0; t = `<b>${r ? '右' : '左'}へ急カーブ！</b>${Touch.on ? `スティックを${r ? '右' : '左'}` : r ? '→' : '←'}で、内側へ寄れ`; }); return t; },
+  tip(d, speed, safe = 1e9) { let t = ''; this.near(d, -4, Math.max(45, speed * 2.4), (b) => { if (t || d > b.s + b.L * 0.5) return; const r = b.k > 0; t = `<b>${r ? '右' : '左'}へ急カーブ！</b>${Touch.on ? `スティックを${r ? '右' : '左'}` : r ? '→' : '←'}で、内側へ寄れ`; if (speed > safe && d < b.s + 4) t = `<b>${r ? '右' : '左'}へ急カーブ！ 速すぎる！</b>加速をやめないと、スピンする`; }); return t; },
   // 近づいた時の合図。外のがけにこすったら、火花と少しのけが
   ride(S, dt, lim) {
     this.near(S.d, 0, Math.max(45, S.speed * 2.4), (b) => { if (S.bendJ === b.j || S.d > b.s) return; S.bendJ = b.j; Sound.tone(0.16, 740, 740, 0.10, 'square'); setTimeout(() => Sound.tone(0.16, 990, 990, 0.14, 'square'), 140); });
     const k = this.now(S.d); this.scrape -= dt; if (Math.abs(k) < 0.5 || Game.dead || S.clear || S.drop) return; if (S.u * -Math.sign(k) < lim - 0.15 || S.speed < 24) return; if (this.scrape > 0) return; this.scrape = 1.6; const p = plus(Player.p, [-Math.sign(k) * 1.2, 1.4, 0]); S.chips(p, 16); S.spark(p, 12, 12); Sound.thud(0.8); Sound.burst(0.4, 1500, 300, 0.4, 'lowpass'); S.hurt(6, Player.p); S.speed *= 0.75; Game.sfx('がけをこすった!', 1);
   },
+  // すべりとスピン。速すぎるまま急カーブに入ると後ろがすべり出し（skid 0〜1）、こらえきれないと1回転する（whirl は残りの秒）
+  //   切るほど早くすべる。加速をやめれば立て直せる。twirl は体だけの向きで、進む向きや狙いには使わない
+  safe: (S) => S.ice ? [40, 45] : [30.5, 36],
+  slip(S, dt, c) {
+    const T = S.ice ? 1.25 : 1.05, k = this.now(S.d), [lo, hi] = this.safe(S), G = Game; S.grip -= dt; if (G.dead || S.clear || S.drop) { S.whirl = S.skid = S.peak = 0; S.twirl = damp(S.twirl, 0, 9, dt); return; }
+    const spray = (n, r) => { if (Math.random() < dt * n) S.puff(plus(Player.p, [(Math.random() - 0.5) * 2.4, 0.2, (Math.random() - 0.3) * 2]), r); };
+    if (S.whirl > 0) {
+      S.whirl -= dt; const f = clamp(1 - S.whirl / T, 0, 1), e = f * f * (3 - 2 * f) * 0.6 + f * 0.4; S.twirl = lerp(S.twirl0, S.turn * Math.PI * 2, e); c.x = 0; c.fire = c.boost = c.slow = false; S.burst = S.buffer = 0; S.speed = damp(S.speed, lo * 0.42, 3.2, dt); spray(90, S.ice ? 2.6 : 1.5);
+      if ((S.squeal -= dt) < 0) { S.squeal = 0.13; Sound.burst(0.22 * (1 - f * 0.7), S.ice ? 4200 : 1500, S.ice ? 1700 : 420, 0.2); }
+      if (S.whirl <= 0) { S.whirl = S.twirl = 0; S.grip = 2.5; S.crouch = 0.5; Sound.thud(0.4); } return;
+    }
+    const over = (S.speed - lo) / (hi - lo), bend = Math.abs(k) > 0.3, x = Math.abs(c.x); if (bend && !S.air && S.grip <= 0 && over > 0) S.skid += clamp(over, 0, 1.1) * (0.65 + 0.95 * x) * dt; else S.skid = Math.max(0, S.skid - (c.slow ? 2.2 : 1.5) * dt);
+    if (bend) S.turn = -Math.sign(k); S.peak = Math.max(S.peak, S.skid); S.twirl = damp(S.twirl, (S.turn || 0) * S.skid * 0.75, 10, dt);
+    if (S.skid > 0.25) { spray(60 * S.skid, S.ice ? 1.8 : 1.2); if ((S.squeal -= dt) < 0) { S.squeal = 0.12; Sound.burst(0.07 + 0.14 * S.skid, S.ice ? 5200 : 1900, S.ice ? 2600 : 700, 0.16); } }
+    if (S.skid >= 1) { S.whirl = T; S.twirl0 = S.twirl; S.skid = S.peak = 0; S.slide += S.turn * 5; G.sfx('スピン!!', 1.5); G.addShake(0.45); Sound.whoosh(1); if (!S.ice) S.squawk([0.09, 0.09, 0.09, 0.3], 1.25, 1, true); for (let i = 0; i < 12; i++) S.puff(plus(Player.p, [(Math.random() - 0.5) * 3, 0.3, (Math.random() - 0.5) * 3]), 1.6); return; }
+    if (!bend && S.peak > 0 && S.skid < 0.2) { if (S.peak > 0.45) { G.score += 150; G.sfx('ドリフト成功!! +150', 1.1); Sound.tone(0.12, 880, 1320, 0.16, 'triangle'); } S.peak = 0; }
+  },
+  warn(S) { return S.whirl > 0 ? '<b>スピン！</b>' + (S.ice ? '立て直すまで、雪崩に注意' : '足がすべった') : S.skid > 0.2 ? `<b>すべる！</b>加速をやめて、立て直せ` : ''; },
   // 外側のがけぎわに立つ、光る矢印
   signs(d) { this.near(d, 30, 260, (b) => { const s = -Math.sign(b.k), n = Gorge.sea ? 5 : 7; for (let i = 0; i < n; i++) { const q = b.s + b.L * (0.02 + i / (n - 1) * 0.9), u = s * (Gorge.wide(q, s) - 1.6), p = Gorge.at(q, u); Dune.put('turnSign', plus(p, [0, -0.3, 0]), Q.mul(Q.yaw(Gorge.yaw(q)), Q.yaw(-s * 0.55)), [-s * 2.1, 1.9, 1.9], { lit: 1, glow: 0.35 + 1.5 * Math.max(0, Math.sin(Game.time * 7 - i * 0.9)) }); } }); },
 };
@@ -54,5 +72,5 @@ Object.assign(BEASTS, {
 });
 Object.assign(Gorge, { turns: null });
 { const gap = Gorge.gap, things = Gorge.things;
-  Gorge.gap = function (k) { const g = gap.call(this, k); return g && this.turns && !Bend.free(g.c, g.h + 6) ? null : g; };      // 急カーブの中と前後には、裂け目も岩も置かない
-  Gorge.things = function (k) { const has = this.cells.has(k), L = things.call(this, k); if (has || !this.turns) return L; const F = L.filter((o) => Bend.free(o.d)); this.cells.set(k, F); return F; }; }
+  Gorge.gap = function (k) { const g = gap.call(this, k); return g && this.turns && !Bend.free(g.c, g.h + 18) ? null : g; };      // 急カーブの中と前後には、裂け目も岩も置かない
+  Gorge.things = function (k) { const has = this.cells.has(k), L = things.call(this, k); if (has || !this.turns) return L; const F = L.filter((o) => Bend.free(o.d, 12)); this.cells.set(k, F); return F; }; }
