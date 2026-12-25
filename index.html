@@ -89,8 +89,11 @@
   #stick i { left: -25px; top: -25px; width: 50px; height: 50px; background: rgb(220 232 243 / .7); }
   .touch #read { left: calc(18px + var(--l)); top: calc(14px + var(--t)); bottom: auto; flex-direction: column; gap: 2px; font-size: 11px; } .touch #read b { font-size: 20px; }
   .touch #guide { font-size: 13px; top: calc(88px + var(--t)); }
+  /* 指で遊ぶ時は、知らせを上に集めて、行く先を隠さない */
+  .touch { --pop: 186px; } .touch #banner { top: calc(var(--pop) + var(--t)); } .touch #banner b { font-size: clamp(26px, 6vmin, 56px); } .touch #banner span { margin-top: 4px; padding: 4px 14px; font-size: 14px; } .touch #delta { top: calc(var(--pop) + var(--t)); font-size: 24px; } .touch #behind b { top: calc(var(--pop) + 54px + var(--t)); bottom: auto; font-size: 17px; padding: 5px 12px; }
+  @media (max-height: 520px) { .touch { --pop: 102px; } .touch #life { top: calc(8px + var(--t)); } .touch #guide { top: calc(68px + var(--t)); font-size: 12px; line-height: 1.4; padding: 4px 12px; max-width: calc(100% - 420px - var(--l) - var(--r)); } .touch #banner b { display: inline; font-size: 20px; margin-right: 10px; } .touch #banner span { margin: 0; padding: 2px 12px; font-size: 13px; } .touch #behind b { top: calc(var(--pop) + var(--t)); } }
   .touch #route { right: calc(92px + var(--r)); top: calc(12px + var(--t)); width: 104px; padding: 5px; font-size: 11px; } .touch #goal span { font-size: 12px; } @media (min-width: 701px) and (max-width: 1000px) { .touch #life { width: min(360px, calc(100% - 430px)); } }
-  @media (max-width: 700px) { .touch #life { margin: 0; left: calc(18px + var(--l)); right: auto; width: calc(100% - 108px - var(--l) - var(--r)); } .touch #read { top: calc(84px + var(--t)); } .touch #guide { top: calc(238px + var(--t)); } .touch #route { right: calc(14px + var(--r)); top: calc(118px + var(--t)); width: 92px; } }
+  @media (max-width: 700px) { .touch #life { margin: 0; left: calc(18px + var(--l)); right: auto; width: calc(100% - 108px - var(--l) - var(--r)); } .touch #read { top: calc(80px + var(--t)); flex-direction: row; gap: 12px; } .touch #guide { left: calc(18px + var(--l)); right: calc(114px + var(--r)); top: calc(110px + var(--t)); width: auto; max-width: none; transform: none; padding: 6px 10px; line-height: 1.45; } .touch #guide b { margin-right: 8px; } .touch #route { right: calc(14px + var(--r)); top: calc(118px + var(--t)); width: 92px; } }
 
   /* 星図の基地 */
   #base { position: fixed; inset: 0; touch-action: none; transition: opacity .35s; } #base.go { opacity: 0; pointer-events: none; }
@@ -292,6 +295,6 @@
 <script src="js/base.js?v=7c7c188a"></script>
 <script src="js/tale.js?v=e0100a21"></script>
 <script src="js/touch.js?v=a19f547d"></script>
-<script src="js/main.js?v=0631d85f"></script>
+<script src="js/main.js?v=c86efbeb"></script>
 </body>
 </html>

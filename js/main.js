@@ -155,7 +155,8 @@ const Game = {
     if (!this.effects) return;
     const e = document.createElement('div'), side = this.side = -(this.side || 1);
     e.className = 'sfx'; e.textContent = text;
-    e.style.left = 50 + side * (17 + Math.random() * 6) + '%'; e.style.top = 26 + Math.random() * 26 + '%'; e.style.fontSize = size * 4.6 + 'vmin';
+    e.style.left = 50 + side * (17 + Math.random() * 6) + '%'; e.style.top = Touch.on ? `calc(var(--pop) + var(--t) + ${side > 0 ? 26 : 0}px)` : 26 + Math.random() * 26 + '%';      // 指で遊ぶ時は、行く先を隠さないように上へ
+    e.style.fontSize = size * 4.6 + 'vmin';
     $('sfx').append(e); while ($('sfx').children.length > 2) $('sfx').firstChild.remove();
     setTimeout(() => e.remove(), 900);
   },
