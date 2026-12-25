@@ -2,10 +2,12 @@
 // 密林のロープ渡り。川の上に下がるつるで大きく揺れ、放して、次のつるへ飛び移りながら戦う。景色は js/jungle.js。
 //   見ている方へ揺れ、見ている方へ飛ぶ。引き寄せはしない。空中でも左右に少し動けるので、狙って手を届かせる
 //   いま放せば届く時は、行き先のつるが光る。届かなければ川へ落ち、体力を失って、つるから登り直す
+//   川の中には、上に乗れる木も立つ。枝の上は自動で走り、端では止まる。跳べば、次の枝にも、つるにも移れる
 //   勢いよくぶつかると、足で蹴り飛ばす。片手は空いているので、揺れながら撃てる
 const VINE = {
   g: 24, fall: 20, rope: 14, swing: 0.98, big: 1.24,      // 揺れている時と空中の重力、握る長さ m、揺れの大きさ（ラジアン）
   reach: 1.75, reachTouch: 2.2, leap: 11.5, hop: 4.2, steer: 15,
+  foot: 2.55, wide: 1.45, wideTouch: 1.95, run: 9.6, dash: 13, jump: 9.2, hopRun: 12,      // 枝の上。手から足までの高さ、乗れる幅、走る速さ、跳ぶ強さ
   fire: 0.19, bolt: 200, range: 88, size: 1.12,
 };
 const TRIBE = { guard: { hp: 3, r: 0.95, pt: 100 }, raider: { hp: 5, r: 1.0, pt: 150 }, drone: { hp: 4, r: 1.1, pt: 120 }, snake: { hp: 16, r: 1.9, pt: 800 } };
@@ -19,12 +21,12 @@ const plus = (a, b, k = 1) => a.map((x, i) => x + b[i] * k), minus = (a, b) => a
 const Swinger = {
   __proto__: Speeder, ground: true,
   words: { jump: '飛ぶ', eye: '乗り手', arrive: '密林へ降下。', unit: '体', body: '体力' },
-  cockpit: false, wrecks: [], drops: [], fade: 0, trek: 0, vine: null, hand: [0, 13, 0], vel: [0, 0, 0],
+  cockpit: false, wrecks: [], drops: [], fade: 0, trek: 0, vine: null, limb: null, hand: [0, 13, 0], vel: [0, 0, 0],
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('climber', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '乗り手'; },
 
   reset(keep) {
     if (!keep) this.trek = 0; Jungle.clear(keep ? 3 + Game.stage : 3); const v = Jungle.vines(0).find((o) => o.main), a = 0.62;
-    Object.assign(this, { vine: v, len: VINE.rope, hand: [v.p[0], v.p[1] - VINE.rope * Math.cos(a), v.p[2] + VINE.rope * Math.sin(a)], vel: [0, 0, 0], yaw: Jungle.yaw(0), spin: 0, roll: 0, speed: 0, energy: 100, cool: 0, stopCool: 0, burst: 0, buffer: 0, airT: 0, sink: 0, last: null, lastT: 0, hops: 0, aimed: null, sure: false, kickT: 0, recoil: 0, tuck: 0, target: null, wait: 3, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], wrecks: [], drops: [], combo: 0, comboT: 0, tail: null, alarm: 0, hurtT: 0, drawn: null, fade: 0, callT: 2, met: 0, axis: [0, 1, 0], lost: 0 });
+    Object.assign(this, { limb: null, walked: 0, lift: 0, squat: 0, stride: 0, along: 0, vine: v, len: VINE.rope, hand: [v.p[0], v.p[1] - VINE.rope * Math.cos(a), v.p[2] + VINE.rope * Math.sin(a)], vel: [0, 0, 0], yaw: Jungle.yaw(0), spin: 0, roll: 0, speed: 0, energy: 100, cool: 0, stopCool: 0, burst: 0, buffer: 0, airT: 0, sink: 0, last: null, lastT: 0, hops: 0, aimed: null, sure: false, kickT: 0, recoil: 0, tuck: 0, target: null, wait: 3, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], wrecks: [], drops: [], combo: 0, comboT: 0, tail: null, alarm: 0, hurtT: 0, drawn: null, fade: 0, callT: 2, met: 0, axis: [0, 1, 0], lost: 0 });
     Object.assign(Player, { p: plus(this.hand, [0, -1, 0]), v: [0, 0, 0], yaw: this.yaw, pitch: 0 }); this.begin();
   },
   get d() { return -this.hand[2]; },
@@ -36,7 +38,7 @@ const Swinger = {
     const G = Game, k = (...c) => c.some((x) => keys.has(x)) ? 1 : 0, y = clamp(k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + Touch.f, -1, 1);
     const ctl = { x: clamp(k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + Touch.r, -1, 1), fire: keys.has('Mouse') || keys.has('KeyE') || Touch.beam, boost: k('ShiftLeft', 'ShiftRight') || y > 0.6, slow: y < -0.6 };
     if (input.dashPressed) this.burst = Math.max(this.burst, 2); if (input.jumpPressed) this.buffer = 0.14; input.jumpPressed = input.dashPressed = false;
-    if (G.dead) { G.deadT += dt; ctl.x = 0; ctl.fire = ctl.boost = false; this.buffer = 0; this.vine = null; if (G.deadT > 2.1) { gameOver(); return; } }
+    if (G.dead) { G.deadT += dt; ctl.x = 0; ctl.fire = ctl.boost = false; this.buffer = 0; this.vine = this.limb = null; if (G.deadT > 2.1) { gameOver(); return; } }
     G.stop -= dt; dt = Math.min(dt, 0.1) * (G.dead ? 0.6 : G.stop > 0 && G.effects ? 0.25 : 1);
     const n = Math.max(1, Math.ceil(dt * 60 - 0.01)); for (let i = 0; i < n; i++) this.step(dt / n, ctl); this.look();
     G.shake = Math.max(0, G.shake - dt * 1.8); G.inv -= dt; G.beatT = G.hp > 0 && G.hp <= 30 ? (G.beatT || 0) - dt : 0; if (G.beatT < 0) { G.beatT = 1; Sound.beat(); }
@@ -46,7 +48,7 @@ const Swinger = {
   step(dt, c) {
     const P = Player, S = VINE, G = Game, base = Jungle.yaw(this.d); G.time += dt; this.tip += dt; this.hurtT -= dt; this.buffer -= dt; this.burst -= dt; this.lastT -= dt; this.kickT = Math.max(0, this.kickT - dt); this.recoil = Math.max(0, this.recoil - dt * 7);
     // 向き。押すのをやめると、川の流れる方へゆっくり戻る。飛んでいる間は、狙ったつるからそれないように保つ
-    P.yaw -= c.x * 1.7 * dt; let off = P.yaw - base; if (!c.x && (this.vine || this.sink > 0)) off *= Math.exp(-(Touch.on || freeLook ? 1.1 : 0.55) * dt); P.yaw = base + clamp(off, -0.72, 0.72); P.pitch = damp(clamp(P.pitch, -0.5, 0.5), 0, 1, dt);
+    P.yaw -= c.x * 1.7 * dt; let off = P.yaw - base; if (!c.x && (this.vine || this.limb || this.sink > 0)) off *= Math.exp(-(Touch.on || freeLook ? 1.1 : 0.55) * dt); P.yaw = base + clamp(off, -0.72, 0.72); P.pitch = damp(clamp(P.pitch, -0.5, 0.5), 0, 1, dt);
     const H = this.dir(P.yaw), R = [Math.cos(P.yaw), 0, -Math.sin(P.yaw)], v = this.vel, h = this.hand; this.fast = (c.boost || this.burst > 0) && !G.dead;
     if (this.sink > 0) this.climb(dt);
     else if (this.vine) {
@@ -58,9 +60,10 @@ const Swinger = {
       this.axis = this.axis.map((x, i) => damp(x, -u[i], 9, dt)); this.phase = V.dot(rel, H) / L; this.going = V.dot(v, H);
       if (this.going < 0 !== this.back) { this.back = this.going < 0; Sound.creak(0.6); }
       if (this.buffer > 0) this.release(H);
-    } else {
+    } else if (this.limb) this.walk(dt, c, H);
+    else {
       this.airT += dt; v[1] -= S.fall * dt; const vs = V.dot(v, R), hs = V.dot(v, H); if (!G.dead) for (let i = 0; i < 3; i++) v[i] += R[i] * clamp(-vs * 3.4, -S.steer, S.steer) * dt + H[i] * clamp(9.5 - hs, 0, 6) * dt * 0.8;
-      for (let i = 0; i < 3; i++) h[i] += v[i] * dt; const lean = V.norm([H[0] * -0.35, 1, H[2] * -0.35].map((x, i) => x + (i === 1 ? 0 : v[i] * 0.03))); this.axis = this.axis.map((x, i) => damp(x, lean[i], 5, dt)); if (!G.dead) this.reach();
+      for (let i = 0; i < 3; i++) h[i] += v[i] * dt; const lean = V.norm([H[0] * -0.35, 1, H[2] * -0.35].map((x, i) => x + (i === 1 ? 0 : v[i] * 0.03))); this.axis = this.axis.map((x, i) => damp(x, lean[i], 5, dt)); if (!G.dead) { this.reach(); if (!this.vine) this.perch(h, v, dt); }
       if (h[1] < 1.4) this.plunge();
     }
     // 岸の巨木より外へは出ない
@@ -82,6 +85,25 @@ const Swinger = {
   release(H) {
     const v = this.vel, S = VINE, f = V.dot(v, H), add = Math.max(f, S.leap) - f; this.buffer = 0; for (const i of [0, 2]) v[i] += H[i] * (f > -2 ? add : Math.min(add, 13)); v[1] = Math.max(v[1], -1) + S.hop; this.last = this.vine; this.lastT = 0.55; this.vine.sway = 1; this.vine = null; this.airT = 0; Sound.whoosh(0.7); Sound.rustle(1.4, 0);
   },
+  // ---- 枝の上 ----
+  // 足が枝の上の面を通りぬける時、横のずれが小さければ乗る。少し低くても、手をかけて登る
+  over(o, h) { const x = h[0] - o.a[0], z = h[2] - o.a[2], s = x * o.dir[0] + z * o.dir[2], u = -x * o.dir[2] + z * o.dir[0], w = Touch.on ? VINE.wideTouch : VINE.wide; return s > -0.9 && s < o.L + 0.5 && Math.abs(u) < w ? { s: clamp(s, 0.15, o.L - 0.15), y: Jungle.deck(o, s)[1], u } : null; },
+  hit(o, h, vy) { const q = vy <= 0 && this.over(o, h); return q && h[1] - VINE.foot <= q.y && h[1] > q.y - 0.4 ? q : null; },
+  perch(h, v) {
+    for (const o of Jungle.near(this.d, 24)) {
+      const q = this.hit(o, h, v[1]); if (!q) continue; const fresh = o !== this.lastLimb, low = q.y - (h[1] - VINE.foot); this.limb = this.lastLimb = o; this.along = q.s; this.side = q.u; this.lift = low; this.squat = Math.min(1, -v[1] / 16); this.pace = clamp(V.dot(v, o.dir), 0, 15) * (low > 1 ? 0.35 : 0.9); this.last = null;
+      Sound.thud(0.35 + this.squat * 0.3); Sound.rustle(1.8, 0); Game.addShake(0.10 + this.squat * 0.12); for (let i = 0; i < 9; i++) this.leaf(plus(h, [0, -VINE.foot, 0])); if (low > 1) Sound.creak(0.8);
+      if (fresh && this.airT > 0.2) this.hopped(); return;
+    }
+  },
+  walk(dt, c, H) {
+    const o = this.limb, S = VINE, want = c.slow ? 0 : this.fast ? S.dash : S.run, left = o.L - 0.3 - this.along; this.pace = damp(this.pace, want, 5, dt); this.pace = Math.min(this.pace, Math.max(0, left * 9)); this.along += this.pace * dt; this.side = damp(this.side, 0, 5, dt); this.lift = damp(this.lift, 0, 9, dt); this.squat = damp(this.squat, 0, 6, dt);
+    const was = Math.floor(this.stride); this.stride += this.pace * dt * 0.58; if (Math.floor(this.stride) !== was && this.pace > 2) { Sound.burst(0.16, 620, 240, 0.05, 'lowpass'); if (Math.random() < 0.3) this.leaf(plus(this.hand, [0, -S.foot, 0])); }
+    const p = Jungle.deck(o, this.along), R = [-o.dir[2], 0, o.dir[0]]; this.hand = [p[0] + R[0] * this.side, p[1] + S.foot - this.lift, p[2] + R[2] * this.side]; this.vel = o.dir.map((x) => x * this.pace); const k = this.pace * 0.012; this.axis = V.norm(this.axis.map((x, i) => damp(x, i === 1 ? 1 : o.dir[i] * k, 9, dt))); this.airT = 0; this.phase = this.going = 0;
+    if (this.buffer > 0) { this.buffer = 0; this.vel = this.spring(H); this.limb = null; this.tuckT = 1; Sound.whoosh(0.6); Sound.rustle(1.2, 0); for (let i = 0; i < 4; i++) this.leaf(plus(this.hand, [0, -S.foot, 0])); }
+  },
+  spring(H) { const f = Math.max(this.pace, VINE.hopRun); return [H[0] * f, VINE.jump, H[2] * f]; },
+  hopped() { this.hops++; if (this.limb) this.walked = (this.walked || 0) + 1; const p = 20 * Math.min(10, this.hops); Game.score += p; if (this.hops % 5 === 0) Game.sfx('飛び移り ' + this.hops + '連続', 1); },
   // つるの、手が届く所。届けば、握る点までの上からの長さを返す
   near(o, h, more = 0) { const r = (Touch.on ? VINE.reachTouch : VINE.reach) + more, l = o.p[1] - h[1]; return Math.hypot(h[0] - o.p[0], h[2] - o.p[2]) < r && l > 5 && l < o.L + 1.2 ? Math.min(l, o.L) : 0; },
   reach() {
@@ -89,13 +111,15 @@ const Swinger = {
   },
   grab(o, l) {
     const v = this.vel, H = this.dir(Player.yaw), f = V.dot(v, H), new1 = o !== this.last, k = Math.max(f, 13); this.vine = o; this.len = Math.max(l, 7); this.vel = [H[0] * k, Math.min(0, v[1] * 0.25), H[2] * k]; this.back = false; Sound.grab(); Game.addShake(0.12);
-    if (new1 && this.airT > 0.25) { this.hops++; const p = 20 * Math.min(10, this.hops); Game.score += p; if (this.hops % 5 === 0) Game.sfx('飛び移り ' + this.hops + '連続', 1); } for (let i = 0; i < 5; i++) this.leaf(this.hand);
+    if (new1 && this.airT > 0.25) this.hopped(); for (let i = 0; i < 5; i++) this.leaf(this.hand);
   },
   // いま放したら、どのつるに届くか。見ている方へまっすぐ飛ぶとして、先を計算する
   look() {
-    this.sure = false; this.aimed = null; if (Game.dead || this.sink > 0) return; const S = VINE, H = this.dir(Player.yaw), h = this.hand.slice(), v = this.vel.slice(), k = Math.floor(this.d / RIVER.row), list = [k, k + 1, k + 2].flatMap((n) => n < 0 ? [] : Jungle.vines(n)).filter((o) => o !== this.vine && !(o === this.last && this.lastT > 0));
-    if (this.vine) { const f = V.dot(v, H); if (f > 1) { const a = Math.max(0, S.leap - f); for (const i of [0, 2]) v[i] += H[i] * a; v[1] = Math.max(v[1], -1) + S.hop; } else { this.aimed = this.next(list, H); return; } }
-    const R = [H[2] * -1, 0, H[0]], dt = 0.03; for (let t = 0; t < 1.7 && h[1] > 1.4; t += dt) { v[1] -= S.fall * dt; const vs = V.dot(v, R); for (let i = 0; i < 3; i++) { v[i] -= R[i] * clamp(vs * 3.4, -S.steer, S.steer) * dt; h[i] += v[i] * dt; } const o = list.find((o) => this.near(o, [h[0], h[1] - 0.7, h[2]], -0.5)); if (o) { this.aimed = o; this.sure = true; return; } }
+    this.sure = false; this.aimed = this.mark = null; if (Game.dead || this.sink > 0) return; const S = VINE, H = this.dir(Player.yaw), h = this.hand.slice(), v = this.vel.slice(), k = Math.floor(this.d / RIVER.row), list = [k, k + 1, k + 2].flatMap((n) => n < 0 ? [] : Jungle.vines(n)).filter((o) => o !== this.vine && !(o === this.last && this.lastT > 0));
+    if (this.vine) { const f = V.dot(v, H); if (f > 1) { const a = Math.max(0, S.leap - f); for (const i of [0, 2]) v[i] += H[i] * a; v[1] = Math.max(v[1], -1) + S.hop; } else { this.aimed = this.next(list, H); return; } } else if (this.limb) this.spring(H).forEach((x, i) => { v[i] = x; });
+    const trees = Jungle.near(this.d + 10, 34).filter((o) => o !== this.limb);
+    const R = [H[2] * -1, 0, H[0]], dt = 0.03; for (let t = 0; t < 1.7 && h[1] > 1.4; t += dt) { v[1] -= S.fall * dt; const vs = V.dot(v, R); for (let i = 0; i < 3; i++) { v[i] -= R[i] * clamp(vs * 3.4, -S.steer, S.steer) * dt; h[i] += v[i] * dt; } const o = list.find((o) => this.near(o, [h[0], h[1] - 0.7, h[2]], -0.5)); if (o) { this.aimed = o; this.sure = true; return; }
+      for (const o of trees) { const q = this.hit(o, h, v[1]); if (q && Math.abs(q.u) < VINE.wide - 0.35 && q.s > 0.2 && h[1] - VINE.foot > q.y - 1.4) { this.mark = { o, s: q.s }; this.sure = true; return; } } }
     this.aimed = this.next(list, H);
   },
   next(list, H) { let b = null, m = 0.5; for (const o of list) { const w = minus(o.p, this.hand), l = Math.hypot(w[0], w[2]); if (l < 9 || l > 34) continue; const a = Math.acos(clamp((w[0] * H[0] + w[2] * H[2]) / l, -1, 1)) + Math.max(0, l - 24) * 0.05; if (a < m) { m = a; b = o; } } return b; },
@@ -103,12 +127,12 @@ const Swinger = {
   leaf(p) { this.bits.push({ p: plus(p, [Math.random() - 0.5, Math.random() * 2, Math.random() - 0.5]), v: [Math.random() * 3 - 1.5, 1, Math.random() * 3 - 1.5].map((x, i) => x + this.vel[i] * 0.2), t: 0, life: 1.4, s: 0.18, q: Q.yaw(Math.random() * 6), hot: false }); },
   plunge() {
     if (Game.dead) { if (!this.wet) { this.wet = true; this.splash(this.hand, 1.2); } this.vel = [0, -1, 0]; return; } this.wet = false; this.splash(this.hand, 1.3); this.lost++; this.hops = 0; Game.inv = 0; this.hurt(15, this.hand); if (Game.dead) return;
-    const k = Math.max(0, Math.round(this.d / RIVER.row)), o = Jungle.vines(k).find((o) => o.main); this.sink = 1.5; this.sinkFrom = this.hand.slice(); this.rise = o; Game.inv = 3;
+    const k = Math.max(0, Math.round(this.d / RIVER.row)), t = Jungle.near(this.d, 40).filter((o) => o.run).sort((a, b) => Math.abs(-(a.a[2] + a.b[2]) / 2 - this.d) - Math.abs(-(b.a[2] + b.b[2]) / 2 - this.d))[0], o = Jungle.vines(k).find((o) => o.main) || t; this.sink = 1.5; this.sinkFrom = this.hand.slice(); this.rise = o; Game.inv = 3;
   },
   // 川から、つるをつかんで登り直す
   climb(dt) {
-    const o = this.rise, was = this.sink; this.sink -= dt; const t = clamp(1 - this.sink / 1.5, 0, 1), y0 = -1.6, to = [o.p[0], o.p[1] - 15, o.p[2]], a = smooth(0, 0.45, t), b = smooth(0.35, 1, t); this.hand = [lerp(this.sinkFrom[0], to[0], a), lerp(y0, to[1], b), lerp(this.sinkFrom[2], to[2], a)]; this.vel = [0, 0, 0]; this.axis = [0, 1, 0]; if (was > 0.95 && this.sink <= 0.95) this.splash(to, 0.8);
-    if (this.sink <= 0) { this.sink = 0; this.vine = o; this.len = 15; const H = this.dir(Player.yaw); this.vel = H.map((x) => x * 14); this.last = null; Sound.grab(); }
+    const o = this.rise, was = this.sink; this.sink -= dt; const t = clamp(1 - this.sink / 1.5, 0, 1), y0 = -1.6, to = o.p ? [o.p[0], o.p[1] - 15, o.p[2]] : plus(Jungle.deck(o, o.L * 0.4), [-o.dir[2] * 1.5 * o.side * (1 - smooth(0.75, 1, t)), VINE.foot, 0]), a = smooth(0, 0.45, t), b = smooth(0.35, 1, t); this.hand = [lerp(this.sinkFrom[0], to[0], a), lerp(y0, to[1], b), lerp(this.sinkFrom[2], to[2], a)]; this.vel = [0, 0, 0]; this.axis = [0, 1, 0]; if (was > 0.95 && this.sink <= 0.95) this.splash(to, 0.8);
+    if (this.sink <= 0 && !o.p) { this.sink = 0; this.limb = this.lastLimb = o; this.along = o.L * 0.4; this.side = this.lift = this.squat = 0; this.pace = 2; this.last = null; Sound.thud(0.3); } else if (this.sink <= 0) { this.sink = 0; this.vine = o; this.len = 15; const H = this.dir(Player.yaw); this.vel = H.map((x) => x * 14); this.last = null; Sound.grab(); }
   },
 
   // ---- 撃つ、蹴る ----
@@ -129,6 +153,7 @@ const Swinger = {
     for (const b of this.bolts) {
       b.t += dt; if (b.mine) { const e = this.foes.find((e) => e.hp > 0 && close(b, e.p, e.r)); if (e) { b.t = 99; this.spark(b.p, 5, 8, e.v); Sound.clank(); this.harm(e, 1, b.v.map((x) => x * 0.03)); continue; } } else if (this.sink <= 0 && close(b, P.p, 0.85)) { b.t = 99; this.hurt(b.damage, P.p); continue; }
       b.p = plus(b.p, b.v, dt); const y = Jungle.floor(b.p[0], b.p[2]); if (b.p[1] < Math.max(0, y)) { if (y < 0) for (let i = 0; i < 4; i++) this.drops.push({ p: [b.p[0], 0.1, b.p[2]], v: [Math.random() - 0.5, 3 + Math.random() * 3, Math.random() - 0.5], t: 0, life: 0.6, r: 0.3, s: Math.random() }); else this.spark(b.p, 3, 5); b.t = 99; continue; }
+      for (const o of Jungle.near(-b.p[2], 14)) { const q = this.over(o, b.p); if (q && Math.abs(q.u) < o.r && b.p[1] < q.y && b.p[1] > q.y - o.r * 2) { this.chips(b.p, 3); b.t = 99; } }
       const k = Math.round(-b.p[2] / RIVER.row), o = Jungle.row(Math.max(0, k)); if (Math.hypot(b.p[0] - o.x, b.p[2] - o.z) < o.r || Math.hypot(b.p[0] - o.X, b.p[2] - o.z) < o.R) { this.chips(b.p, 3); b.t = 99; }
     } this.bolts = this.bolts.filter((b) => b.t <= b.life);
   },
@@ -140,7 +165,10 @@ const Swinger = {
     this.foes.push(e);
   },
   // 見張りを、先の木の台に立たせる
-  post(e) { let k = Math.floor(this.d / RIVER.row) + 3 + (Math.random() * 3 | 0); while (this.foes.some((o) => o !== e && o.kind === 'guard' && o.k === k)) k++; const o = Jungle.row(k), s = -o.s; Object.assign(e, { k, s, base: [o.c + s * 15.2, 11.6 + (e.seed % 1) * 2.5, o.z + 0.4], windup: 0 }); e.p = plus(e.base, [0, 1.15, 0]); e.v = [0, 0, 0]; e.cool = 0.8 + Math.random(); },
+  post(e) {
+    const T = Jungle.near(this.d + 76, 42).filter((o) => o !== this.limb && -o.a[2] > this.d + 34 && !this.foes.some((f) => f !== e && f.limb === o)); e.limb = null;      // 枝の上で待つ兵もいる
+    if (T.length && Math.random() < 0.85) { const o = T[Math.random() * T.length | 0], p = Jungle.deck(o, o.L * 0.72); Object.assign(e, { limb: o, k: -1, s: 1, base: p, windup: 0, p: plus(p, [0, 1.15, 0]), v: [0, 0, 0], cool: 0.8 + Math.random() }); return; }
+    let k = Math.floor(this.d / RIVER.row) + 3 + (Math.random() * 3 | 0); while (this.foes.some((o) => o !== e && o.kind === 'guard' && o.k === k)) k++; const o = Jungle.row(k), s = -o.s; Object.assign(e, { k, s, base: [o.c + s * 15.2, 11.6 + (e.seed % 1) * 2.5, o.z + 0.4], windup: 0 }); e.p = plus(e.base, [0, 1.15, 0]); e.v = [0, 0, 0]; e.cool = 0.8 + Math.random(); },
   think(e, dt) {
     const P = Player, G = Game, n = G.wave, live = !G.dead && this.sink <= 0; e.t += dt; e.cool -= dt; e.flash -= dt; const w = minus(P.p, e.p), l = V.len(w), was = e.p.slice();
     const fire = (sp, miss, dmg) => { const t = l / sp, to = plus(P.p, [P.v[0], P.v[1] * 0.4, P.v[2]], t * 0.85), d = V.norm(minus(to, e.p).map((x) => x + (Math.random() - 0.5) * 2 * miss)); this.bolts.push({ p: plus(e.p, d, 1.2), v: d.map((x) => x * sp), t: 0, life: 90 / sp, mine: false, damage: dmg }); Sound.shot(clamp(1 - l / 90, 0.15, 0.6)); e.kickback = 1; };
@@ -177,7 +205,7 @@ const Swinger = {
   // ---- 描く ----
   // 人の形。骨盤の位置と向きから、手足の関節を求めて並べる。手と足の行き先は、手は世界の点、足は体から見た点
   figure(n, p, q, o, look) {
-    const s = VINE.size, at = (v) => plus(p, Q.rot(q, v.map((x) => x * s))), way = (v) => Q.rot(q, v), J = Jungle, back = way([0, 0, 1]);
+    const s = VINE.size * (o.size || 1), at = (v) => plus(p, Q.rot(q, v.map((x) => x * s))), way = (v) => Q.rot(q, v), J = o.to || Jungle, back = way([0, 0, 1]);
     const joint = (a, b, l1, l2, hint) => { l1 *= s; l2 *= s; let w = minus(b, a), l = V.len(w) || 1e-3; const u = w.map((x) => x / l); l = clamp(l, Math.abs(l1 - l2) + 0.02, l1 + l2 - 0.004); const c = (l1 * l1 + l * l - l2 * l2) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - c * c)); let k = minus(hint, u.map((x) => x * V.dot(hint, u))); k = V.norm(k); const m = plus(plus(a, u, c), k, h); return [m, plus(a, u, l)]; };
     J.put(n + 'Torso', p, q, s, look); if (!o.noHead) J.put(n + 'Head', at([0, 0.60, 0.0]), Q.mul(q, Space.turnTo(o.headYaw || 0, o.headPitch || 0, 0)), s, look);
     const arm = (sd, to, hint) => { const a = at([sd * 0.185, 0.455, 0.01]), [m, e] = joint(a, to, 0.30, 0.30, way(hint || [sd * 0.5, -0.6, 0.6])); J.put(n + 'Arm', a, Q.basis(minus(m, a), back), s, look); J.put(n + 'Fore', m, Q.basis(minus(e, m), back), s, look); return e; };
@@ -199,11 +227,13 @@ const Swinger = {
       if (o === this.vine) { this.rope(o.p, this.hand, 0.044, Math.max(1.5, o.L - this.len)); continue; } if (this.sink > 0 && o === this.rise) { this.rope(o.p, [o.p[0], Math.max(0.2, o.p[1] - 26), o.p[2]]); continue; } o.sway = Math.max(0, o.sway - dt * 0.35); const w = o.sway * o.sway * 0.45, a = Math.sin(t * 1.3 + o.s * 9) * 0.02 - Math.sin((1 - o.sway) * 9) * w, b = Math.sin(t * 0.9 + o.s * 5) * 0.02; this.rope(o.p, plus(o.p, V.norm([b, -1, a]), o.L));
       if (o === this.aimed && !G.dead) { const y = clamp(this.hand[1] - 1, o.p[1] - o.L + 1, o.p[1] - 8), q = [o.p[0], y, o.p[2]], g = this.sure ? [0.4, 2.2, 0.7] : [0.5, 0.42, 0.16]; X.light(q, this.sure ? 0.16 : 0.10, g, 0, [0, this.sure ? 4.5 : 3, 0]); if (this.sure) X.light(q, 2.4 + Math.sin(t * 12) * 0.3, [0.05, 0.34, 0.10]); }
     }
+    if (this.mark && !G.dead) for (let i = -2; i < 3; i++) { const q = Jungle.deck(this.mark.o, clamp(this.mark.s + i * 0.7, 0, this.mark.o.L)); X.light(plus(q, [0, 0.12, 0]), 0.13, [0.4, 2.2, 0.7], 0, plus([0, 0, 0], this.mark.o.dir, 0.3)); if (!i) X.light(plus(q, [0, 0.4, 0]), 1.7 + Math.sin(t * 12) * 0.25, [0.05, 0.34, 0.10]); }      // 降りられる枝
     for (let k = Math.max(0, k0 - 1); k <= k0 + 5; k++) { const o = Jungle.row(k); for (let i = 0; i < 4; i++) { const w = (o.w * 17 + i * 0.618) % 1, u = -12 + i * 7.5 + w * 3; Jungle.put('bloom', [o.c + u, Jungle.bough(o, u) + (i & 1 ? 0.45 : -0.5), o.z + (i & 1 ? -0.2 : -0.6)], Space.turnTo(w * 6, i & 1 ? 0 : -1.4, 0), 1.0 + w * 0.7, { seed: w }); } }
     // 主人公
-    const blink = G.inv > 0 && this.sink <= 0 && Math.sin(t * 50) > 0.2 ? 0.16 : 0, look = { flash: blink, seed: 5 }, dead = G.dead ? G.deadT * 3 : 0, q0 = Q.mul(Q.up(A), Space.turnTo(this.yaw, 0, 0)), T = this.tuck, air = this.vine || this.sink > 0 ? 0 : 1; this.airK = damp(this.airK || 0, air, 9, dt); const kk = smooth(0, 0.12, this.kickT) * (this.kickT > 0 ? 1 : 0), pitchB = this.vine ? T * 0.42 : -0.28 * this.airK, q = Q.mul(q0, Space.turnTo(0, pitchB + dead, 0)), pelvis = plus(P.p, Q.rot(q, [0, -0.34 * VINE.size, 0]));
-    const run = Math.sin(this.airT * 7), sw = this.airK, mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k)), hang = (s) => [s * 0.10, -0.74 + 0.10 * s * 0.5 + Math.max(0, T) * 0.12, lerp(0.34, -0.52, (T + 1) / 2) + s * 0.10], fly = (s) => [s * 0.14, -0.62, -0.10 - s * 0.42 * (0.7 + 0.3 * run)], kickL = (s) => [s * 0.09, -0.26, -0.80], legL = mix(mix(hang(-1), fly(-1), sw), kickL(-1), kk), legR = mix(mix(hang(1), fly(1), sw), kickL(1), kk);
-    const H = this.dir(this.yaw), grip = this.vine || this.sink > 0 ? this.hand : plus(plus(pelvis, Q.rot(q, [0, 1, 0]), 0.9), H, 0.55), aimD = this.sight(), here = Q.rot(Q.inv(q), aimD);
+    const blink = G.inv > 0 && this.sink <= 0 && Math.sin(t * 50) > 0.2 ? 0.16 : 0, look = { flash: blink, seed: 5 }, dead = G.dead ? G.deadT * 3 : 0, q0 = Q.mul(Q.up(A), Space.turnTo(this.yaw, 0, 0)), T = this.tuck, air = this.vine || this.limb || this.sink > 0 ? 0 : 1; this.airK = damp(this.airK || 0, air, 9, dt); const kk = smooth(0, 0.12, this.kickT) * (this.kickT > 0 ? 1 : 0), pitchB = this.vine ? T * 0.42 : -0.28 * this.airK, q = Q.mul(q0, Space.turnTo(0, pitchB + dead, 0)), pelvis = plus(P.p, Q.rot(q, [0, -0.34 * VINE.size, 0]));
+    this.footK = damp(this.footK || 0, this.limb ? 1 : 0, 14, dt); const run = Math.sin(this.airT * 7), sw = this.airK, mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k)), hang = (s) => [s * 0.10, -0.74 + 0.10 * s * 0.5 + Math.max(0, T) * 0.12, lerp(0.34, -0.52, (T + 1) / 2) + s * 0.10], fly = (s) => [s * 0.14, -0.62, -0.10 - s * 0.42 * (0.7 + 0.3 * run)], kickL = (s) => [s * 0.09, -0.26, -0.80], fk = this.footK, go = clamp((this.pace || 0) / 6, 0, 1), sq = this.limb ? this.squat * 0.34 : 0, trot = (s) => { const a = this.stride * Math.PI + (s > 0 ? Math.PI : 0); return [s * 0.10, -0.87 + sq + Math.max(0, Math.sin(a)) * 0.40 * go + go * 0.04, lerp(-0.06 + s * 0.16, -Math.cos(a) * 0.52, go)]; }, legL = mix(mix(mix(hang(-1), fly(-1), sw), trot(-1), fk), kickL(-1), kk), legR = mix(mix(mix(hang(1), fly(1), sw), trot(1), fk), kickL(1), kk);
+    if (this.limb) pelvis[1] += (Math.abs(Math.sin(this.stride * Math.PI)) * 0.09 * go - sq) * VINE.size;
+    const H = this.dir(this.yaw), grip = this.limb ? plus(pelvis, Q.rot(q, [-0.34, 0.22 + 0.10 * go, -0.12 - Math.cos(this.stride * Math.PI) * 0.42 * go].map((x) => x * VINE.size))) : this.vine || this.sink > 0 ? this.hand : plus(plus(pelvis, Q.rot(q, [0, 1, 0]), 0.9), H, 0.55), aimD = this.sight(), here = Q.rot(Q.inv(q), aimD);
     if (this.sink <= 0 || this.hand[1] > 0) this.figure('hero', inside ? plus(pelvis, fwd, 0.12) : pelvis, q, { L: grip, hintL: [-1, -0.1, 0.3], gun: G.dead ? null : aimD, R: G.dead ? plus(pelvis, Q.rot(q, [0.6, 0.7, -0.2])) : null, kick: this.recoil, legL, legR, headYaw: clamp(Math.atan2(-here[0], -here[2]), -0.9, 0.9), headPitch: clamp(Math.asin(clamp(here[1], -1, 1)) - pitchB * 0.5, -0.5, 0.5), noHead: inside && c.back < 0.4, noLegs: inside && c.back < 0.2 && T < 0 }, look);
     if (this.recoil > 0.55) X.light(plus(this.shoulder(), aimD, 1.1), 0.5, [1.6, 3.2, 4.4]);
     for (const e of this.foes) this.show(e, t, dt); for (const e of this.wrecks) this.show(e, t, dt, true);
@@ -220,7 +250,7 @@ const Swinger = {
     if (e.windup > 0) X.light(plus(e.p, [0, 0.5, 0]), 0.8, [1.2, 0.3, 0.04]);
     const g = Q.mul(Q.yaw(e.yaw), tumble), pel = plus(e.p, Q.rot(g, [0, -0.25 * s, 0])), at = (v) => plus(pel, Q.rot(g, v.map((x) => x * s))), w = minus(Player.p, e.p), hp = clamp(Math.asin(clamp(w[1] / (V.len(w) || 1), -1, 1)), -0.7, 0.7);
     if (dead) { const k = Math.sin(e.t * 9); this.figure('raid', pel, g, { L: at([-0.6, 0.7 + k * 0.2, 0.1]), R: at([0.6, 0.6 - k * 0.2, -0.2]), legL: [-0.25, -0.65, -0.35 + k * 0.2], legR: [0.25, -0.6, 0.3 - k * 0.2] }, look); return; }
-    if (e.kind === 'guard') { const f = Space.turnTo(e.yaw, hp, 0), sh = at([0.13, 0.50, -0.10]), pt = (v) => plus(sh, Q.rot(f, v.map((x) => x * s))); this.figure('raid', pel, g, { L: pt([0, -0.03, -0.42]), R: pt([0, -0.12, -0.02]), hintR: [0.8, -0.6, 0.2], legL: [-0.17, -0.86, -0.12], legR: [0.18, -0.85, 0.16], headPitch: hp }, look); Jungle.put('rifle', sh, f, s, look); const Yk = Jungle.row(e.k); Jungle.put('perch', plus(e.base, [0, 0, 0]), Q.yaw(e.s * Math.PI / 2), [1, 1, 1.15], { seed: Yk.w * 9 }); return; }
+    if (e.kind === 'guard') { const f = Space.turnTo(e.yaw, hp, 0), sh = at([0.13, 0.50, -0.10]), pt = (v) => plus(sh, Q.rot(f, v.map((x) => x * s))); this.figure('raid', pel, g, { L: pt([0, -0.03, -0.42]), R: pt([0, -0.12, -0.02]), hintR: [0.8, -0.6, 0.2], legL: [-0.17, -0.86, -0.12], legR: [0.18, -0.85, 0.16], headPitch: hp }, look); Jungle.put('rifle', sh, f, s, look); if (e.limb) return; const Yk = Jungle.row(e.k); Jungle.put('perch', plus(e.base, [0, 0, 0]), Q.yaw(e.s * Math.PI / 2), [1, 1, 1.15], { seed: Yk.w * 9 }); return; }
     // つるを渡る兵
     const strike = e.lunge > 0, air = !e.rope, f = e.f || 0, gp = e.rope && !strike ? plus(e.p, [0, 1.15, 0]) : at([-0.35, 0.95, -0.35]), tk = clamp(f * 3, -1, 1), kn = strike ? at([0.15, 0.35, -0.62]) : e.windup > 0 ? at([0.45, 0.95, 0.1]) : at([0.42, 0.10, -0.30]); if (e.rope && !strike) this.rope(e.rope, gp, 0.042, 3);
     this.figure('raid', pel, Q.mul(g, Space.turnTo(0, strike ? -0.5 : tk * 0.3, 0)), { L: gp, hintL: [-1, -0.1, 0.3], R: kn, legL: air || strike ? [-0.14, -0.6, 0.30] : [-0.1, -0.76, -tk * 0.4], legR: air || strike ? [0.14, -0.58, -0.40] : [0.1, -0.7, -tk * 0.4 + 0.12] }, look); const kd = Q.rot(g, strike ? [0, 0.25, -1] : [0, 0.9, -0.45]); Jungle.put('knife', kn, Q.basis(kd, Q.rot(g, [0, 0, 1])), s * 1.25, look);
@@ -234,7 +264,8 @@ const Swinger = {
   },
   tips() {
     const T = Touch.on, G = Game, snake = this.foes.find((e) => e.kind === 'snake'), near = this.foes.find((e) => e.kind === 'raider' && e.windup > 0), J = T ? '「飛ぶ」' : 'スペース'; if (this.sink > 0) return '<b>川へ落ちた！</b>つるが光った時に放すと、次のつるに届く';
-    return snake && snake.windup > 0 && G.kills < 40 ? '<b>かみつきが来る！</b>左右へ動くか、別のつるへ飛べ' : near && G.kills < 10 ? '<b>斬りかかってくる！</b>飛んでかわすか、先に撃て' : this.hops < 3 && this.tip < 40 ? `<b>${this.sure ? 'いまだ！' : 'つるが光ったら'}</b>${J}で放して、次のつるへ飛び移る` : this.hops < 7 && this.lost < 3 ? `<b>行き先</b>${T ? 'スティックの左右' : '← → かマウス'}で、見ている方へ揺れて飛ぶ` : G.kills < 3 ? (T ? '<b>片手で撃てる</b>揺れながら「ビーム」' : '<b>片手で撃てる</b>クリックか E') : G.kills < 6 && this.tip < 70 ? '<b>コツ</b>勢いよく敵にぶつかると、蹴り飛ばせる' : '';
+    if (this.limb) { const end = this.limb.L - this.along < 3; if ((this.walked || 0) < 4 || this.lost > 2 && this.sure) return `<b>${this.sure ? 'いまだ！' : end ? '枝の先だ' : '木の上を走れ'}</b>${this.sure ? J + 'で、光った所へ跳べる' : end ? (T ? 'スティックの左右' : '← →') + 'で向きを合わせ、光ったら' + J : '次の枝やつるが光ったら、' + J + 'で跳ぶ'}`; }
+    return snake && snake.windup > 0 && G.kills < 40 ? '<b>かみつきが来る！</b>左右へ動くか、別のつるへ飛べ' : near && G.kills < 10 ? '<b>斬りかかってくる！</b>飛んでかわすか、先に撃て' : this.hops < 3 && this.tip < 40 ? `<b>${this.sure ? 'いまだ！' : 'つるが光ったら'}</b>${J}で放して、${this.mark ? '木の枝へ飛び降りる' : '次のつるへ飛び移る'}` : this.hops < 7 && this.lost < 3 ? `<b>行き先</b>${T ? 'スティックの左右' : '← → かマウス'}で、見ている方へ揺れて飛ぶ` : G.kills < 3 ? (T ? '<b>片手で撃てる</b>揺れながら「ビーム」' : '<b>片手で撃てる</b>クリックか E') : G.kills < 6 && this.tip < 70 ? '<b>コツ</b>勢いよく敵にぶつかると、蹴り飛ばせる' : '';
   },
   ready() { return this.sure ? 1 : 0; },
 };

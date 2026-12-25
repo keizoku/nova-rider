@@ -31,7 +31,8 @@ const Jungle = {
   cx: (z) => 16 * Math.sin(z * 0.009) + 7 * Math.sin(z * 0.021 + 1) - 5.89,
   floor(x, z) { const a = Math.abs(x - this.cx(z) + 1.4 * Math.sin(z * 0.13) + 0.9 * Math.sin(z * 0.31 + Math.sign(x - this.cx(z)) * 1.7)); return -1.7 + 3 * smooth(8.5, 14.5, a) + 3.4 * smooth(17, 60, a) + smooth(10, 17, a) * (0.7 * Math.sin(x * 0.09 + z * 0.05) + 0.35 * Math.sin(x * 0.23 - z * 0.19)); },
   yaw(d) { const z = -d; return Math.atan(16 * 0.009 * Math.cos(z * 0.009) + 7 * 0.021 * Math.cos(z * 0.021 + 1)); },
-  clear(seed) { this.seed = seed; this.way = []; this.hung.clear(); this.trees.clear(); this.last = this.was = null; },
+  groves: new Map(),
+  clear(seed) { this.seed = seed; this.way = []; this.hung.clear(); this.trees.clear(); this.groves.clear(); this.last = this.was = null; },
 
   // ---- 川に沿った並び。k 番目の列に、枝を張り出す巨木と、つるがある ----
   row(k) {
@@ -40,12 +41,26 @@ const Jungle = {
   },
   bough(o, u) { const t = clamp((o.s * u + 14) / 33, 0, 1); return o.top + 1.3 * Math.sin(t * Math.PI) - 1.6 * t; },      // 枝の高さ
   // 必ず通れる道。となりの列へは、1つ横までしか動かない
-  main(k) { const W = this.way; if (k < 0) return 0; while (W.length <= k) { const n = W.length, a = n ? W[n - 1] : 0, t = this.rnd(n, 9, 400); W.push(n < 4 ? 0 : clamp(a + (t < 0.36 ? -1 : t > 0.64 ? 1 : 0), -1, 1)); } return W[k]; },
+  main(k) { const W = this.way; if (k < 0) return 0; while (W.length <= k) { const n = W.length, a = n ? W[n - 1] : 0, g = this.run(n), t = n > g.s && n <= g.e ? 0.5 : this.rnd(n, 9, 400); W.push(n < 4 ? 0 : clamp(a + (t < 0.36 ? -1 : t > 0.64 ? 1 : 0), -1, 1)); } return W[k]; },
   vines(k) {
     let v = this.hung.get(k); if (v) return v; v = []; const o = this.row(k), m = this.main(k);
-    for (const i of [-1, 0, 1]) { if (i !== m && this.rnd(k, i + 20, 401) > 0.46) continue; const u = i * RIVER.lane + (this.rnd(k, i + 20, 402) - 0.5) * 2, q = o.z + (this.rnd(k, i + 20, 403) - 0.5) * 2; v.push({ k, i, u, main: i === m, p: [o.c + u, this.bough(o, u) - 0.35, q], L: 17.5 + this.rnd(k, i + 20, 404) * 3, s: this.rnd(k, i + 20, 405), sway: 0 }); }
+    const g = this.run(k); for (const i of [-1, 0, 1]) { if (i === m && k > g.s && k < g.e) continue; if (i !== m && this.rnd(k, i + 20, 401) > 0.46) continue; const u = i * RIVER.lane + (this.rnd(k, i + 20, 402) - 0.5) * 2, q = o.z + (this.rnd(k, i + 20, 403) - 0.5) * 2; v.push({ k, i, u, main: i === m, p: [o.c + u, this.bough(o, u) - 0.35, q], L: 17.5 + this.rnd(k, i + 20, 404) * 3, s: this.rnd(k, i + 20, 405), sway: 0 }); }
     if (this.hung.size > 80) for (const n of this.hung.keys()) if (n < k - 12) this.hung.delete(n); this.hung.set(k, v); return v;
   },
+  // ---- 川の中に立つ、上に乗れる木 ----
+  // 9列ごとに、つるの代わりに木が並ぶ区間がある。s 列のつるから枝へ降り、枝を渡って、e 列のつるへ移る
+  run(k) { const b = Math.floor(k / 9), s = b * 9 + (b ? 2 : 1) + (this.rnd(b, 3, 410) * 2 | 0); return { b, s, e: s + (this.rnd(b, 3, 411) < 0.5 ? 3 : 4) }; },
+  limbs(b) {
+    let v = this.groves.get(b); if (v) return v; v = []; if (b < 0) return v; const S = RIVER.row, r = (n, m) => this.rnd(b * 31 + n, 7, 412 + m);
+    const add = (d0, d1, u, y, w, run) => { const at = (d, y) => [this.cx(-d) + u, y, -d], a = at(d0, y), e = at(d1, y + (r(w * 99 | 0, 5) - 0.5) * 0.5), t = minus(e, a), L = Math.hypot(t[0], t[2]); v.push({ a, b: e, L, dir: [t[0] / L, 0, t[2] / L], w, run, side: w < 0.5 ? -1 : 1, r: 0.76 + w * 0.12 }); };
+    const g = this.run(b * 9), n = g.e - g.s, D = n * S, W = n === 3 ? [1.35, 1, 0.8] : [1.25, 0.95, 1, 0.8], sum = W.reduce((x, y) => x + y), all = D - 8.5 - 5 - 7.6 * (n - 1); let d = g.s * S + 8.5;
+    W.forEach((q, i) => { const l = all * q / sum, u = this.main(g.s) * RIVER.lane + (r(i, 0) - 0.5) * (i && i < n - 1 ? 4.4 : 1.6); add(d, d + l, u, 9.7 + (r(i, 1) - 0.5) * 1.1, r(i, 2), true); d += l + 7.6; });
+    for (let k = b * 9; k < b * 9 + 8; k++) { if (k < 2 || k >= g.s - 1 && k <= g.e || r(k % 9 + 10, 0) > 0.42) continue; const c = [-1, 0, 1].filter((i) => i !== this.main(k) && i !== this.main(k + 1)), i = c[c.length * r(k % 9 + 10, 1) | 0]; if (i === undefined) continue; add(k * S + 5, k * S + 17.5, i * RIVER.lane, 9.6 + r(k % 9 + 10, 2) * 0.8, r(k % 9 + 10, 3), false); }      // 道からそれた所にも、1本ずつ立つ
+    this.groves.set(b, v); return v;
+  },
+  near(d, R = 60) { const o = []; for (let b = Math.floor((d - R) / (9 * RIVER.row)); b <= Math.floor((d + R) / (9 * RIVER.row)); b++) for (const l of this.limbs(b)) if (-l.b[2] > d - R && -l.a[2] < d + R) o.push(l); return o; },
+  // 枝の上の面。s は根もと側の端からの長さ
+  deck(o, s) { const t = clamp(s / o.L, 0, 1); return [lerp(o.a[0], o.b[0], t), lerp(o.a[1], o.b[1], t), lerp(o.a[2], o.b[2], t)]; },
   tree(i, k) {      // 奥の木
     const key = i * 100003 + k; let t = this.trees.get(key); if (t !== undefined) return t; const C = 17, r = (n) => this.rnd(i, k, n), x = (i + 0.1 + r(1) * 0.8) * C, z = (k + 0.1 + r(2) * 0.8) * C; t = null;
     if (Math.abs(x - this.cx(z)) > 28 && r(3) < 0.62) { const b = r(4); t = { x, z, r: 0.7 + b * b * 2.0, h: 36 + r(5) * 22, a: r(6) * 6.28, s: r(7), y: this.floor(x, z) }; } if (this.trees.size > 9000) this.trees.clear(); this.trees.set(key, t); return t;
@@ -81,6 +96,13 @@ const Jungle = {
       if (near < (low ? 70 : 130)) for (let i = 0; i < (low ? 5 : 10); i++) { const w = frac(i * 0.618 + o.w * 5), u = i & 1 ? 12.5 + w * 6 : -11 - w * 3, q = at(u), l = 6 + frac(w * 7) * 13; put('stick', q[0], q[1], q[2] + (w - 0.5), 0.045 + w * 0.05, l, 0.045 + w * 0.05, Q.up([(w - 0.5) * 0.12, -1, (frac(w * 3) - 0.5) * 0.12]), w); if (i % 3 === 0) put('bough', q[0], q[1] - l * 0.6, q[2], 1.6, 2, 2, Q.up([0.2, -1, 0.1]), w); }      // 飾りの細いつる
       if (near < 80) for (const [x, z, r, a0] of [[o.x, o.z, o.r, o.a], [o.X, o.z, o.R, o.a + 1]]) for (let i = 0; i < 7; i++) { const a = a0 + i * 0.9, R = r * 1.8 + 0.4 + frac(i * 0.31 + o.w) * 0.8, px = x + Math.cos(a) * R, pz = z + Math.sin(a) * R, h = this.floor(px, pz), s = 1.2 + frac(i * 0.43 + o.w) * 1.1; if (h > 0.1) put('fern', px, h - 0.05, pz, s, s, s, turn(a, 0, 0), frac(i * 0.29 + o.w)); const hy = 4 + i * 2.3; put('fern', x + Math.cos(a) * r * 0.9, y + hy, z - Math.sin(a) * r * 0.9, 0.8, 0.8, 0.8, turn(a, -0.9, 0), w0(i, o.w)); }      // 根もとと幹のシダ
     }
+    for (const o of this.near(-Z + far * 0.4, far * 0.62)) {      // 上に乗れる木。水から立つ幹が、前と後ろへ太い枝を張る
+      const at = (s, down) => { const p = this.deck(o, s); p[1] -= down; return p; }, m = at(o.L / 2, 1.2), sd = o.side, R = [-o.dir[2], 0, o.dir[0]], foot = [m[0] + R[0] * sd * 0.9, this.floor(m[0], m[2]) - 0.5, m[2]]; if (!see(m[0], m[2], far, 24)) continue; const l = Math.hypot(m[0] - X, m[2] - Z);
+      span('log', foot, plus(m, [0, 0.1, 0]), 1.05, o.w); for (let i = 0; i < 5; i++) { const a = i * 1.257 + o.w * 6; span('log', [foot[0] + Math.cos(a) * 2.2, foot[1], foot[2] + Math.sin(a) * 2.2], [foot[0] + (m[0] - foot[0]) * 0.35 + Math.cos(a) * 0.6, 3.3, foot[2] + Math.sin(a) * 0.6], 0.26, frac(o.w + i * 0.3)); }
+      for (const h of [-1, 1]) span('log', at(o.L / 2, o.r * 0.98), at(o.L / 2 * (1 + h) + h * 0.1, o.r * 0.83), o.r, o.w);
+      if (l < (low ? 80 : 140)) for (let i = 0; i < (low ? 8 : 14); i++) { const w = frac(i * 0.618 + o.w), s = o.L * (i + 0.5) / 14 * (low ? 1.75 : 1), q = at(s, o.r * 1.3), e = i & 1 ? 1 : -1, a = Math.atan2(-R[2] * e, R[0] * e) + (w - 0.5) * 1.2, k = 1.7 + w * 1.5; put('bough', q[0] + R[0] * e * o.r * 0.7, q[1], q[2] + R[2] * e * o.r * 0.7, k, k, k, turn(a, -0.25 - w * 0.4, 0), w); if (i % 4 === 1) { const g = 0.55 + w * 0.4; put('fern', q[0] + R[0] * e * o.r * 0.85, q[1] + o.r * 0.7, q[2] + R[2] * e * o.r * 0.85, g, g, g, turn(a, -0.5, 0), w); } if (i % 3 === 0) put('stick', q[0] + R[0] * e * 0.4, q[1], q[2] + R[2] * e * 0.4, 0.05, 3 + w * 4, 0.05, Q.up([(w - 0.5) * 0.15, -1, 0.05]), w); }
+      for (const [s, z] of [[0, -1], [o.L, 1]]) { const q = at(s, o.r), a = Math.atan2(-o.dir[2] * z, o.dir[0] * z); for (let i = -1; i < 2; i++) put('bough', q[0], q[1] - 0.15, q[2], 2.0, 2.0, 2.0, turn(a + i * 0.8, -0.45, 0), frac(o.w + i * 0.3)); }
+    }
     this.around(X, Z, far, (t) => { if (!see(t.x, t.z, far)) return; put('trunk', t.x, t.y - 0.3, t.z, t.r, t.h * 1.4, t.r, turn(t.a, 0, 0), t.s); const d = Math.hypot(t.x - X, t.z - Z); crown(t.x, t.y, t.z, t.r, t.h, t.s, t.a, low ? 9 : d < 90 ? 18 : 12, 7.5, 0.16); });
     const J = 8.5, D = low ? 75 : 120; for (let i = Math.floor((X - D) / J); i <= (X + D) / J; i++) for (let k = Math.floor((Z - D) / J); k <= (Z + D) / J; k++) {      // 岸のヤシと木生シダ、岩
       const r = (m) => this.rnd(i, k, m + 120), x = (i + r(1)) * J, z = (k + r(2)) * J, a = Math.abs(x - this.cx(z)); if (a < 12.5 || r(3) > 0.44 || !see(x, z, D)) continue; const y = this.floor(x, z), t = r(5); if (y < 0.05) continue;
@@ -99,15 +121,16 @@ const DRESS = {
   hero: { J: [0.20, 0.105, 0.045], T: [0.055, 0.065, 0.075], H: [0.50, 0.035, 0.025], K: [0.022, 0.02, 0.018], V: [0.012, 0.015, 0.02], vm: LENS, B: [0.10, 0.09, 0.055] },
   raid: { J: [0.045, 0.060, 0.030], T: [0.050, 0.040, 0.028], H: [0.070, 0.075, 0.050], K: [0.020, 0.018, 0.015], V: [1.0, 0.33, 0.04], vm: LAMP(1.6), B: [0.26, 0.045, 0.030] },
 };
+DRESS.ward = { J: [0.060, 0.072, 0.095], T: [0.035, 0.040, 0.052], H: [0.075, 0.085, 0.105], K: [0.015, 0.016, 0.018], V: [1.0, 0.42, 0.06], vm: LAMP(1.8), B: [0.10, 0.11, 0.13] };      // 基地の警備兵（js/spy.js）
 const CLIMBERS = {};
-for (const n of ['hero', 'raid']) {
+for (const n of ['hero', 'raid', 'ward']) {
   const D = DRESS[n], foe = n === 'raid';
   CLIMBERS[n + 'Torso'] = () => {
     const S = new Shape(); S.path([[0, -0.12, 0.01], [0, -0.04, 0.01], [0, 0.06, 0.005]], [0.12, 0.155, 0.15], D.T, CLOTH, 18); S.path([[0, 0.02, 0.005], [0, 0.10, 0], [0, 0.24, 0.0], [0, 0.38, 0.01], [0, 0.48, 0.015], [0, 0.545, 0.015]], [0.152, 0.148, 0.165, 0.185, 0.165, 0.08], D.J, CLOTH, 20); S.path([[0, 0.035, 0.005], [0, 0.075, 0.003]], [0.160, 0.158], D.K, HIDE, 18); S.path([[0, 0.51, 0.012], [0, 0.63, 0.0]], [0.075, 0.062], D.K, CLOTH, 12);
     S.box(0, 0.30, 0.20, 0.125, 0.155, 0.065, D.B, [0.9, 0, 0]); S.both((s) => S.path([[s * 0.09, 0.47, 0.17], [s * 0.10, 0.53, 0.02], [s * 0.11, 0.40, -0.165], [s * 0.12, 0.18, -0.13]], [0.022, 0.022, 0.022, 0.02], D.K, HIDE, 8));
-    if (foe) { const R = makeRng(8); for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, c = [Math.cos(a), 0, Math.sin(a)]; S.plume([c[0] * 0.13, 0.55, c[2] * 0.13], [c[0] * 0.8, -1, c[2] * 0.8], [c[0], 0.6, c[2]], 0.30 + R() * 0.16, 0.055, i % 3 ? [0.045, 0.085, 0.022] : [0.10, 0.12, 0.03], [0.09, 0.13, 0.035], 0.1); } } return S;      // 肩に葉をまとう
+    if (foe) { const R = makeRng(8); for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, c = [Math.cos(a), 0, Math.sin(a)]; S.plume([c[0] * 0.13, 0.55, c[2] * 0.13], [c[0] * 0.8, -1, c[2] * 0.8], [c[0], 0.6, c[2]], 0.30 + R() * 0.16, 0.055, i % 3 ? [0.045, 0.085, 0.022] : [0.10, 0.12, 0.03], [0.09, 0.13, 0.035], 0.1); } } if (n === 'ward') S.both((s) => { S.box(s * 0.215, 0.475, 0.01, 0.085, 0.055, 0.105, [0.14, 0.15, 0.18], PACK_ARMOR); S.box(s * 0.075, 0.36, -0.165, 0.07, 0.09, 0.03, [0.14, 0.15, 0.18], PACK_ARMOR); }); return S;      // 肩に葉をまとう。警備兵は、よろいを着ける
   };
-  CLIMBERS[n + 'Head'] = () => { const S = new Shape(), at = (z, w, h, y = 0) => [z, w, h, y + 0.12]; S.loft([at(-0.17, 0.03, 0.05), at(-0.150, 0.085, 0.10), at(-0.08, 0.130, 0.145), at(0, 0.145, 0.160), at(0.08, 0.135, 0.148), at(0.14, 0.09, 0.105), at(0.165, 0.03, 0.04)], D.H, [0.32, 0.1, 0], 24); S.loft([at(-0.184, 0.045, 0.022, -0.005), at(-0.152, 0.098, 0.052), at(-0.08, 0.137, 0.058, 0.005), at(-0.025, 0.147, 0.046, 0.01)], D.V, D.vm, 22, 2.6); if (foe) for (let i = 0; i < 9; i++) S.plume([0, 0.24 - i * 0.012, -0.05 + i * 0.03], [(i % 3 - 1) * 0.6, 0.5, 1], [0, 1, 0], 0.26, 0.045, [0.05, 0.09, 0.025], [0.12, 0.13, 0.03]); else S.box(0, 0.265, 0.01, 0.026, 0.02, 0.12, [0.75, 0.70, 0.6], [0.4, 0, 0]); return S; };
+  CLIMBERS[n + 'Head'] = () => { const S = new Shape(), at = (z, w, h, y = 0) => [z, w, h, y + 0.12]; S.loft([at(-0.17, 0.03, 0.05), at(-0.150, 0.085, 0.10), at(-0.08, 0.130, 0.145), at(0, 0.145, 0.160), at(0.08, 0.135, 0.148), at(0.14, 0.09, 0.105), at(0.165, 0.03, 0.04)], D.H, [0.32, 0.1, 0], 24); S.loft([at(-0.184, 0.045, 0.022, -0.005), at(-0.152, 0.098, 0.052), at(-0.08, 0.137, 0.058, 0.005), at(-0.025, 0.147, 0.046, 0.01)], D.V, D.vm, 22, 2.6); if (foe) for (let i = 0; i < 9; i++) S.plume([0, 0.24 - i * 0.012, -0.05 + i * 0.03], [(i % 3 - 1) * 0.6, 0.5, 1], [0, 1, 0], 0.26, 0.045, [0.05, 0.09, 0.025], [0.12, 0.13, 0.03]); else if (n === 'ward') S.box(0, 0.262, 0.02, 0.05, 0.03, 0.10, D.K, PACK_ARMOR); else S.box(0, 0.265, 0.01, 0.026, 0.02, 0.12, [0.75, 0.70, 0.6], [0.4, 0, 0]); return S; };
   CLIMBERS[n + 'Arm'] = () => new Shape().path([[0, -0.05, 0], [0, 0, 0], [0, 0.10, 0], [0, 0.22, 0], [0, 0.30, 0], [0, 0.335, 0]], [0.045, 0.076, 0.072, 0.058, 0.056, 0.03], D.J, CLOTH, 14);
   CLIMBERS[n + 'Fore'] = () => new Shape().path([[0, -0.035, 0], [0, 0, 0], [0, 0.10, 0], [0, 0.20, 0]], [0.03, 0.056, 0.054, 0.044], D.J, CLOTH, 14).path([[0, 0.17, 0], [0, 0.20, 0], [0, 0.25, 0]], [0.050, 0.050, 0.036], D.K, HIDE, 12).path([[0, 0.24, 0], [0, 0.29, 0], [0, 0.335, 0]], [0.034, 0.052, 0.026], D.K, HIDE, 12);
   CLIMBERS[n + 'Thigh'] = () => new Shape().path([[0, -0.07, 0], [0, 0, 0], [0, 0.14, 0], [0, 0.32, 0], [0, 0.43, 0], [0, 0.475, 0]], [0.05, 0.108, 0.103, 0.078, 0.070, 0.035], D.T, CLOTH, 16);

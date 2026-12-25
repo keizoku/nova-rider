@@ -124,7 +124,7 @@ const Music = {
   bus: null, n: 0, next: 0, stage: 0,
 
   want() {                                             // 0 なら鳴らさない
-    const S = Game.scene; return Game.dead || !(S.foes.length || S.tense) ? 0 : Game.wave > 3 || S.tense ? 2 : 1;
+    const S = Game.scene; return Game.dead || S.quiet || !(S.foes.length || S.tense) ? 0 : Game.wave > 3 || S.tense ? 2 : 1;
   },
   step() {
     const c = Sound.ctx; if (!c) return;

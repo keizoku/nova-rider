@@ -20,14 +20,14 @@ const Gorge = {
   at(d, u) { return [this.cx(d) + u, this.floor(d, u), -d]; },
   land(x, z) { const d = -z, u = x - this.cx(d); return this.floor(d, u) + this.wall(d, u); },
   // k 番目の裂け目。なければ null
-  gap(k) { if (k < 1 || this.rnd(k, 1) > 0.80) return null; return { c: k * 135 + this.rnd(k, 2) * 55, h: 3.4 + this.rnd(k, 3) * 2.4 }; },
+  gap(k) { if (this.rails || k < 1 || this.rnd(k, 1) > 0.80) return null; return { c: k * 135 + this.rnd(k, 2) * 55, h: 3.4 + this.rnd(k, 3) * 2.4 }; },
   near(d, R, fn) { for (let k = Math.floor((d - R) / 135) - 1; k <= Math.floor((d + R) / 135); k++) { const g = this.gap(k); if (g && Math.abs(g.c - d) < R + g.h) fn(g); } },
   over(d, u) { let r = null; this.near(d, 8, (g) => { if (Math.abs(d - this.jag(u) - g.c) < g.h - 0.4) r = g; }); return r; },
   // 16m ごとの障害物。low は跳び越えられる岩、tall は岩の柱
   things(k) {
     let L = this.cells.get(k); if (L) return L; L = []; const r = (n) => this.rnd(k, n + 20), d0 = k * 16; let clear = d0 > 90; this.near(d0 + 8, 24, () => { clear = false; });
     if (clear) for (let i = 0; i < 2; i++) { const t = r(i * 9), d = d0 + r(i * 9 + 1) * 16, W = Math.min(this.wide(d, 1), this.wide(d, -1)) - 3.5, u = (r(i * 9 + 2) * 2 - 1) * W; if (t > (i ? 0.30 : 0.62)) continue; const tall = t < (i ? 0.10 : 0.22), R = tall ? 1.2 + r(i * 9 + 3) * 1.1 : 0.9 + r(i * 9 + 3) * 0.8; if (L.some((o) => Math.hypot(o.d - d, o.u - u) < 6)) continue; L.push({ d, u, r: R, h: tall ? 7 + r(i * 9 + 4) * 7 : R * 0.95, tall, a: r(i * 9 + 5) * 6.28, s: r(i * 9 + 6), id: k * 2 + i }); }
-    if (this.cells.size > 600) this.cells.clear(); this.cells.set(k, L); return L;
+    if (this.rails) L = L.filter((o) => Math.abs(o.u) > 10.5); if (this.cells.size > 600) this.cells.clear(); this.cells.set(k, L); return L;
   },
   around(d, R, fn) { for (let k = Math.floor((d - R) / 16); k <= Math.floor((d + R) / 16); k++) for (const o of this.things(k)) fn(o); },
   // 日なたか日かげか。がけの影を調べる
@@ -142,8 +142,8 @@ const Dune = {
       if (t < 0.62) { const u = s * (W - 0.2 - r(k, n + 3) * 1.6 + z * 0.4); if (!hole(q, u, z)) { const p = Gorge.at(q, u); add('rock' + (k % 3 + 3) % 3, [p[0], p[1] + z * 0.2, p[2]], [z * 1.2, z * 0.85, z], r(k, n + 4) * 6, r(k, n + 5)); } }
       if (r(k, n + 6) < 0.30) { const a = 5 + r(k, n + 7) * 4, u = s * (W + a + 4), p = [Gorge.cx(q) + u, 0, -q], y = Gorge.floor(q, s * (W + a)) + Gorge.wall(q, s * (W + a)), m = 0.7 + r(k, n + 8) * 1.8; if (!hole(q, u, m)) add('rock' + (k % 3 + 3) % 3, [p[0], y + m * 0.1, p[2]], [m, m * 0.9, m], r(k, n + 9) * 6, r(k, n + 10)); }
       if (r(k, n + 11) < 0.13) { const u = s * (W - 2.2 - r(k, n + 12) * 1.5); if (!hole(q, u, 1)) { const m = 0.65 + r(k, n + 13) * 0.55; add('thorn', Gorge.at(q, u).map((x, i) => x - (i === 1 ? 0.1 : 0)), [m, m, m], r(k, n + 14) * 6, r(k, n + 15)); } } }
-    for (let k = Math.floor((d - 40) / 210); k < (d + far) / 210; k++) { const q = k * 210 + 120 + r(k, 40) * 40; if (k >= 0 && !hole(q, 0, 16)) add('ribs', Gorge.at(q, 0).map((x, i) => x - (i === 1 ? 0.9 : 0)), [10.5, 9.5, 8.5], Gorge.yaw(q), r(k, 41)); }
-    const C = 1.9, D = low ? 45 : 80; for (let k = Math.floor((d - 12) / C); k < (d + D) / C; k++) for (let i = 0; i < 9; i++) { const q = (k + r(k, i * 5 + 100)) * C, u = (r(k, i * 5 + 101) * 2 - 1) * 20, W = Gorge.wide(q, u < 0 ? -1 : 1) - 0.6, t = r(k, i * 5 + 102), clump = Math.sin(q * 0.11 + 2 * Math.sin(u * 0.2)) + Math.sin(u * 0.33 + q * 0.05); if (Math.abs(u) > W || hole(q, u, 0.3)) continue; const p = Gorge.at(q, u); if (t < 0.17 + clump * 0.17) { const m = 0.45 + r(k, i * 5 + 103) * 0.6; add('tuft', p, [m, m, m], t * 90, r(k, i * 5 + 104)); } else if (t > 0.80) { const m = 0.05 + Math.pow(r(k, i * 5 + 103), 3) * 0.26; add('rock' + i % 3, p, [m * 1.2, m * 0.8, m], t * 60, r(k, i * 5 + 104)); } }
+    for (let k = Math.floor((d - 40) / 210); k < (d + far) / 210; k++) { const q = k * 210 + 120 + r(k, 40) * 40; if (!Gorge.rails && k >= 0 && !hole(q, 0, 16)) add('ribs', Gorge.at(q, 0).map((x, i) => x - (i === 1 ? 0.9 : 0)), [10.5, 9.5, 8.5], Gorge.yaw(q), r(k, 41)); }
+    const C = 1.9, D = low ? 45 : 80; for (let k = Math.floor((d - 12) / C); k < (d + D) / C; k++) for (let i = 0; i < 9; i++) { const q = (k + r(k, i * 5 + 100)) * C, u = (r(k, i * 5 + 101) * 2 - 1) * 20, W = Gorge.wide(q, u < 0 ? -1 : 1) - 0.6, t = r(k, i * 5 + 102), clump = Math.sin(q * 0.11 + 2 * Math.sin(u * 0.2)) + Math.sin(u * 0.33 + q * 0.05); if (Math.abs(u) > W || Gorge.rails && Math.abs(u) < 1.9 || hole(q, u, 0.3)) continue; const p = Gorge.at(q, u); if (t < 0.17 + clump * 0.17) { const m = 0.45 + r(k, i * 5 + 103) * 0.6; add('tuft', p, [m, m, m], t * 90, r(k, i * 5 + 104)); } else if (t > 0.80) { const m = 0.05 + Math.pow(r(k, i * 5 + 103), 3) * 0.26; add('rock' + i % 3, p, [m * 1.2, m * 0.8, m], t * 60, r(k, i * 5 + 104)); } }
     for (const k in K) { const o = K[k]; o.count = o.d.length / 11; gl.bindBuffer(gl.ARRAY_BUFFER, o.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o.d), gl.DYNAMIC_DRAW); }
     const R = [], step = (a, b, s) => { for (let k = Math.ceil((d + a) / s); k * s < d + b; k++) R.push(k * s); }; step(-32, 100, low ? 1.8 : 1.2); step(100, 220, 3.6); step(220, 460, 10); for (const x of g) for (const e of [-1, 1]) for (const m of [0, 0.3, 0.6, 0.9]) R.push(x.c + e * (x.h - m)); R.sort((a, b) => a - b); this.bed.rows = R.length - 1; gl.bindBuffer(gl.ARRAY_BUFFER, this.bed.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(R), gl.DYNAMIC_DRAW);
   },
