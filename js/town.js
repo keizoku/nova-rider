@@ -81,8 +81,8 @@ const Town = {
   blackout(b) { b.off = true; Game.score += 400; Sound.clank(); Sound.tone(0.2, 160, 40, 0.8, 'sawtooth'); Game.sfx('探照灯を止めた!!', 1.4); for (const l of Depot.lamps) if (!l.gate && Math.abs(l.p[2] - b.p[2]) < 13) l.dead = true; },
   // 町を抜ける門
   goal() {
-    if (this.clear || Game.trip > 0) return; const G = Game, g = Depot.at(...Depot.goal); this.hacking = false; if (Math.hypot(g[0] - Player.p[0], g[2] - Player.p[2]) > 1.7 || this.y > 0.5) return;
-    this.clear = 2.8; Sound.heal(); const ghost = !this.spotted, fast = Math.max(0, Math.round((150 - this.time) * 10)); G.score += 500 + (ghost ? 1500 : 0) + fast; G.banner(G.label() + ' 突破!!', (ghost ? 'だれにも気づかれなかった！ +2000' : '町を抜けた！') + ` ・ ${Math.round(this.time)}秒${fast ? ` +${fast}` : ''}`); for (const e of this.foes) { e.state = 'walk'; e.note = e.windup = 0; e.hunt = null; e.room = Depot.roomOf(e.p); this.stroll(e); }
+    if (this.clear || Game.trip > 0) return; const G = Game, g = Depot.at(...Depot.goal); this.hacking = false; if (Math.hypot(g[0] - Player.p[0], (g[2] + 1.45 - Player.p[2]) * 0.72) > 2.3 || this.y > 0.5) return;
+    this.clear = 2.8; Sound.heal(); const ghost = !this.spotted, fast = Math.max(0, Math.round((150 - this.time) * 10)); G.score += 500 + (ghost ? 1500 : 0) + fast; this.result = [G.label() + ' 突破!!', (ghost ? 'だれにも気づかれなかった！ +2000' : '町を抜けた！') + ` ・ ${Math.round(this.time)}秒${fast ? ` +${fast}` : ''}`]; for (const e of this.foes) { e.state = 'walk'; e.note = e.windup = 0; e.hunt = null; e.room = Depot.roomOf(e.p); this.stroll(e); }
   },
   drawTown(t, spots, eye) {
     const D = Depot, X = Cosmos, P = Player; for (const f of D.flags) if (Math.abs(f.p[2] - P.p[2]) < 44) D.put('bannerT', f.p, Q.mul(Q.yaw(f.yaw), Space.turnTo(0, Math.sin(t * 1.1 + f.s) * 0.035 + 0.03, Math.sin(t * 0.8 + f.s) * 0.02)), 1);
