@@ -14,7 +14,7 @@ Object.assign(BEASTS, {
 });
 
 const Sled = {
-  __proto__: Strider, words: { jump: 'ジャンプ', pad: true, eye: '目線', arrive: '氷の惑星へ降下。', unit: 'm', body: '体力' }, cockpit: false, ice: true, gone: 0, high: [0.75, 1.45], dirt: [0.60, 0.67, 0.76],
+  __proto__: Strider, words: { jump: 'ジャンプ', eye: '目線', arrive: '氷の惑星へ降下。', unit: 'm', body: '体力' }, cockpit: false, ice: true, gone: 0, high: [0.75, 1.45], dirt: [0.60, 0.67, 0.76],
   get left() { return Gorge.last && this.d !== undefined ? Math.max(0, Math.round(Gorge.last.c - this.d)) : 0; }, set left(v) {},
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('sled', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '目線'; },
   reset(keep) { const far = keep ? this.gone : 0; Gorge.ice = true; Gorge.last = { c: (Game.short ? 900 : 1900) + Math.min(8, Game.wave) * 160, h: 9 }; Strider.reset.call(this, true); Gorge.seed = 70 + Game.stage; Gorge.end = Gorge.last.c + Gorge.last.h + 22; this.goalD = 1; Object.assign(this, { gone: far, speed: 22, snow: -SLED.start, rumble: 0, look: 1, over: 0, hops: 0, flakes: null }); this.met.bike = true; Object.assign(Player, { p: Gorge.at(0, 0) }); },
@@ -88,7 +88,7 @@ const Sled = {
   },
   ready() { return clamp(1 - this.gap / SLED.far, 0, 1); },      // 照準の輪。雪崩が近いほど、のびる
   tips() {
-    const T = Touch.on; if (this.drop) return ''; if (Bend.warn(this)) return Bend.warn(this); if (this.tip < 2.6) return '<b>雪崩だ！</b>ふもとまで滑って逃げろ'; if (this.left < 170 && this.d < Gorge.last.c) return `<b>大きな裂け目だ！</b>ふちで${T ? '「ジャンプ」' : 'スペース'}。跳べば雪崩から逃げきれる`; if (this.tail) return `<b>雪崩が迫る！</b>↑ で前かがみになり、加速しろ`; const bd = Bend.tip(this.d, this.speed, Bend.safe(this)[0]); if (bd) return bd; if (this.note) return this.note.tip; let g = false; if (!this.air && Game.stage < 99) Gorge.near(this.d + this.speed * 1.2, this.speed * 0.9, (x) => { if (x.c > this.d) g = true; }); if (g) return `<b>裂け目だ！</b>${T ? '「ジャンプ」' : 'スペース'}で跳び越えろ`;
-    return this.tip < 9 ? (T ? '<b>そりの操作</b>左の矢印で曲がり、↑ で加速。真ん中でジャンプ' : '<b>そりの操作</b>← → で曲がり、↑ で加速。クリックか E で撃つ') : this.tip < 16 ? '<b>コツ</b>雪のこぶに乗ると、高く跳べる。青い氷の柱はよけろ' : this.tip < 22 ? '<b>コツ</b>横に並んだ敵には、曲がって体当たり' : '';
+    const T = Touch.on; if (this.drop) return ''; if (Bend.warn(this)) return Bend.warn(this); if (this.tip < 2.6) return '<b>雪崩だ！</b>ふもとまで滑って逃げろ'; if (this.left < 170 && this.d < Gorge.last.c) return `<b>大きな裂け目だ！</b>ふちで${T ? '「ジャンプ」' : 'スペース'}。跳べば雪崩から逃げきれる`; if (this.tail) return `<b>雪崩が迫る！</b>${T ? 'スティックを上' : '↑'}で前かがみになり、加速しろ`; const bd = Bend.tip(this.d, this.speed, Bend.safe(this)[0]); if (bd) return bd; if (this.note) return this.note.tip; let g = false; if (!this.air && Game.stage < 99) Gorge.near(this.d + this.speed * 1.2, this.speed * 0.9, (x) => { if (x.c > this.d) g = true; }); if (g) return `<b>裂け目だ！</b>${T ? '「ジャンプ」' : 'スペース'}で跳び越えろ`;
+    return this.tip < 9 ? (T ? '<b>そりの操作</b>左右で曲がり、上で加速。「ビーム」で撃つ' : '<b>そりの操作</b>← → で曲がり、↑ で加速。クリックか E で撃つ') : this.tip < 16 ? '<b>コツ</b>雪のこぶに乗ると、高く跳べる。青い氷の柱はよけろ' : this.tip < 22 ? '<b>コツ</b>横に並んだ敵には、曲がって体当たり' : '';
   },
 };

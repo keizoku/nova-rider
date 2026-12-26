@@ -54,8 +54,8 @@ Object.assign(Rail, {
     if (d > v.g1 + 7 && this.landed !== v) { this.landed = v; G.addShake(0.9); Sound.thud(1); Sound.clank(); Sound.explode(0.45); for (const s of [-1, 1]) this.spark(this.W(this.s, s * 1.1, 0.3), 12, 9); }
   },
   bridgeTip() {
-    const d = this.base + this.s, v = Gorge.val(d); if (!v || this.clear) return ''; const T = Touch.on, a = v.g0 - d; if (a > -4 && a < 72) return `<b>橋が途切れている！</b>${T ? '「伏せる」を押して' : '↓ を押して'}伏せて、つかまれ`;
-    const k = this.lean(d + 14) || this.lean(d); if (Math.abs(k) > 0.03) return `<b>${k > 0 ? '右' : '左'}へ傾く！</b>${k > 0 ? '← で' : '→ で'}、ふんばれ`; return '';
+    const d = this.base + this.s, v = Gorge.val(d); if (!v || this.clear) return ''; const T = Touch.on, a = v.g0 - d; if (a > -4 && a < 72) return `<b>橋が途切れている！</b>${T ? 'スティックをいっぱいに下へ倒して' : '↓ を押して'}伏せて、つかまれ`;
+    const k = this.lean(d + 14) || this.lean(d); if (Math.abs(k) > 0.03) return `<b>${k > 0 ? '右' : '左'}へ傾く！</b>${T ? `スティックを${k > 0 ? '左' : '右'}へ倒して` : k > 0 ? '← で' : '→ で'}、ふんばれ`; return '';
   },
   drawBridge(near) {
     const t = Game.time, B = BRIDGE, d0 = this.base + this.s, v = Gorge.vals.find((v) => d0 < v.b + 30 && d0 > v.a - 330); if (!v) return; const at = (d) => [Gorge.cx(d), this.line(d), -d];
