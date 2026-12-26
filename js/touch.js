@@ -1,7 +1,8 @@
 'use strict';
 // スマホの操作。左側をなぞると向き、右側をなぞると狙い、右下にボタン。
+// words.pad のある場面（列車）では、スティックのかわりに、左下に十字キーと「伏せる」を出す
 const Touch = {
-  on: false, f: 0, r: 0, beam: false, fingers: new Map(),
+  on: false, f: 0, r: 0, beam: false, duck: false, run: false, fingers: new Map(),
   R: 56,   // スティックの半径（px）
 
   init() {
@@ -27,8 +28,9 @@ const Touch = {
   down(e) {
     if (!Game.running || e.target.closest('#pause, #eye')) return;   // この2つは普通のボタンとして扱う
     e.preventDefault();
-    const b = e.target.closest('[data-b]'), used = [...this.fingers.values()].some((f) => f.kind === 'stick');
-    const kind = b ? b.dataset.b : e.clientX < innerWidth * 0.45 && !used ? 'stick' : 'look';
+    const b = e.target.closest('[data-b]'), used = [...this.fingers.values()].some((f) => f.kind === 'stick' || f.kind === 'pad');
+    const pad = Game.scene.words.pad, onPad = pad && !b && !used && this.padHit(e);
+    const kind = b ? b.dataset.b : onPad ? 'pad' : !pad && e.clientX < innerWidth * 0.45 && !used ? 'stick' : 'look';
     this.fingers.set(e.pointerId, { kind, b, x: e.clientX, y: e.clientY });
     $('touch').setPointerCapture?.(e.pointerId);
     if (b) b.classList.add('down');
@@ -36,12 +38,16 @@ const Touch = {
     if (kind === 'dash') input.dashPressed = true;
     if (kind === 'rear') Rear.toggle();
     if (kind === 'beam') { this.beam = true; }
+    if (kind === 'duck') this.duck = true;
+    if (kind === 'dash') this.run = true;
+    if (kind === 'pad') this.press(e);
     if (kind === 'stick') { const s = $('stick'); s.hidden = false; this.stick(e.clientX, e.clientY, 0, 0); }
   },
 
   move(e) {
     const f = this.fingers.get(e.pointerId);
     if (!f) return;
+    if (f.kind === 'pad') { this.press(e); return; }
     let dx = e.clientX - f.x, dy = e.clientY - f.y;
     if (f.kind === 'stick') {
       const l = Math.hypot(dx, dy);
@@ -65,10 +71,19 @@ const Touch = {
     this.fingers.delete(e.pointerId);
     if (f.b) f.b.classList.remove('down');
     if (f.kind === 'beam') this.beam = false;
-    if (f.kind === 'stick') this.center();
+    if (f.kind === 'duck') this.duck = false;
+    if (f.kind === 'dash') this.run = false;
+    if (f.kind === 'stick' || f.kind === 'pad') this.center();
   },
 
-  center() { this.f = this.r = 0; $('stick').hidden = true; },
+  // 十字キー。少し外れても、左下を押せば中心からの向きで効く。ななめも、指をすべらせての切りかえもできる
+  padHit(e) { const q = $('pad').getBoundingClientRect(), m = q.width * 0.45; return e.clientX < Math.min(innerWidth * 0.46, q.right + m) && e.clientY > q.top - m; },
+  press(e) {
+    const q = $('pad').getBoundingClientRect(), x = e.clientX - q.left - q.width / 2, y = q.top + q.height / 2 - e.clientY, l = Math.hypot(x, y), d = (v) => l > q.width * 0.09 && Math.abs(v) > l * 0.42 ? Math.sign(v) : 0;
+    this.show(d(x), d(y));
+  },
+  show(r, f) { this.r = r; this.f = f; const c = $('pad').classList; c.toggle('u', f > 0); c.toggle('n', f < 0); c.toggle('w', r < 0); c.toggle('e', r > 0); },
+  center() { this.show(0, 0); $('stick').hidden = true; },
   stick(x, y, dx, dy) {
     const s = $('stick');
     s.style.transform = `translate(${x}px, ${y}px)`;
@@ -76,6 +91,6 @@ const Touch = {
   },
   clear() {
     for (const f of this.fingers.values()) if (f.b) f.b.classList.remove('down');
-    this.fingers.clear(); this.beam = false; this.center();
+    this.fingers.clear(); this.beam = this.duck = this.run = false; this.center();
   },
 };

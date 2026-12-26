@@ -26,7 +26,7 @@ Object.assign(BEASTS, {
 });
 
 const Rail = {
-  __proto__: Speeder, ground: true, words: { jump: 'ジャンプ', eye: '目線', arrive: '列車の屋根へ。', unit: 'm', body: '体力' }, cockpit: false, gone: 0, foes: [], bolts: [], bits: [], booms: [], cars: [], tail: null, target: null,
+  __proto__: Speeder, ground: true, words: { jump: 'ジャンプ', dash: '走る', pad: true, eye: '目線', arrive: '列車の屋根へ。', unit: 'm', body: '体力' }, cockpit: false, gone: 0, foes: [], bolts: [], bits: [], booms: [], cars: [], tail: null, target: null,
   get left() { return this.cars.length ? Math.max(0, Math.round(this.end - this.s)) : 0; }, set left(v) {},
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('roof', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '目線'; },
   track: (d) => Math.sin(d * 0.035) + 0.55 * Math.sin(d * 0.083) + 0.28,
@@ -54,7 +54,7 @@ const Rail = {
   roof(s, u) { const c = this.on(s); if (!c) return null; let y = c.top; for (const b of c.box) if (Math.abs(s - b.s) < b.b + 0.22 && Math.abs(u - b.u) < b.a + 0.22) y = Math.max(y, c.top + b.h); return y; },
 
   update(dt) {
-    const G = Game, k = (...c) => c.some((x) => keys.has(x)) ? 1 : 0, T = Touch.on, c = { f: clamp(k('KeyW', 'ArrowUp') - k('KeyS') + (Touch.f > 0.2 ? Touch.f : Touch.f < -0.3 && Touch.f > -0.65 ? Touch.f : 0), -1, 1), x: clamp(k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA') + Touch.r, -1, 1), low: k('ArrowDown', 'KeyC') || T && Touch.f < -0.65, run: k('ShiftLeft', 'ShiftRight'), fire: keys.has('Mouse') || keys.has('KeyE') || Touch.beam };
+    const G = Game, k = (...c) => c.some((x) => keys.has(x)) ? 1 : 0, T = Touch.on, c = { f: clamp(k('KeyW', 'ArrowUp') - k('KeyS') + Touch.f, -1, 1), x: clamp(k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA') + Touch.r, -1, 1), low: k('ArrowDown', 'KeyC') || Touch.duck, run: k('ShiftLeft', 'ShiftRight') || Touch.run, fire: keys.has('Mouse') || keys.has('KeyE') || Touch.beam };
     if (this.grip && (input.jumpPressed || c.fire && !this.held)) this.mash = (this.mash || 0) + 1; this.held = c.fire; if (input.jumpPressed && !this.grip) this.buffer = 0.16; if (input.dashPressed && T) this.burst = 2.2; input.jumpPressed = input.dashPressed = false; if (G.dead) { G.deadT += dt; c.f = c.x = 0; c.fire = c.low = false; if (G.deadT > 2.1) { gameOver(); return; } }
     G.stop -= dt; dt = Math.min(dt, 0.1) * (G.dead ? 0.6 : G.stop > 0 && G.effects ? 0.25 : 1); const n = Math.max(1, Math.ceil(dt * 60 - 0.01)); for (let i = 0; i < n; i++) this.step(dt / n, c);
     G.shake = Math.max(0, G.shake - dt * 2.2); G.inv -= dt; G.beatT = G.hp > 0 && G.hp <= 30 ? (G.beatT || 0) - dt : 0; if (G.beatT < 0) { G.beatT = 1; Sound.beat(); } Sound.update(this.v * 0.8, 0); Music.step(); if ((this.clack -= dt * this.v / 30) < 0) { this.clack = 0.58; for (const w of [0, 95]) setTimeout(() => { Sound.tone(0.10, 130, 62, 0.07); Sound.burst(0.07, 1500, 500, 0.045); }, w); } if (Math.random() < dt * 0.10) Sound.tone(0.03, 760, 700, 0.5, 'triangle');
@@ -181,7 +181,7 @@ const Rail = {
   ready() { return clamp(this.energy / 100, 0, 1); },
   hud() { Speeder.hud.call(this); const g = this.grip, el = $('grip'); el.hidden = !g || Game.dead; document.body.classList.toggle('gripping', !el.hidden); if (g) { el.lastElementChild.firstElementChild.style.transform = `scaleX(${clamp(g.k, 0, 1)})`; el.classList.toggle('bad', g.k < 0.28); } },
   tips() {
-    const T = Touch.on; if (this.grip) return this.gateNear && this.gateNear.a < 45 ? `<b>頭上に注意！</b>${T ? 'スティックを下へ倒して' : '↓ で'}伏せれば、敵だけがぶつかる` : `<b>つかまれた！</b>${T ? '「ジャンプ」を連打' : 'スペースかクリックを連打'}して、投げ落とせ`; if (this.gateNear) return `<b>${this.gateNear.low ? '低いはり' : '頭上に鉄の門'}！</b>${T ? 'スティックをいっぱいに下へ倒して' : '↓ を押して'}伏せろ`; const cut = this.wreckTip() || this.bridgeTip() || this.cutTip() || this.coastTip() || this.sideTip(); if (cut) return cut; const gun = this.foes.some((e) => e.kind === 'gun'), c = this.car(this.s); if (c.kind === 'loco') return gun ? '<b>機関車の砲台を壊せ！</b>左右に動いて弾をよける' : '<b>緑の光へ走れ！</b>ブレーキを引けば列車が止まる'; if (this.edge) return `<b>車両のすき間</b>${T ? '「ジャンプ」' : '↑ を押しながらスペース'}で跳び移れ`;
-    return this.tip < 9 ? (T ? '<b>暴走列車</b>スティックを上へ倒して前へ走る。「ビーム」で撃つ' : '<b>暴走列車</b>↑ で前へ走り、← → で横へ動く。クリックか E で撃つ') : this.tip < 17 ? '<b>先頭の機関車を目指せ</b>歩いているかぎり、屋根からは落ちない' : this.tip < 24 && Game.kills < 6 ? '<b>コツ</b>跳んで、上から敵を踏みつけても倒せる' : '';
+    const T = Touch.on; if (this.grip) return this.gateNear && this.gateNear.a < 45 ? `<b>頭上に注意！</b>${T ? '「伏せる」を押して' : '↓ で'}伏せれば、敵だけがぶつかる` : `<b>つかまれた！</b>${T ? '「ジャンプ」を連打' : 'スペースかクリックを連打'}して、投げ落とせ`; if (this.gateNear) return `<b>${this.gateNear.low ? '低いはり' : '頭上に鉄の門'}！</b>${T ? '「伏せる」を押して' : '↓ を押して'}伏せろ`; const cut = this.wreckTip() || this.bridgeTip() || this.cutTip() || this.coastTip() || this.sideTip(); if (cut) return cut; const gun = this.foes.some((e) => e.kind === 'gun'), c = this.car(this.s); if (c.kind === 'loco') return gun ? '<b>機関車の砲台を壊せ！</b>左右に動いて弾をよける' : '<b>緑の光へ走れ！</b>ブレーキを引けば列車が止まる'; if (this.edge) return `<b>車両のすき間</b>${T ? '「ジャンプ」' : '↑ を押しながらスペース'}で跳び移れ`;
+    return this.tip < 9 ? (T ? '<b>暴走列車</b>左の矢印で歩き、「走る」で急ぐ。「ビーム」で撃つ' : '<b>暴走列車</b>↑ で前へ走り、← → で横へ動く。クリックか E で撃つ') : this.tip < 17 ? '<b>先頭の機関車を目指せ</b>歩いているかぎり、屋根からは落ちない' : this.tip < 24 && Game.kills < 6 ? '<b>コツ</b>跳んで、上から敵を踏みつけても倒せる' : '';
   },
 };

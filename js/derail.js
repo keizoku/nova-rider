@@ -40,5 +40,5 @@ Object.assign(Rail, {
     const t = Game.time; for (const c of this.cars) { const r = c.wr; if (!r || r.t < 0 || !near(c.p, 120)) continue; const k = Math.min(1, r.t * 1.5), big = soft(r.hold, r.hold + 1.2, r.t);
       for (let i = 0; i < 9; i++) { const f = (t * 1.1 + i * 0.37) % 1, z = (i * 2.9) % 15 - 7.5, p = plus(c.p, Q.rot(Q.yaw(c.yaw), [(i % 2 ? 1 : -1) * (1.7 + f * 1.6) + r.side * big * 1.5, 0.5 + f * (0.9 + big * 1.6), z + 2 + f * 4])); if (!near(p, 5)) Cosmos.light(p, (1.0 + f * 1.8) * (0.7 + big * 0.7), [0.36, 0.24, 0.15], 4, null, k * 0.75 * (1 - f) * Math.min(1, f * 5), i * 0.21); } }
   },
-  wreckTip() { const w = this.wreck, T = Touch.on; if (!w || this.haul) return ''; return w.wr.t < 0 ? `<b>この車両が脱線する！</b>${T ? 'スティックを上へ倒して' : '↑ で'}前の車両へ走れ` : this.across ? '' : `<b>脱線した！</b>${T ? '前へ走って「ジャンプ」' : '↑ で走ってスペース'}。横倒しになる前に跳べ`; },
+  wreckTip() { const w = this.wreck, T = Touch.on; if (!w || this.haul) return ''; return w.wr.t < 0 ? `<b>この車両が脱線する！</b>↑ で前の車両へ走れ` : this.across ? '' : `<b>脱線した！</b>${T ? '前へ走って「ジャンプ」' : '↑ で走ってスペース'}。横倒しになる前に跳べ`; },
 });
