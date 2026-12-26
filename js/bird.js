@@ -97,11 +97,11 @@ const Strider = {
   },
   begin() { this.queue = this.left = 6; this.line = this.plan(Game.wave % 3 ? Game.wave : Game.wave + 1, 6); if (this === Strider) this.plot(); },
   tilt() { return this.whirl > 0 ? this.turn * 0.32 * Math.sin(clamp(this.whirl, 0, 1) * Math.PI) : 0; },      // 回る間は、内側へかたむく
-  holding: () => keys.has('Space') || [...Touch.fingers.values()].some((f) => f.kind === 'jump'),
+  holding: () => keys.has('Space') || [...Touch.fingers.values()].some((f) => f.kind === 'jump' || f.hop),
 
   update(dt) {
     const G = Game, k = (...c) => c.some((x) => keys.has(x)) ? 1 : 0, y = clamp(k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + Touch.f, -1, 1);
-    const ctl = { x: clamp(k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + Touch.r, -1, 1), fire: keys.has('Mouse') || keys.has('KeyE') || Touch.beam, boost: k('ShiftLeft', 'ShiftRight') || y > 0.6, slow: y < -0.6, hold: this.holding() };
+    const ctl = { x: clamp(k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + Touch.r, -1, 1), fire: keys.has('Mouse') || keys.has('KeyE') || Touch.beam, boost: k('ShiftLeft', 'ShiftRight') || y > 0.6 || this.words.pad && Touch.run, slow: y < -0.6, hold: this.holding() };
     if (input.dashPressed) this.burst = Math.max(this.burst, 1.8); if (input.jumpPressed) this.buffer = 0.16; input.jumpPressed = input.dashPressed = false;
     if (G.dead) { G.deadT += dt; ctl.x = 0; ctl.fire = ctl.boost = ctl.hold = false; this.buffer = 0; if (G.deadT > 2.1) { gameOver(); return; } }
     G.stop -= dt; dt = Math.min(dt, 0.1) * (G.dead ? 0.6 : G.stop > 0 && G.effects ? 0.2 : 1);

@@ -1,6 +1,6 @@
 'use strict';
 // スマホの操作。左側をなぞると向き、右側をなぞると狙い、右下にボタン。
-// words.pad のある場面（列車）では、スティックのかわりに、左下に十字キーと「伏せる」を出す
+// words.pad のある場面（列車と雪山）では、スティックのかわりに、左下に十字キーを出す。真ん中はジャンプ。words.duck なら「伏せる」も出す
 const Touch = {
   on: false, f: 0, r: 0, beam: false, duck: false, run: false, fingers: new Map(),
   R: 56,   // スティックの半径（px）
@@ -40,14 +40,14 @@ const Touch = {
     if (kind === 'beam') { this.beam = true; }
     if (kind === 'duck') this.duck = true;
     if (kind === 'dash') this.run = true;
-    if (kind === 'pad') this.press(e);
+    if (kind === 'pad') { const f = this.fingers.get(e.pointerId); if (f.hop = this.middle(e)) { input.jumpPressed = true; $('pad').classList.add('j'); } else this.press(e); }
     if (kind === 'stick') { const s = $('stick'); s.hidden = false; this.stick(e.clientX, e.clientY, 0, 0); }
   },
 
   move(e) {
     const f = this.fingers.get(e.pointerId);
     if (!f) return;
-    if (f.kind === 'pad') { this.press(e); return; }
+    if (f.kind === 'pad') { if (f.hop && this.middle(e)) return; f.hop = false; $('pad').classList.remove('j'); this.press(e); return; }      // 真ん中を通りすぎただけでは跳ばない
     let dx = e.clientX - f.x, dy = e.clientY - f.y;
     if (f.kind === 'stick') {
       const l = Math.hypot(dx, dy);
@@ -78,12 +78,13 @@ const Touch = {
 
   // 十字キー。少し外れても、左下を押せば中心からの向きで効く。ななめも、指をすべらせての切りかえもできる
   padHit(e) { const q = $('pad').getBoundingClientRect(), m = q.width * 0.45; return e.clientX < Math.min(innerWidth * 0.46, q.right + m) && e.clientY > q.top - m; },
+  middle(e) { const q = $('pad').getBoundingClientRect(), h = q.width * 0.18; return Math.abs(e.clientX - q.left - q.width / 2) < h && Math.abs(e.clientY - q.top - q.height / 2) < h; },
   press(e) {
     const q = $('pad').getBoundingClientRect(), x = e.clientX - q.left - q.width / 2, y = q.top + q.height / 2 - e.clientY, l = Math.hypot(x, y), d = (v) => l > q.width * 0.09 && Math.abs(v) > l * 0.42 ? Math.sign(v) : 0;
     this.show(d(x), d(y));
   },
   show(r, f) { this.r = r; this.f = f; const c = $('pad').classList; c.toggle('u', f > 0); c.toggle('n', f < 0); c.toggle('w', r < 0); c.toggle('e', r > 0); },
-  center() { this.show(0, 0); $('stick').hidden = true; },
+  center() { this.show(0, 0); $('pad').classList.remove('j'); $('stick').hidden = true; },
   stick(x, y, dx, dy) {
     const s = $('stick');
     s.style.transform = `translate(${x}px, ${y}px)`;

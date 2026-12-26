@@ -174,7 +174,7 @@ let everPlayed = false, freeLook = false, everLocked = false, drag = false, last
 
 // 場面によって変わる、ボタンの名前
 function labels() {
-  document.body.classList.toggle('pad', !!Game.scene.words.pad); $('reticle').style.opacity = ''; Rear.label(); document.querySelector('#touch .jump').textContent = Game.scene.words.jump; document.querySelector('#touch .dash').textContent = Game.scene.words.dash || '加速';
+  document.body.classList.toggle('pad', !!Game.scene.words.pad); document.body.classList.toggle('ducks', !!Game.scene.words.duck); $('reticle').style.opacity = ''; Rear.label(); document.querySelector('#touch .jump').textContent = Game.scene.words.jump; document.querySelector('#touch .dash').textContent = Game.scene.words.dash || '加速';
   $('read').firstElementChild.style.display = Game.scene.words.still ? 'none' : '';
   $('eye').textContent = Game.scene.cockpit ? 'うしろ' : Game.scene.words.eye; $('body').textContent = Game.scene.words.body || '機体'; $('beam').textContent = Game.scene.words.beam || 'ビーム'; if (Game.scene !== Spy && Game.scene !== Town) $('veil').hidden = true;
 }

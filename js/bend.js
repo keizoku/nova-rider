@@ -43,7 +43,7 @@ const Bend = {
   free(d, m = 0) { let r = true; this.near(d, 14 + m, 26 + m, () => { r = false; }); return r; },
   // 曲がる時、外へふくらむ速さ。速いほど強い
   push(d, speed, k = 8.5) { return -this.now(d) * k * Math.min(1.7, (speed / 32) ** 2); },
-  tip(d, speed, safe = 1e9) { let t = ''; this.near(d, -4, Math.max(45, speed * 2.4), (b) => { if (t || d > b.s + b.L * 0.5) return; const r = b.k > 0; t = `<b>${r ? '右' : '左'}へ急カーブ！</b>${Touch.on ? `スティックを${r ? '右' : '左'}` : r ? '→' : '←'}で、内側へ寄れ`; if (speed > safe && d < b.s + 4) t = `<b>${r ? '右' : '左'}へ急カーブ！ 速すぎる！</b>加速をやめないと、スピンする`; }); return t; },
+  tip(d, speed, safe = 1e9) { let t = ''; this.near(d, -4, Math.max(45, speed * 2.4), (b) => { if (t || d > b.s + b.L * 0.5) return; const r = b.k > 0; t = `<b>${r ? '右' : '左'}へ急カーブ！</b>${Touch.on && !Game.scene.words.pad ? `スティックを${r ? '右' : '左'}` : r ? '→' : '←'}で、内側へ寄れ`; if (speed > safe && d < b.s + 4) t = `<b>${r ? '右' : '左'}へ急カーブ！ 速すぎる！</b>加速をやめないと、スピンする`; }); return t; },
   // 近づいた時の合図。外のがけにこすったら、火花と少しのけが
   ride(S, dt, lim) {
     this.near(S.d, 0, Math.max(45, S.speed * 2.4), (b) => { if (S.bendJ === b.j || S.d > b.s) return; S.bendJ = b.j; Sound.tone(0.16, 740, 740, 0.10, 'square'); setTimeout(() => Sound.tone(0.16, 990, 990, 0.14, 'square'), 140); });

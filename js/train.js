@@ -26,7 +26,7 @@ Object.assign(BEASTS, {
 });
 
 const Rail = {
-  __proto__: Speeder, ground: true, words: { jump: 'ジャンプ', dash: '走る', pad: true, eye: '目線', arrive: '列車の屋根へ。', unit: 'm', body: '体力' }, cockpit: false, gone: 0, foes: [], bolts: [], bits: [], booms: [], cars: [], tail: null, target: null,
+  __proto__: Speeder, ground: true, words: { jump: 'ジャンプ', dash: '走る', pad: true, duck: true, eye: '目線', arrive: '列車の屋根へ。', unit: 'm', body: '体力' }, cockpit: false, gone: 0, foes: [], bolts: [], bits: [], booms: [], cars: [], tail: null, target: null,
   get left() { return this.cars.length ? Math.max(0, Math.round(this.end - this.s)) : 0; }, set left(v) {},
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('roof', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '目線'; },
   track: (d) => Math.sin(d * 0.035) + 0.55 * Math.sin(d * 0.083) + 0.28,

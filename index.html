@@ -90,13 +90,14 @@
   .facing #touch .dash, .facing #touch .jump { visibility: hidden; }
   #touch #pause, #touch #eye { height: 44px; border-radius: 0; border-width: 1px; font-size: 13px; right: calc(14px + var(--r)); touch-action: manipulation; }
   #touch #pause { width: 44px; letter-spacing: 2px; text-indent: 2px; top: calc(12px + var(--t)); } #touch #eye { width: 64px; top: calc(64px + var(--t)); }
-  /* 列車の十字キー */
-  #pad, #touch .duck { display: none; } .pad #pad, .pad #touch .duck { display: block; }
+  /* 列車と雪山の十字キー */
+  #pad, #touch .duck { display: none; } .pad #pad, .ducks #touch .duck { display: block; }
   #pad { --s: clamp(138px, 27vmin, 216px); position: absolute; left: calc(clamp(12px, 3vw, 34px) + var(--l)); bottom: calc(clamp(16px, 4vmin, 40px) + var(--b)); width: var(--s); height: var(--s); }
   #pad i { position: absolute; width: 36%; height: 36%; left: 32%; top: 32%; border-radius: 14%; background: rgb(7 13 24 / .5); border: 2px solid rgb(200 225 245 / .55); }
   #pad i::after { content: ""; position: absolute; inset: 27%; background: var(--ice); clip-path: polygon(50% 8%, 100% 92%, 0 92%); }
   #pad i:nth-child(1) { top: 0; } #pad i:nth-child(2) { left: 64%; transform: rotate(90deg); } #pad i:nth-child(3) { top: 64%; transform: rotate(180deg); } #pad i:nth-child(4) { left: 0; transform: rotate(-90deg); }
   #pad.u i:nth-child(1), #pad.e i:nth-child(2), #pad.n i:nth-child(3), #pad.w i:nth-child(4) { background: rgb(255 179 71 / .8); } #pad.u i:nth-child(1)::after, #pad.e i:nth-child(2)::after, #pad.n i:nth-child(3)::after, #pad.w i:nth-child(4)::after { background: var(--night); }
+  #pad b { position: absolute; left: 32%; top: 32%; width: 36%; height: 36%; display: grid; place-items: center; border-radius: 50%; font-size: clamp(10px, calc(var(--s) * .076), 16px); background: rgb(7 13 24 / .5); border: 2px solid var(--amber); white-space: nowrap; } #pad.j b { background: rgb(255 179 71 / .8); color: var(--night); }
   #touch .duck { width: 76px; height: 76px; font-size: 14px; right: calc(24px + var(--r)); bottom: calc(138px + var(--b)); }
   #stick { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
   #stick::before, #stick i { content: ""; position: absolute; border-radius: 50%; border: 2px solid rgb(200 225 245 / .6); }
@@ -189,7 +190,7 @@
 </div>
 <div id="touch">
   <div id="stick" hidden><i></i></div>
-  <div id="pad" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div id="pad" aria-hidden="true"><i></i><i></i><i></i><i></i><b>ジャンプ</b></div>
   <button class="beam" id="beam" data-b="beam">ビーム</button>
   <button class="dash" data-b="dash">加速</button>
   <button class="jump" data-b="jump">宙返り</button>
@@ -279,7 +280,7 @@
   <label class="opt"><input id="fx" type="checkbox">迫力の演出を出す</label>
 </div></div>
 <script src="js/lang.js?v=9b7f6d20"></script>
-<script src="js/en.js?v=df7663bc"></script>
+<script src="js/en.js?v=be5d0ca4"></script>
 <script>LANG.page();</script>
 <script src="js/math.js?v=f2252527"></script>
 <script src="js/audio.js?v=db03d419"></script>
@@ -295,7 +296,7 @@
 <script src="js/speeder.js?v=46f691bb"></script>
 <script src="js/engine.js?v=2bfbbb15"></script>
 <script src="js/dune.js?v=a7c9c973"></script>
-<script src="js/bird.js?v=c1d1bd2d"></script>
+<script src="js/bird.js?v=4c87e5f6"></script>
 <script src="js/pack.js?v=050fa341"></script>
 <script src="js/crag.js?v=5b8158df"></script>
 <script src="js/jungle.js?v=bf0e0a48"></script>
@@ -309,17 +310,17 @@
 <script src="js/whistle.js?v=d2be8b29"></script>
 <script src="js/patrol.js?v=7ec1e8a1"></script>
 <script src="js/getaway.js?v=caf7cbf3"></script><script src="js/market.js?v=75280908"></script>
-<script src="js/train.js?v=30e0be68"></script>
+<script src="js/train.js?v=67d1d692"></script>
 <script src="js/uncouple.js?v=dcebaf53"></script><script src="js/derail.js?v=9128bd1c"></script><script src="js/coaster.js?v=b1c3c5ab"></script>
 <script src="js/wrestle.js?v=7450ceb8"></script>
 <script src="js/tunnel.js?v=59bb796f"></script>
 <script src="js/bridge.js?v=e5d04173"></script><script src="js/siding.js?v=cf40488c"></script>
 <script src="js/frost.js?v=33b0df8f"></script>
-<script src="js/sled.js?v=bb83ba41"></script>
+<script src="js/sled.js?v=5e769248"></script>
 <script src="js/deep.js?v=cddeae52"></script>
 <script src="js/diver.js?v=270f5705"></script>
 <script src="js/field.js?v=08d7e781"></script>
-<script src="js/bend.js?v=0ba65458"></script>
+<script src="js/bend.js?v=aeadfb2f"></script>
 <script src="js/turret.js?v=26eb6734"></script>
 <script src="js/giant.js?v=a8ebb56e"></script>
 <script src="js/course.js?v=86be017c"></script>
@@ -332,7 +333,7 @@
 <script src="js/op.js?v=e3bb0a23"></script>
 <script src="js/base.js?v=394feb7f"></script>
 <script src="js/tale.js?v=a3325316"></script>
-<script src="js/touch.js?v=078b5542"></script>
-<script src="js/main.js?v=24c533e5"></script>
+<script src="js/touch.js?v=decc5968"></script>
+<script src="js/main.js?v=555aff22"></script>
 </body>
 </html>

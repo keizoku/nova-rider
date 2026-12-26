@@ -380,7 +380,7 @@ WebGL2 を使えません => WebGL2 is not available
 <b>雪崩だ！</b>ふもとまで滑って逃げろ => <b>Avalanche!</b>Race it to the foot of the mountain
 <b>大きな裂け目だ！</b>ふちで{}。跳べば雪崩から逃げきれる => <b>Huge crevasse!</b>$1 at the edge. Clear it and you are safe
 スティックを上 => push the stick up
-<b>雪崩が迫る！</b>{}で前かがみになり、加速しろ => <b>It's gaining on you!</b>$1 to lean in and speed up
+<b>雪崩が迫る！</b>{} で前かがみになり、加速しろ => <b>It's gaining on you!</b>$1 to lean in and speed up
 <b>裂け目だ！</b>{}で跳び越えろ => <b>Crevasse!</b>$1 to jump it
 <b>そりの操作</b>左右で曲がり、上で加速。「ビーム」で撃つ => <b>Sled</b>Steer left and right, push up to speed up. Shoot with “Beam”
 <b>そりの操作</b>← → で曲がり、↑ で加速。クリックか E で撃つ => <b>Sled</b>Steer with ← →, speed up with ↑. Click or press E to shoot
@@ -886,4 +886,6 @@ WebGL2 を使えません => WebGL2 is not available
 → を押しながら「ジャンプ」 => Hold → and tap “Jump”
 ← を押しながら「ジャンプ」 => Hold ← and tap “Jump”
 <b>暴走列車</b>左の矢印で歩き、「走る」で急ぐ。「ビーム」で撃つ => <b>Runaway Train</b>Walk with the arrows on the left, hold “Run” to hurry. Shoot with “Beam”
+<b>そりの操作</b>左の矢印で曲がり、↑ で加速。真ん中でジャンプ => <b>Riding the sled</b>Steer with the arrows on the left, ↑ speeds up. Tap the middle to jump
+<b>雪崩が迫る！</b>↑ で前かがみになり、加速しろ => <b>It's gaining on you!</b>Hold ↑ to lean in and speed up
 `);
