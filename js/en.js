@@ -87,7 +87,7 @@ LANG.put(String.raw`
 宇宙と地上のステージが交互に続き、だんだん難しくなる。5つ目ごとに巨大要塞が来る => Space and ground stages take turns and get harder and harder. Every fifth stage is a giant fortress
 コースの地図 => Course map
 画面の右上に、道のりと今いる所が出る。旗がゴール。近づくと、行き先の名前と距離が景色の中にも出る。森と荒野では、道の半分で体力が少し戻る => The top right of the screen shows the route and where you are. The flag is the goal. As you get close, its name and distance also appear in the view. In the forest and badlands you recover a little health at the halfway point
-小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る => Hitting asteroids hurts. A big gunship arrives every third wave
+敵の後ろを取って撃つのが基本。白い筋が、敵の曲がった方を教える。後ろを取ると枠が水色になり、機体が敵の速さに合わせて食いつく。背後から撃ち落とすと得点が2倍。敵が横や後ろにいる時に宙返りすると、その敵の後ろへ回りこむ。後ろにつかれた時の宙返りは、追っ手を前へ行かせて立場を逆転する。画面のふちの水色の弧は追える敵、赤い弧は向かって来る敵。小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る => Get behind an enemy and shoot: that is the heart of it. White streaks show which way they turned. When you are on an enemy's tail the frame turns blue and your fighter matches its speed. Kills from behind score double. Loop while an enemy is beside or behind you to swing round onto its tail. Loop while one is on yours and it overshoots, so the hunter becomes the hunted. Blue arcs at the edge point to enemies you can chase, red arcs to ones coming for you. Hitting asteroids hurts. A big gunship arrives every third wave
 ハイパー空間 => Hyperspace
 次の宇宙や要塞へ向かう時に通る。スペース（スマホは「先へ」）で、すぐに抜けられる => You pass through it on the way to the next battle. Press Space (“Skip” on a phone) to leave at once
 5つ目ごとに来る。4種類あり、飛ぶたびに次の要塞へ変わる。球体の「黒い月」は回る羽根、「鉄の王冠」は梁と柱、「光の輪」は点滅する光線、「岩の巣」はただよう岩（ビームで砕ける）をよけて進む。スペース（スマホは「回転」）で、弾をはじきながら回る。奥の炉心を照準に入れ続け、ロックオンしたら同じボタンでミサイルを撃つ => Comes every fifth stage. There are four, and you face a different one each time. Dodge the spinning blades of the round Black Moon, the beams and pillars of the Iron Crown, the flashing lasers of the Ring of Light, and the drifting rocks of the Rock Nest (your beam breaks them). Space (“Roll” on a phone) spins the ship and deflects shots. Keep the core in your sights, and once locked on, fire the missile with the same button
@@ -855,4 +855,12 @@ WebGL2 を使えません => WebGL2 is not available
 <b>眠らない市場</b>人のそばを歩けば、見つかりにくい => <b>The night market</b>Walk close to people and you're harder to spot
 敵に支配された町だ。にぎやかな市場を抜けて、町はずれの門まで駆け抜けろ => An occupied town. Get through the crowded market to the gate at the edge of town
 敵に支配された夜の町。静かな路地を忍び足で進み、にぎやかな市場を逃げ切る => An occupied town at night. Creep through quiet alleys, then escape through a crowded market
+頭上を通過!! => Overhead!!
+敵編隊を発見 => Enemy squad sighted
+立場逆転!! => Tables turned!!
+後ろを取った!! => On their tail!!
+背後から撃墜!! => Kill from behind!!
+<b>後ろを取った！</b>食いついたまま撃て。背後から落とすと得点2倍 => <b>On their tail!</b>Stay on it and shoot. Kills from behind score double
+<b>回りこめ！</b>「宙返り」で、敵の後ろへ出る => <b>Swing round!</b>“Loop” takes you onto an enemy's tail
+<b>回りこめ！</b>スペースの宙返りで、敵の後ろへ出る => <b>Swing round!</b>Press Space to loop onto an enemy's tail
 `);

@@ -43,6 +43,7 @@
   /* 知らせ */
   #behind { position: absolute; inset: 0; }
   #behind i { position: absolute; left: 50%; top: 50%; width: 30vmin; height: 9vmin; margin: -4.5vmin 0 0 -15vmin; border-top: 1.2vmin solid var(--alert); border-radius: 50% / 100% 100% 0 0; filter: drop-shadow(0 0 1.2vmin rgb(255 60 30)); display: none; }
+  #behind i.prey { border-top-color: var(--sky); border-top-width: .8vmin; filter: none; } #lock.six i { --c: var(--sky); --w: 5px; }
   #behind i.close { border-top-width: 2.4vmin; animation: pulse .3s infinite alternate; }
   #behind b { position: absolute; left: 50%; bottom: calc(104px + var(--b)); translate: -50%; font-size: 22px; line-height: 1; background: var(--alert); color: #fff; padding: 8px 16px; animation: pulse .3s infinite alternate; text-shadow: none; }
   @keyframes pulse { to { scale: 1.12; } }
@@ -251,7 +252,7 @@
       <dt>大作戦</dt><dd>全7章の物語。章の前とあとに、仲間と話す。スペースか Enter、スマホは画面に触れると、次のせりふへ進む。章ごとに自動で記録するので、いつやめても「続きから」で始められる。やられたら、同じ章からやりなおせる。最後の要塞では、炉心を撃ったあと、爆風に追いつかれる前に加速して外へ出る。クリアすると、星図に「黒い太陽」が現れる</dd>
       <dt>勝ち抜き</dt><dd>宇宙と地上のステージが交互に続き、だんだん難しくなる。5つ目ごとに巨大要塞が来る</dd>
       <dt>コースの地図</dt><dd>画面の右上に、道のりと今いる所が出る。旗がゴール。近づくと、行き先の名前と距離が景色の中にも出る。森と荒野では、道の半分で体力が少し戻る</dd>
-      <dt>宇宙</dt><dd>小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る</dd>
+      <dt>宇宙</dt><dd>敵の後ろを取って撃つのが基本。白い筋が、敵の曲がった方を教える。後ろを取ると枠が水色になり、機体が敵の速さに合わせて食いつく。背後から撃ち落とすと得点が2倍。敵が横や後ろにいる時に宙返りすると、その敵の後ろへ回りこむ。後ろにつかれた時の宙返りは、追っ手を前へ行かせて立場を逆転する。画面のふちの水色の弧は追える敵、赤い弧は向かって来る敵。小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る</dd>
       <dt>ハイパー空間</dt><dd>次の宇宙や要塞へ向かう時に通る。スペース（スマホは「先へ」）で、すぐに抜けられる</dd>
       <dt>要塞</dt><dd>5つ目ごとに来る。4種類あり、飛ぶたびに次の要塞へ変わる。球体の「黒い月」は回る羽根、「鉄の王冠」は梁と柱、「光の輪」は点滅する光線、「岩の巣」はただよう岩（ビームで砕ける）をよけて進む。スペース（スマホは「回転」）で、弾をはじきながら回る。奥の炉心を照準に入れ続け、ロックオンしたら同じボタンでミサイルを撃つ</dd>
       <dt>森</dt><dd>めざすは森の出口。何も押さなければ、道の方へ自分で向く。後ろの敵は、振り向いて撃てる（Q、スマホでは「振り向く」）。その間、運転は自動。横に並んだ敵には体当たり。木にぶつけて倒せる。木をぎりぎりでかわすと得点。倒木は、低い物は上を越え、高い物は下をくぐる。細い枝や若木は、折って進める。道を渡る鹿の群れや、立ちはだかる熊は、横へよけるか、上を越える。動物は敵ではなく、ビームが当たっても驚いて逃げるだけ。熊は、近くを通る敵をはたき落とすこともある。茂みから飛び立つ小鳥の群れは、一瞬だけ前をふさぐ。ぶつかっても平気で、ビームを撃てば散る</dd>
@@ -268,14 +269,14 @@
   <label class="opt"><input id="fx" type="checkbox">迫力の演出を出す</label>
 </div></div>
 <script src="js/lang.js?v=9b7f6d20"></script>
-<script src="js/en.js?v=537ade7d"></script>
+<script src="js/en.js?v=eeab135a"></script>
 <script>LANG.page();</script>
 <script src="js/math.js?v=f2252527"></script>
 <script src="js/audio.js?v=db03d419"></script>
 <script>window.MUSIC_V = { chase: "2b7495d8", dark: "549bb292", home: "97b2ac36", ride: "fc42296b", snow: "6a07fdc3", spy: "8fb9a80d", war: "d9dfa5df", win: "76f53675", wood: "ceec7d56" };</script>
 <script src="js/music.js?v=d0b8c1c0"></script>
 <script src="js/cosmos.js?v=089c9c18"></script>
-<script src="js/space.js?v=773b6fb0"></script>
+<script src="js/space.js?v=097f7d32"></script>
 <script src="js/fortress.js?v=a88234cf"></script>
 <script src="js/forts.js?v=63041047"></script>
 <script src="js/warp.js?v=5d80d515"></script>
