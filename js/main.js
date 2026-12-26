@@ -9,25 +9,21 @@ const BEAM_COLOR = [0.35, 0.82, 0.98];
 const input = { jumpPressed: false, dashPressed: false }, keys = new Set();
 const Player = { p: [0, 0, 0], v: [0, 0, 0], yaw: 0, pitch: 0 };
 
-// 遊び方。stage は「いくつ目の面か」。5面ごとに巨大要塞が来る。作戦では、宇宙と地上が交互に来る。地上は、森、荒野、密林、基地、列車、雪山、深海、砦、巨大歩行兵器の順に回る。そのため、難しさ（wave）は2面ごとに上がる
+// 遊び方。stage は「いくつ目の面か」。5面ごとに巨大要塞が来る。作戦では、宇宙と地上が交互に来る。地上は、森、荒野、基地、列車、雪山、廃坑、夜の町の順に回る。密林（Swinger）、深海（Diver）、砦（Turret）、巨大兵器（Giant）は、いまは遊びから外してある（ほかの場面が部品を使うので、ファイルは残す）。そのため、難しさ（wave）は2面ごとに上がる
 const FORT = 5, isFort = (n) => n % FORT === 0;
 const MODES = {
   base: { name: '星図', scene: () => Game.sortie ? MODES[Game.sortie.id].scene(Game.sortie.id === 'space' ? 1 : Game.stage) : Base, wave: () => Game.sortie ? LEVELS[Game.sortie.lv].wave : 1 },
   op: { name: '大作戦', scene: (n) => Game.told === n ? OP[clamp(n, 1, OP.length) - 1].scene() : Tale, wave: (n) => OP[clamp(n, 1, OP.length) - 1].wave },
   sol: { name: '黒い太陽', scene: () => Fortress, wave: (n) => n },
-  story: { name: '勝ち抜き', scene: (n) => isFort(n) ? Fortress : (n - Math.floor(n / FORT)) % 2 ? Space : [Speeder, Strider, Swinger, Spy, Rail, Sled, Diver, Turret, Giant, Mine, Town][((n - Math.floor(n / FORT)) / 2 - 1) % 11], wave: (n) => isFort(n) ? n / FORT : Math.ceil((n - Math.floor(n / FORT)) / 2) },
+  story: { name: '勝ち抜き', scene: (n) => isFort(n) ? Fortress : (n - Math.floor(n / FORT)) % 2 ? Space : [Speeder, Strider, Spy, Rail, Sled, Mine, Town][((n - Math.floor(n / FORT)) / 2 - 1) % 7], wave: (n) => isFort(n) ? n / FORT : Math.ceil((n - Math.floor(n / FORT)) / 2) },
   space: { name: '宇宙', scene: (n) => isFort(n) ? Fortress : Space, wave: (n) => isFort(n) ? n / FORT : n },
   fort: { name: '要塞', scene: () => Fortress, wave: (n) => n },
   forest: { name: '森', scene: () => Speeder, wave: (n) => n },
   bird: { name: '荒野', scene: () => Strider, wave: (n) => n },
-  vine: { name: '密林', scene: () => Swinger, wave: (n) => n },
   spy: { name: '基地', scene: () => Spy, wave: (n) => n },
   town: { name: '夜の町', scene: () => Town, wave: (n) => n },
   rail: { name: '列車', scene: () => Rail, wave: (n) => n },
   sled: { name: '雪山', scene: () => Sled, wave: (n) => n },
-  diver: { name: '深海', scene: () => Diver, wave: (n) => n },
-  turret: { name: '砦', scene: () => Turret, wave: (n) => n },
-  giant: { name: '巨大兵器', scene: () => Giant, wave: (n) => n },
   mine: { name: '廃坑', scene: () => Mine, wave: (n) => n },
 };
 const OLD = { space: 'spaceBest', forest: 'riderBest' };      // Big Jump の中にあった時の記録も引き継ぐ

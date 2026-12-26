@@ -1,5 +1,5 @@
 'use strict';
-// 大作戦。11の章で1本の物語。章の前とあとに、旗艦の艦橋で仲間と話す（Tale）。戦う場面は、これまでのミッションを短くして使う（Game.short）
+// 大作戦。7つの章で1本の物語。章の前とあとに、旗艦の艦橋で仲間と話す（Tale）。戦う場面は、これまでのミッションを短くして使う（Game.short）
 //   章の順番と会話は CHAPTERS、進みぐあいの記録は Saga。最後の要塞「黒い太陽」は js/op.js
 const WHO = { cmd: 'ハルカ司令', kai: 'カイ', pico: 'ピコ', mio: 'ミオ博士', volg: 'ヴォルグ総帥' };
 const CHAPTERS = [
@@ -17,22 +17,10 @@ const CHAPTERS = [
     post: [['kai', '止まった！ すごいぞ！'], ['pico', 'でも、迎えの船が撃たれました！ 荒野に不時着します、つかまって！']] },
   { id: 'bird', title: '荒野の騎鳥', scene: () => Strider, wave: 2, say: '鳥を駆って、谷の向こうの通信塔をめざせ',
     pre: [['pico', '船は動きません。通信塔は谷の向こう。歩いたら3日かかります。'], ['kai', '谷の人たちが、鳥を貸してくれるって。……でかいな。乗れるか？'], ['cmd', '……こえるか……谷には敵の機械が……気をつけ……']],
-    post: [['cmd', '通信が戻った。ぶじでよかった。'], ['cmd', '朗報だ。「黒い太陽」を設計したミオ博士が、敵から逃げている。大河の密林にいるらしい。']] },
-  { id: 'vine', title: '密林の博士', scene: () => Swinger, wave: 2, say: '大河を渡り、木の上の隠れ家でミオ博士を見つけ出せ',
-    pre: [['pico', '密林は湿気がひどくて、バイクも船も使えません。'], ['kai', 'つるにつかまって、木から木へ渡るしかないな。下は大河だ、落ちるなよ！']],
-    post: [['mio', 'わたしを探していたのは、あなたね。ありがとう。'], ['mio', 'あの要塞は、星を温める機械になるはずだった。ヴォルグが兵器に変えてしまったの。'], ['mio', '止める方法は1つ。氷の星の研究所に隠した、炉心を撃ちぬくミサイルよ。']] },
+    post: [['cmd', '通信が戻った。ぶじでよかった。'], ['cmd', '朗報だ。「黒い太陽」を設計したミオ博士が、敵から逃げて、氷の星の研究所に隠れている。']] },
   { id: 'sled', title: '雪崩より速く', scene: () => Sled, wave: 2, say: 'ミサイルをそりに積んだ。雪崩より速く、ふもとの格納庫へ',
-    pre: [['mio', '見つけた、ミサイルよ！ でも、敵が山に爆薬を……'], ['pico', '雪崩です！ 山が全部、落ちてきます！'], ['kai', 'そりに積んで滑り降りろ！ ふもとで待ってる！']],
-    post: [['kai', 'ふう……雪はもう、しばらく見たくない。'], ['cmd', '悪い知らせだ。味方の輸送船が、海の星に沈められた。パイロットたちが乗っている。']] },
-  { id: 'diver', title: '深海の仲間たち', scene: () => Diver, wave: 2, say: '3人の仲間をカプセルから助け出し、母艦へ運べ',
-    pre: [['cmd', '総攻撃には、かれらの力がいる。なにより、仲間を見捨てはしない。'], ['pico', '潜水艇の明かりは、遠くまで届きます。でも、「海の主」も明かりが好きなんです。'], ['kai', 'つまり、つけっぱなしはだめってことか。']],
-    post: [['kai', '全員ぶじだ！ これで、みんなそろった。'], ['cmd', '草原の砦で、戦闘機にミサイルを積む。いよいよ反撃だ。']] },
-  { id: 'turret', title: '砦を守りぬけ', scene: () => Turret, wave: 3, say: 'ミサイルを積み終えるまで、砦を守れ',
-    pre: [['mio', 'ミサイルの取り付けには、もう少し時間がいるわ。'], ['pico', '敵の大群です！ 四方から来ます！'], ['cmd', '砲台を任せる。ここが落ちれば、すべて終わりだ。']],
-    post: [['mio', 'できたわ！ いつでも飛べる！'], ['volg', 'よくねばった。だが、これはどうかな。踏みつぶせ、大地の王よ。']] },
-  { id: 'giant', title: '大地の王', scene: () => Giant, wave: 2, say: '巨大兵器が道をふさいだ。関節をこわし、登って動力を撃て',
-    pre: [['pico', '山が……山が歩いてきます！'], ['kai', '砦の大砲が効かない。あんなの、どうすれば！'], ['mio', '足の光る関節が弱点よ。ひざをついたら、登って動力をこわして！']],
-    post: [['kai', '倒した……本当に、倒しちゃったよ！'], ['cmd', '空が開いた。全機、発進！ めざすは「黒い太陽」だ。']] },
+    pre: [['mio', 'わたしを探していたのは、あなたね。ありがとう。'], ['mio', 'あの要塞は、星を温める機械になるはずだった。ヴォルグが兵器に変えてしまったの。'], ['mio', '止める方法は1つ。この研究所に隠した、炉心を撃ちぬくミサイルよ。……待って、今の音は？'], ['pico', '雪崩です！ 山が全部、落ちてきます！'], ['kai', 'そりに積んで滑り降りろ！ ふもとで待ってる！']],
+    post: [['kai', 'ふう……雪はもう、しばらく見たくない。'], ['mio', 'ミサイルは、戦闘機に積んだわ。いつでも飛べる！'], ['cmd', '準備はそろった。全機、発進！ めざすは「黒い太陽」だ。']] },
   { id: 'fort', title: '黒い太陽', scene: () => Fortress, wave: 3, say: '敵の本拠地へ飛び込み、炉心を撃て。これが最後だ',
     pre: [['cmd', '出撃の朝、きみは新人だった。いまは、全員がきみの後ろを飛ぶ。'], ['mio', '赤い目から中へ入って、中心の炉心を撃って。そのあとは、すぐに逃げて！'], ['volg', '来るがいい、NOVA RIDER。おまえの星の、最後の夜だ。'], ['kai', '夜なら終わらせよう。行くぞ！']],
     post: [['volg', 'ばかな……光が……戻って……'], ['pico', '「黒い太陽」、消滅！ 吸われていた光が、星へ帰っていきます！'], ['kai', '見ろよ、朝だ。あんなにきれいな朝、初めて見た。'], ['mio', 'ありがとう。今度こそ、星を温める機械を作るわ。'], ['cmd', 'よくやった。きみはもう、新人ではない。NOVA RIDER だ。']] },
@@ -43,7 +31,8 @@ const OP = CHAPTERS;
 LANG.deep(WHO); LANG.deep(CHAPTERS.map((c) => [c, c.pre, c.post]));      // 英語の時は、せりふを先に英語にする
 const Saga = {
   d: null,
-  get() { if (!this.d) { let s = null; try { s = JSON.parse(store.get('saga', 'null')); } catch {} const k = (v, m = 1e9) => clamp(+v || 0, 0, m); s = s && typeof s === 'object' ? s : {}; this.d = { n: Math.floor(k(s.n, OP.length)), top: Math.max(1, Math.floor(k(s.top, OP.length))), whole: !!s.whole, harm: k(s.harm), clock: k(s.clock), kills: k(s.kills), score: k(s.score), tries: k(s.tries), done: !!s.done }; } return this.d; },
+  get() { if (!this.d) { let s = null; try { s = JSON.parse(store.get('saga', 'null')); } catch {} const k = (v, m = 1e9) => clamp(+v || 0, 0, m); s = s && typeof s === 'object' ? s : {}; if (s.v !== 2) { const to = [0, 1, 2, 3, 4, 5, 6, 6, 7, 7, 7, 7]; s.n = to[s.n | 0] || 0; s.top = to[s.top | 0] || 0; }      // 全11章だったころの記録は、新しい章の番号に直す
+    this.d = { n: Math.floor(k(s.n, OP.length)), top: Math.max(1, Math.floor(k(s.top, OP.length))), whole: !!s.whole, harm: k(s.harm), clock: k(s.clock), kills: k(s.kills), score: k(s.score), tries: k(s.tries), done: !!s.done, v: 2 }; } return this.d; },
   put(o) { Object.assign(this.get(), o); store.set('saga', JSON.stringify(this.d)); },
   // いまの Game の数字を、この章の記録として残す
   keep() { const G = Game; this.put({ n: G.stage, top: Math.max(this.get().top, G.stage), harm: G.harm, clock: G.clock, kills: G.kills, score: G.score, tries: G.tries }); },

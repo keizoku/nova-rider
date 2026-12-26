@@ -7,13 +7,9 @@ const MISSIONS = [
   { id: 'space', place: '小惑星帯', say: '敵の編隊が航路をふさいでいる。戦闘機で撃ち落とし、味方の船を通せ。' },
   { id: 'forest', place: '巨木の星', say: '森の奥に敵のスピーダー部隊がいる。木の間を駆け抜け、追っ手を倒せ。' },
   { id: 'bird', place: '赤い荒野の星', say: '谷の民から、大きな鳥を借りた。敵の機械を撃ち、蹴り、踏みつけろ。' },
-  { id: 'vine', place: '大河の星', say: '機械は湿気で動かない。つると枝を渡り、密林の兵を追い払え。' },
   { id: 'spy', place: '敵の月面基地', say: '敵の計画が、奥の端末に眠っている。気配を消して忍びこみ、だれにも気づかれずに持ち帰れ。' },
   { id: 'rail', place: '鉄道の星', say: '兵器を積んだ列車が、町へ向かっている。屋根を走り、機関車を止めろ。' },
   { id: 'sled', place: '氷の惑星', say: '雪山の見張り台から脱出する。そりに乗り、雪崩より速く滑れ。' },
-  { id: 'diver', place: '海の惑星', say: '沈んだ船の仲間が助けを待っている。海の主に気をつけて探し出せ。' },
-  { id: 'turret', place: '夕暮れの草原', say: '砦に大群が迫っている。砲台につき、最後まで守りぬけ。' },
-  { id: 'giant', place: '灰の星', say: '山のような歩行兵器が動き出した。関節をこわし、登って動力を撃て。' },
   { id: 'mine', place: '黒い山の星', say: '昔の炭鉱で、調査隊の通信が消えた。闇にひそむ者に気をつけ、トロッコで山の向こうへ抜けろ。' },
   { id: 'town', place: '占領された星', say: '敵軍に支配された町を、夜のうちに抜けてくれ。屋根と影を伝い、見つからずに、町はずれの門へ。そこでカイが、バイクで待っている。' },
   { id: 'fort', place: '敵の要塞', say: '巨大要塞が姿を現した。奥へ飛び込み、炉心にミサイルを撃ち込め。' },
@@ -27,7 +23,8 @@ const Log = {
   all() { if (!this.d) { try { this.d = JSON.parse(store.get('log', '{}')) || {}; } catch { this.d = {}; } } return this.d; },
   of(id) { const r = this.all()[id]; return Array.isArray(r) ? [0, 1, 2].map((i) => clamp(r[i] | 0, 0, 4)) : [0, 0, 0]; },
   put(id, lv, g) { const r = this.of(id); r[lv] = Math.max(r[lv], g); this.all()[id] = r; store.set('log', JSON.stringify(this.d)); },
-  points() { return this.of('op')[0] * 6 + MISSIONS.reduce((s, m) => s + this.of(m.id).reduce((q, g, i) => q + g * (i + 1), 0), 0); },
+  // 外したステージで取った勲章も、そのまま数える
+  points() { return this.of('op')[0] * 6 + [...MISSIONS.map((m) => m.id), 'vine', 'diver', 'turret', 'giant'].reduce((s, id) => s + this.of(id).reduce((q, g, i) => q + g * (i + 1), 0), 0); },
   rank(p = this.points()) { let r = RANKS[0]; for (const x of RANKS) if (p >= x[0]) r = x; return r[1]; },
   next(p = this.points()) { return RANKS.find((x) => x[0] > p) || null; },
 };
@@ -46,13 +43,9 @@ const land = (sea, low, high, cut, cloud = 0.62) => globe((p) => { const h = FBM
 const BASE_SHAPES = {
   g_forest: land([0.02, 0.07, 0.12], [0.035, 0.12, 0.03], [0.09, 0.17, 0.05], 0.40),
   g_bird: globe((p) => { const h = FBM(p, 2.6), s = FBM([p[0], p[1] * 6, p[2]], 1.7); return [mixc(mixc([0.42, 0.15, 0.06], [0.68, 0.36, 0.15], h * 2 - 0.5), [0.20, 0.07, 0.04], (s - 0.55) * 6)]; }),
-  g_vine: land([0.03, 0.17, 0.18], [0.02, 0.15, 0.07], [0.05, 0.25, 0.11], 0.49, 0.55),
   g_spy: globe((p) => { const h = FBM(p, 3.4), k = N3(p[0] * 7, p[1] * 7, p[2] * 7), lamp = N3(p[0] * 24, p[1] * 24, p[2] * 24) > 0.83 && FBM(p, 1.4) > 0.5; return [lamp ? [1, 0.55, 0.9] : mixc([0.16, 0.15, 0.20], [0.42, 0.40, 0.46], h * 1.6 - 0.4).map((x) => x * (0.7 + k * 0.5)), lamp ? [0.6, 0, 1.6] : [0.9, 0, 0]]; }),
   g_rail: globe((p) => { const h = FBM(p, 2.2), a = Math.abs(p[1] * 0.8 + p[0] * 0.5 + (h - 0.5) * 0.25), b = Math.abs(p[2] * 0.9 - p[1] * 0.35 + (h - 0.5) * 0.3), r = Math.min(a, b) < 0.022; return [r ? [1, 0.45, 0.18] : mixc([0.17, 0.07, 0.05], [0.48, 0.24, 0.16], h * 1.8 - 0.5), r ? [0.6, 0, 1.5] : [0.9, 0, 0]]; }),
   g_sled: globe((p) => { const h = FBM(p, 2.5), c = Math.abs(FBM(p, 3.6) - 0.5); return [mixc(mixc([0.17, 0.27, 0.37], [0.42, 0.48, 0.54], h * 2 - 0.4), [0.03, 0.13, 0.24], (0.035 - c) * 40), [0.35, 0, 0]]; }),
-  g_diver: land([0.008, 0.045, 0.13], [0.05, 0.20, 0.20], [0.35, 0.38, 0.26], 0.63, 0.57),
-  g_turret: land([0.05, 0.10, 0.15], [0.32, 0.26, 0.07], [0.22, 0.25, 0.08], 0.36, 0.66),
-  g_giant: globe((p) => { const h = FBM(p, 2.8), c = Math.abs(FBM(p, 2.1) - 0.5), hot = c < 0.012; return [hot ? [1, 0.28, 0.06] : mixc([0.07, 0.06, 0.065], [0.27, 0.23, 0.22], h * 1.8 - 0.4), hot ? [0.6, 0, 2.2] : [0.95, 0, 0]]; }),
   g_town: globe((p) => { const h = FBM(p, 2.6), c = N3(p[0] * 8, p[1] * 8, p[2] * 8), e = N3(p[0] * 26, p[1] * 26, p[2] * 26) > 0.80 && h > 0.45; return [e ? [1.0, 0.62, 0.22] : mixc([0.03, 0.045, 0.085], [0.17, 0.13, 0.10], h * 2.0 - 0.5).map((x) => x * (0.65 + c * 0.6)), e ? [0.6, 0, 1.3] : [0.85, 0, 0]]; }),
   g_mine: globe((p) => { const h = FBM(p, 3.0), c = N3(p[0] * 9, p[1] * 9, p[2] * 9), e = N3(p[0] * 22, p[1] * 22, p[2] * 22) > 0.86; return [e ? [0.6, 0.9, 0.35] : mixc([0.035, 0.034, 0.038], [0.20, 0.17, 0.14], h * 1.9 - 0.5).map((x) => x * (0.6 + c * 0.7)), e ? [0.6, 0, 1.2] : [0.9, 0, 0]]; }),
   // 艦橋。まん中に星図の台、前は大きな窓
