@@ -101,7 +101,7 @@ Object.assign(Rail, {
   },
   sideTip() {
     const z = this.yard(this.base + this.s), T = this.T; if (!z || !T || this.clear || this.haul) return ''; const M = Touch.on, r = (k) => (k > 0 ? '右' : '左'), key = (k) => M ? `スティックを${r(k)}へ倒して「ジャンプ」` : `${k > 0 ? '→' : '←'} を押しながらスペース`, left = z.b - SIDE.fan - 5 - this.base - this.s;
-    if (!T.live) return `<b>急行が来る！</b>${M ? 'スティックを下へ倒して' : '↓ を押して'}、風にたえろ`; if (this.aside) { if (left < 90) return `<b>線路が分かれる！</b>${key(-T.side)}で、もとの列車へ戻れ`; if (T.back) return T.cars.some((c) => c.prize && c.s + 9 > this.s - 25) ? '<b>緑の荷物を取れ！</b>うしろへ運ばれすぎる前に戻れ' : `<b>急いで戻れ！</b>${key(-T.side)}`; return this.burn && this.s < this.burn.c.s + RAIL.len + 1 ? '<b>火を通りこせ！</b>隣の列車が、前へ運んでくれる' : `<b>今だ、戻れ！</b>${key(-T.side)}`; }
+    if (!T.live) return `<b>急行が来る！</b>${M ? '「伏せる」を押して' : '↓ を押して'}、風にたえろ`; if (this.aside) { if (left < 90) return `<b>線路が分かれる！</b>${key(-T.side)}で、もとの列車へ戻れ`; if (T.back) return T.cars.some((c) => c.prize && c.s + 9 > this.s - 25) ? '<b>緑の荷物を取れ！</b>うしろへ運ばれすぎる前に戻れ' : `<b>急いで戻れ！</b>${key(-T.side)}`; return this.burn && this.s < this.burn.c.s + RAIL.len + 1 ? '<b>火を通りこせ！</b>隣の列車が、前へ運んでくれる' : `<b>今だ、戻れ！</b>${key(-T.side)}`; }
     if (left < 60 || T.cars[0].s > this.s + 8 || T.front < this.s) return ''; if (T.back) return T.cars.some((c) => c.prize && c.s > this.s - 8) ? `<b>緑の荷物を積んでいる！</b>${key(T.side)}で、跳び移れ` : ''; return this.burn && this.s < this.burn.c.s + RAIL.len ? `<b>隣の列車へ跳べ！</b>${key(T.side)}` : '';
   },
 }); 
