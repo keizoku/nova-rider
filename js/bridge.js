@@ -12,11 +12,11 @@ Object.assign(BEASTS, {
 });
 Object.assign(Gorge, {
   vals: [],
-  val(d, m = 0) { return this.rails ? this.vals.find((v) => d > v.a - m && d < v.b + m) || null : null; },
+  val(d, m = 0) { return this.rails || this.rope ? this.vals.find((v) => d > v.a - m && d < v.b + m) || null : null; },
   // ふちは、まっすぐでなく入り組む
   rag: (u) => { const k = soft(4, 14, Math.abs(u)); return k * (4 * Math.sin(u * 0.071) + 2.2 * Math.sin(u * 0.23 + 1)); },
-  dip(d, u) { const v = this.val(d, 10); if (!v) return 0; const q = d + this.rag(u); return soft(v.a, v.a + 15, q) * (1 - soft(v.b - 15, v.b, q)); },
-  valley(d) { const v = this.rails ? this.vals.find((v) => d < v.b + 60) : null; return v ? [v.a, v.b] : [0, 0]; },
+  dip(d, u) { const v = this.val(d, 10); if (!v) return 0; const q = d + this.rag(u); return soft(v.a, v.a + 15, q) * (1 - soft(v.b - 15, v.b, q)) * (this.rope ? 1 - soft(46, 72, u * this.rope.side) : 1); },
+  valley(d) { const v = this.rails || this.rope ? this.vals.find((v) => d < v.b + 60) : null; return v ? [v.a, v.b] : [0, 0]; },
   land(x, z) { const d = -z, u = x - this.cx(d), k = this.dip(d, u), w = Math.max(this.wall(d, u), this.tuns.length ? this.cap(d, u) : 0); return this.floor(d, u) + w - k * (BRIDGE.deep + 0.9 * w); },
   // 最初の1つは、走りだしてすぐ。そのあとは、トンネルと交互に
   carve() {

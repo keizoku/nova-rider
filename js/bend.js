@@ -19,7 +19,7 @@ const Bend = {
   // 荒野の曲がりくねった道。ゆるい曲がりから、ヘアピンに近い曲がりまで混ざる
   wild(j, T) { const r = Gorge.rnd(j, 903), R = 36 + Gorge.rnd(j, 904) * 20, h = r < 0.3 ? 0.8 + r : r < 0.75 ? Math.PI / 2 : 1.75 + (r - 0.75), s = T.first + j * T.every + Gorge.rnd(j, 901) * T.every * 0.18, L = R * h; return { s, L, k: this.weave(j, T) / R, a: Gorge.cx(s + L / 2), j }; },
   // 左右どちらへ曲がるか。行きすぎて、道が自分と交わらないようにする
-  weave(j) { let H = 0, s = 1; for (let i = 0; i <= j; i++) { const r = Gorge.rnd(i, 903), h = r < 0.3 ? 0.8 + r : r < 0.75 ? Math.PI / 2 : 1.75 + (r - 0.75); s = Gorge.rnd(i, 902) < 0.5 ? -1 : 1; if (Math.abs(H + s * h) > 1.9) s = -s; H += s * h; } return s; },
+  weave(j) { let H = 0, s = 1; for (let i = 0; i <= j; i++) { if (i < j && !Gorge.rails && Gorge.rope?.skip === i) continue; const r = Gorge.rnd(i, 903), h = r < 0.3 ? 0.8 + r : r < 0.75 ? Math.PI / 2 : 1.75 + (r - 0.75); s = Gorge.rnd(i, 902) < 0.5 ? -1 : 1; if (Math.abs(H + s * h) > 1.9) s = -s; H += s * h; } return s; },
   // 同じ向きは2回まで
   side(j) { const r = (i) => Gorge.rnd(i, 902) < 0.5 ? -1 : 1; return j > 1 && r(j - 1) === r(j - 2) && r(j) === r(j - 1) ? -r(j) : r(j); },
   near(d, back, ahead, fn) { const T = Gorge.turns; if (!T) return; for (let j = Math.max(0, Math.floor((d - back - T.first) / T.every) - 2); T.first + j * T.every < d + ahead; j++) { const b = this.get(j); if (b && b.s + b.L > d - back) fn(b); } },
