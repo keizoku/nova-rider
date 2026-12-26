@@ -212,7 +212,7 @@ const Fortress = {
 
   // ---- 敵 ----
   squadron() {      // 後ろから2機、ときどき前からも
-    const n = this.hard, R = Math.random, front = R() < 0.4, hp = SHIPS.dart.hp + Math.floor(n / 4);
+    const n = this.hard, R = Math.random, front = R() < 0.4, hp = 2 + Math.floor(n / 4);
     for (let i = 0; i < (n > 4 ? 3 : 2); i++) { const kind = n > 1 && i === 0 ? 'ace' : 'dart'; this.foes.push({ kind, r: SHIPS[kind].r, hp: hp + (kind === 'ace' ? 2 : 0), max: hp, p: [0, 0, 0], o: [(i - 0.5) * 16, -14 - R() * 14, front ? -520 - i * 40 : 130 + i * 22], f: [0, 0, front ? 1 : -1], roll: 0, state: front ? 'front' : 'chase', t: 0, cool: 1.6 + R(), shots: 0, flash: 0, seed: R() * 9, sp: 0 }); }
     Game.sfx(front ? '前から敵機' : '後ろから敵機', 1); Sound.tone(0.12, 220, 440, 0.35, 'sawtooth');
   },

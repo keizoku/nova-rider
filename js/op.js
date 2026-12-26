@@ -42,7 +42,7 @@ const Wing = {
     if (this.last !== S && !(this.last && S === Fortress)) this.L = [[-24, -3, -26], [25, 4, -34], [-46, 9, -62]].map((o, i) => ({ o, p: plus(P.p, Q.rot(Q.yaw(S.yaw), o)), t: i * 2.1, cool: 1.5 + i * 0.7, roll: 0, up: 0 })); this.last = S;
     for (const a of this.L) {
       a.t += dt; const out = S === Fortress && P.p[2] < 1500; if (out) a.up += dt * 70; const side = Math.sin(a.t * 0.7) * 7, q = Q.mul(Q.yaw(S.yaw), [Math.sin(S.pitch / 2), 0, 0, Math.cos(S.pitch / 2)]), to = plus(P.p, Q.rot(q, [a.o[0] + side + Math.sign(a.o[0]) * a.up, a.o[1] + Math.sin(a.t * 0.9) * 4 + a.up * 0.8, a.o[2] + Math.sin(a.t * 0.43) * 10])); a.p = plus(a.p, P.v, dt); a.p = a.p.map((x, i) => damp(x, to[i], 2.4, dt)); a.roll = damp(a.roll, S.roll * 0.8 - Math.cos(a.t * 0.7) * 0.22, 4, dt);
-      if (S !== Space || G.dead || (a.cool -= dt) > 0) continue; const e = S.foes.filter((e) => e.hp > 0 && e.state !== 'form' && V.len(minus(e.p, a.p)) < 330).sort((x, y) => V.len(minus(x.p, a.p)) - V.len(minus(y.p, a.p)))[0]; a.n = ((a.n || 0) + 1) % 5; a.cool = a.n ? 0.13 : 4 + Math.random() * 3; if (!e) continue;
+      if (S !== Space || G.dead || (a.cool -= dt) > 0) continue; const e = S.foes.filter((e) => e.hp > 0 && e.state !== 'enter' && V.len(minus(e.p, a.p)) < 330).sort((x, y) => V.len(minus(x.p, a.p)) - V.len(minus(y.p, a.p)))[0]; a.n = ((a.n || 0) + 1) % 5; a.cool = a.n ? 0.13 : 4 + Math.random() * 3; if (!e) continue;
       const w = minus(e.p, a.p), l = V.len(w), d = V.norm(w.map((x, i) => x + e.f[i] * (e.sp || 0) * l / 420 + (Math.random() - 0.5) * 34)); S.bolts.push({ p: plus(a.p, d, 5), v: d.map((x) => x * 420), t: 0, life: 0.9, mine: true }); }
   },
   draw(t) {

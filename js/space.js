@@ -17,8 +17,8 @@ const SPACE = {
   rocks: 26, field: 460,          // 小惑星の数と、まわりにある範囲（半径 m）
 };
 const SHIPS = {      // r は当たりの大きさ m、turn は曲がる速さ
-  dart: { hp: 2, r: 4.6, speed: 56, turn: 1.25, damage: 6, score: 100 },
-  ace: { hp: 4, r: 4.8, speed: 70, turn: 1.7, damage: 8, score: 250 },
+  dart: { hp: 3, r: 4.6, speed: 56, turn: 1.25, damage: 6, score: 100 },
+  ace: { hp: 6, r: 4.8, speed: 70, turn: 1.7, damage: 8, score: 250 },
   whale: { hp: 14, r: 10, speed: 34, turn: 0.5, damage: 9, score: 600 },
 };
 const CHASE = { near: 270, cone: 0.88, back: 0.55, gap: 58, swing: 430 };      // 後ろを取ったと見なす距離、自分の向き、敵の向き。食いつく間合い m と、宙返りで回りこめる距離 m
@@ -44,7 +44,7 @@ const Space = {
   // この波で出てくる敵。4機ずつの編隊で、少しずつ間をあけて来る
   begin() {
     const n = Game.wave, list = [];
-    for (let i = 0; i < Math.min(16, 4 + n * 2); i++) list.push('dart');
+    for (let i = 0; i < Math.min(16, 5 + n * 2); i++) list.push('dart');
     for (let i = 0; i < Math.min(6, Math.floor(n / 2)); i++) list[(i * 5 + 3) % list.length] = 'ace';
     for (let i = 0; i < Math.min(3, Math.floor(n / 3)); i++) list.push('whale');
     if (Game.short) list.splice(0, Math.max(0, list.length - 9)); this.queue = []; while (list.length) this.queue.push(list.splice(0, 4));
@@ -52,18 +52,6 @@ const Space = {
   },
   dir(yaw = this.yaw, pitch = this.pitch) { const c = Math.cos(pitch); return [-Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c]; },
   turnTo(yaw, pitch, roll) { return Q.mul(Q.mul(Q.yaw(yaw), [Math.sin(pitch / 2), 0, 0, Math.cos(pitch / 2)]), [0, 0, Math.sin(roll / 2), Math.cos(roll / 2)]); },
-
-  // 編隊を、前の方の遠くに V 字で出す
-  send(kinds) {
-    // 現れ方は3通り。prey は前を背中を向けて飛ぶ、over は後ろから頭の上を追いこしていく、face は正面から来る
-    const big = kinds.includes('whale'), n = this.waves++, way = big ? 'face' : n === 0 ? 'prey' : ['over', 'face', 'prey'][(n - 1) % 3], over = way === 'over', prey = way === 'prey';
-    const P = Player.p, a = this.yaw + (Math.random() - 0.5) * (way !== 'face' ? 0.5 : Game.wave > 1 ? 1.9 : 0.7), b = way === 'face' ? (Math.random() - 0.5) * 0.5 : clamp(this.pitch, -0.6, 0.6), d = this.dir(a, b), D = over ? -150 : prey ? 230 : 420, back = d.map((x) => way === 'face' ? -x : x), side = V.norm(V.cross(d, [0, 1, 0])), hp = Math.floor(Game.wave / 4);
-    kinds.forEach((kind, i) => {
-      const row = Math.ceil(i / 2), s = i % 2 ? 1 : -1, K = SHIPS[kind];
-      this.foes.push({ kind, r: K.r, hp: K.hp + (kind === 'whale' ? hp * 2 : hp), max: K.hp + (kind === 'whale' ? hp * 2 : hp), p: P.map((x, k) => x + d[k] * (D + row * 14) + side[k] * s * row * (kind === 'whale' ? 30 : 16) + (k === 1 ? row * 3 + (over ? 17 : 0) : 0)), f: back.slice(), roll: 0, state: way === 'face' ? 'form' : way, sp: over ? 150 : prey ? 50 : 0, trail: [], hot: 0, t: -row * 0.25, cool: 1.5 + Math.random(), shots: 0, flash: 0, seed: Math.random() * 9, goal: null });
-    });
-    Sound.tone(0.12, 220, 440, 0.35, 'sawtooth'); Game.sfx(over ? '頭上を通過!!' : prey ? '敵編隊を発見' : '編隊接近', 1); if (over) Sound.whoosh(1);
-  },
 
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('cockpit', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '操縦席'; },
 
@@ -125,13 +113,13 @@ const Space = {
     // 次の編隊、次の波
     this.comboT -= dt; this.tip += dt;
     this.wait -= dt;
-    if (this.queue.length && this.wait <= 0 && this.foes.length <= 2 + Math.min(4, Game.wave)) { this.send(this.queue.shift()); this.wait = 5; }
+    if (this.queue.length && this.wait <= 0 && this.foes.length <= 2 + Math.min(4, Game.wave)) { this.send(this.queue.shift()); this.wait = 4; }
     if (!this.queue.length && !this.foes.length && this.left <= 0 && !this.clear && Game.trip <= 0) { this.clear = 2.6; Game.heal(25); Sound.heal(); Game.banner(Game.label() + ' 撃破!!', `得点 ${Game.score} ・ 機体を少し修理した`); }
     if (this.clear > 0 && (this.clear -= dt) <= 0) { this.clear = 0; if (!Game.next()) { this.begin(); this.wait = 1.5; Game.banner(Game.label(), Game.news()); } }
     // ときどき1機が、後ろへ回りこむ
     if (!this.six && (this.hunt -= dt) <= 0 && !this.foes.some((e) => e.state === 'tail')) {
       const b = this.dir(), at = (e) => V.dot(e.p.map((x, i) => x - P.p[i]), b), e = this.foes.filter((e) => e.kind !== 'whale' && ['attack', 'away', 'roam'].includes(e.state) && e !== this.target).sort((x, y) => at(x) - at(y))[0];
-      if (e) { e.state = 'tail'; e.t = 0; this.hunt = Math.max(14, 28 - Game.wave * 1.5); }
+      if (e) { e.state = 'tail'; e.t = 0; this.hunt = Math.max(12, 26 - Game.wave * 1.7); }
     }
     // 後ろにつかれた
     this.tail = this.foes.find((e) => e.state === 'tail' && V.len(e.p.map((x, i) => x - P.p[i])) < 190) || null; this.alarm -= dt;
@@ -150,7 +138,7 @@ const Space = {
     const k = clamp(dt / Math.max(dt, SPACE.loop * 0.86 - this.loopT), 0, 1); P.yaw += y * k; P.pitch += p * k; this.yaw += A(P.yaw - this.yaw) * Math.min(1, 14 * dt); this.pitch += (P.pitch - this.pitch) * Math.min(1, 14 * dt);
   },
   // 同時に向かって来る敵の数の上限
-  get turns() { return 1 + Math.min(3, Math.floor(Game.wave / 3)); },
+  get turns() { return 1 + Math.min(3, Math.floor((Game.wave + 1) / 2)); },
 
   // 照準にいちばん近い敵。少し先を読む
   aim() {
@@ -176,9 +164,7 @@ const Space = {
     let want = to, sp = K.speed + Math.min(14, n * 1.2), rate = K.turn; e.hot -= dt;
     const go = (s) => { e.state = s; e.t = 0; };
     if (Game.dead) { want = e.f; }
-    else if (e.state === 'form') { sp += 14; if (l < 170 || e.t > 7) go('attack'); }                    // 編隊のまま近づく
-    else if (e.state === 'prey') { want = e.f; sp = 50; if (e.t > 6 + e.seed * 0.3 || l < 75 || l > 420 || e.flash > 0) go(e.six ? 'flee' : 'roam'); }      // 気づかずに、前を飛んでいる
-    else if (e.state === 'over') { want = e.f; const ah = -V.dot(w, this.dir()); sp = ah > 60 ? 62 : 165; if (ah > 130 || e.t > 5) go('roam'); }              // 頭の上を追いこしていく
+    else if (e.state === 'enter') { [want, sp, rate] = this.enter(e, w, l, sp, go); }      // 弧をえがいて入ってくる（js/entry.js）
     else if (e.state === 'attack') {
       want = V.norm(w.map((x, i) => x + P.v[i] * l / 260)); if (l > 330) sp += 40;
       if (l < (e.kind === 'whale' ? 90 : 48)) { const a = Math.random() * 6.28; e.goal = V.norm([Math.cos(a), (Math.random() - 0.5) * 1.2, Math.sin(a)]); go('away'); }
@@ -197,13 +183,13 @@ const Space = {
     const a = Math.acos(clamp(V.dot(e.f, want), -1, 1)), was = Math.atan2(-e.f[0], -e.f[2]);
     if (a > 0.001) { if (a > 3) want = V.norm([want[0] + 0.3, want[1] + 0.2, want[2] - 0.3]); const k = Math.min(1, rate * dt / a); e.f = V.norm(e.f.map((x, i) => lerp(x, want[i], k))); }
     const y = Math.atan2(-e.f[0], -e.f[2]), turn = Math.atan2(Math.sin(y - was), Math.cos(y - was)) / dt; e.roll = damp(e.roll, clamp(turn * 0.8, -1.2, 1.2), 4, dt);
-    e.sp = damp(e.sp || sp, sp, 2, dt); for (let i = 0; i < 3; i++) e.p[i] += e.f[i] * e.sp * dt;
+    e.sp = damp(e.sp || sp, sp, e.state === 'enter' ? 9 : 2, dt); for (let i = 0; i < 3; i++) e.p[i] += e.f[i] * e.sp * dt;
     // 撃つ。はじめは狙いがあまい
-    if (e.cool <= 0 && l < 300 && l > 25 && e.state !== 'form' && !Game.dead && (e.kind === 'whale' || V.dot(e.f, to) > 0.97)) {
-      const v = 165, t = l / v, miss = Math.max(3, 12 - n) * (e.state === 'tail' ? 0.7 : 1), aim = V.norm(w.map((x, i) => x + P.v[i] * t * 0.85 + (Math.random() - 0.5) * miss));
+    if (e.cool <= 0 && l < 300 && l > 25 && e.state !== 'enter' && !Game.dead && (e.kind === 'whale' || V.dot(e.f, to) > 0.97)) {
+      const v = 165 + Math.min(70, n * 9), t = l / v, miss = Math.max(2.4, 6.6 - n * 0.5) * (e.state === 'tail' ? 0.7 : 1), aim = V.norm(w.map((x, i) => x + P.v[i] * t * 0.93 + (Math.random() - 0.5) * miss));
       this.bolts.push({ p: e.p.map((x, i) => x + aim[i] * (e.r + 1)), v: aim.map((x) => x * v), t: 0, life: 2.4, mine: false, damage: K.damage + Math.min(8, n * 0.6) });
       if (l < 220) Sound.shot(0.3 * (1 - l / 300));
-      e.cool = ++e.shots % (e.kind === 'whale' ? 5 : 3) ? 0.18 : Math.max(1.1, 2.6 - n * 0.12) + Math.random();
+      e.cool = ++e.shots % (e.kind === 'whale' ? 5 : 3) ? 0.18 : Math.max(0.8, 2.4 - n * 0.16) + Math.random();
     }
   },
   // 前を横切って飛ぶ（roam）、追われて逃げる（flee）。向かう先と速さを返す
@@ -211,14 +197,14 @@ const Space = {
     const P = Player.p, R = Math.random, ace = e.kind === 'ace';
     if (e.state === 'roam') {
       if (e.six && e.chased > 0.3) { e.base = null; go('flee'); return [e.f, sp]; }
-      const busy = this.foes.filter((o) => ['attack', 'form', 'tail'].includes(o.state) && o.kind !== 'whale').length; if (e.t > 4 + e.seed * 0.5 && busy < this.turns && !this.six) { go('attack'); return [e.f, sp]; }
+      const busy = this.foes.filter((o) => ['attack', 'tail'].includes(o.state) && o.kind !== 'whale').length; if (e.t > Math.max(2, 4 - Game.wave * 0.25) + e.seed * 0.4 && busy < this.turns && !this.six) { go('attack'); return [e.f, sp]; }
       // 自分の前の方の、ななめ奥をめざす。着いたら次の場所へ
       const g = e.way && e.way.map((x, i) => x - e.p[i]); if (!g || V.len(g) < 45 || (e.wayT -= 1 / 60) <= 0) { const s = Math.sign(e.f[0] * Math.cos(this.yaw) - e.f[2] * Math.sin(this.yaw)) || 1, d = this.dir(this.yaw - s * (0.25 + R() * 0.6), clamp(this.pitch + (R() - 0.5) * 0.7, -0.9, 0.9)); e.way = P.map((x, i) => x + d[i] * (230 + R() * 150)); e.wayT = 3.5; }
       return [V.norm(e.way.map((x, i) => x - e.p[i])), (l > 330 ? sp + 50 : sp * 0.88)];
     }
     // 右へ左へ切り返しながら逃げる。エースは大きく切り返す
     if (!e.base) e.base = V.norm([e.f[0], e.f[1] * 0.4, e.f[2]]); if (e.six) e.hot = Math.max(e.hot, 2.5); if (e.hot <= 0) { e.chased = 0; e.way = null; go('roam'); }
-    const u = e.base, side = [-u[2], 0, u[0]], a = Math.sin(e.t * (ace ? 1.35 : 0.95) + e.seed) * (ace ? 0.95 : 0.6), b = Math.sin(e.t * 0.8 + e.seed * 2) * (ace ? 0.5 : 0.3);
+    const u = e.base, side = [-u[2], 0, u[0]], a = Math.sin(e.t * (ace ? 1.35 : 0.95) + e.seed) * (ace ? 1.05 : 0.75), b = Math.sin(e.t * 0.8 + e.seed * 2) * (ace ? 0.5 : 0.3);
     return [V.norm(u.map((x, i) => x + side[i] * a + (i === 1 ? b : 0))), Math.min(sp, ace ? 74 : 62) * (l < 60 ? 1.1 : 0.94)];
   },
   hit(e, d, at) {
@@ -350,7 +336,7 @@ const Space = {
     }
     // 画面の外の敵は、弧で向きを知らせる。赤は向かって来る敵、水色は追える敵
     const arcs = $('behind').children, R = Math.min(innerWidth, innerHeight) * 0.38, c = G.cam;
-    const out = this.foes.map((e) => { const w = e.p.map((x, i) => x - c.eye[i]), q = G.toScreen(e.p); return { on: q && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95, a: Math.atan2(V.dot(w, c.right), V.dot(w, c.up)), d: V.len(w), tail: e === this.tail, prey: this === Space && e.state !== 'attack' && e.state !== 'tail' && e.state !== 'form' }; }).filter((o) => !o.on && !G.dead).sort((x, y) => x.d - y.d);
+    const out = this.foes.map((e) => { const w = e.p.map((x, i) => x - c.eye[i]), q = G.toScreen(e.p); return { on: q && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95, a: Math.atan2(V.dot(w, c.right), V.dot(w, c.up)), d: V.len(w), tail: e === this.tail, prey: this === Space && e.state !== 'attack' && e.state !== 'tail' && e.state !== 'enter' }; }).filter((o) => !o.on && !G.dead).sort((x, y) => x.d - y.d);
     for (let i = 0; i < 4; i++) { const o = out[i], el = arcs[i]; el.style.display = o ? 'block' : 'none'; if (!o) continue; el.style.transform = `rotate(${o.a}rad) translateY(${-R}px)`; el.style.opacity = clamp(1.05 - o.d / 420, 0.3, 1).toFixed(2); el.classList.toggle('close', o.tail); el.classList.toggle('prey', !!o.prey); }
     arcs[4].hidden = !this.tail || G.dead;
     const tip = G.dead || this.clear ? '' : this.tips();
