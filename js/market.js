@@ -48,7 +48,7 @@ Object.assign(Depot, {
     const W = DEPOT.W, H = this.H, T = TOWN, at = (i, k) => k * W + i, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), k0 = 4 + r0 * 9; this.market = { k0, k1: k0 + MARKET.n * 9 - 1, street: [], strings: [] }; this.stalls = new Set(); let m = ri(6, 10);
     for (let q = 0; q < MARKET.n; q++) {
       const a = k0 + q * 9; this.rooms.push({ r: r0 + q + 1, i0: 1, i1: W - 2, k0: a, k1: a + 8, kind: 'town', enter: m, leave: m }); this.market.street.push({ m, k0: a });
-      for (const [x0, x1] of [[2, m - 2], [m + 2, W - 3]]) { let x = x0; while (x <= x1) { let w = Math.min(ri(3, 4), x1 - x + 1); if (x1 - x - w + 1 === 1) w++; const h = [T.mid, T.high, T.high][ri(0, 2)]; this.houses.push({ i0: x, i1: x + w - 1, k0: a, k1: a + 5, h, hue: ri(0, 4), bz: true }); for (let k = a; k < a + 6; k++) for (let i = x; i < x + w; i++) H[at(i, k)] = h; x += w; } }
+      for (const [x0, x1] of [[2, m - 2], [m + 2, W - 3]]) { let x = x0; while (x <= x1) { let w = Math.min(ri(3, 4), x1 - x + 1); if (x1 - x - w + 1 === 1) w++; const h = [T.mid, T.high, T.high, T.high, 8.25, 11, 13.75, 15.125][ri(0, 7)]; this.houses.push({ i0: x, i1: x + w - 1, k0: a, k1: a + 5, h, hue: ri(0, 4), bz: true }); for (let k = a; k < a + 6; k++) for (let i = x; i < x + w; i++) H[at(i, k)] = h; x += w; } }
       // 町のはしの細い路地は、行き止まりにして、にぎやかな通りへ導く
       { const one = R() < 0.5 ? 1 : W - 2; for (const i of [1, W - 2]) if (q % 2 === 0 || i === one) { const c = at(i, a + (q ? 3 : 0)); H[c] = T.high; if (!tight()) H[c] = 0; } }
       // 屋台。通りのわきと、横の広場

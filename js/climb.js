@@ -48,7 +48,7 @@ Object.assign(Spy, {
     const up = this.ledge(H, CLIMB.reach); if (up) return ['up', '登る', up]; const roll = !D.sky && (this.armed || D.beams.some((b) => b.live && Math.abs(D.at(b.i, b.k)[2] - P.p[2]) < 4.5 && Math.abs(D.at(b.i, b.k)[0] - P.p[0]) < 1.5)); return roll ? ['roll', '転がる'] : ['jump', '跳ぶ'];
   },
   // 目の前の、手の届く段
-  ledge(H, reach) { const p = Player.p, D = Depot; for (const s of [0.55, 0.85]) { const q = plus(p, H, s), c = D.cellOf(q), h = D.h(...c), dy = h - this.y; if (dy < 0.4) continue; if (dy > reach || h >= 9 || D.doorAt.has(c[1] * DEPOT.W + c[0]) || h === DEPOT.locker || D.top(c[1]) - h < 1.7 || D.drums.some((o) => !o.gone && o.i === c[0] && o.k === c[1])) return null; const m = D.at(...c), t = [clamp(q[0] + H[0] * 0.25, m[0] - 0.62, m[0] + 0.62), h, clamp(q[2] + H[2] * 0.25, m[2] - 0.62, m[2] + 0.62)]; return { to: t, h }; } return null; },
+  ledge(H, reach) { const p = Player.p, D = Depot; for (const s of [0.55, 0.85]) { const q = plus(p, H, s), c = D.cellOf(q), h = D.h(...c), dy = h - this.y; if (dy < 0.4) continue; if (dy > reach || h >= 9 && !D.inSpire(...c) || D.doorAt.has(c[1] * DEPOT.W + c[0]) || h === DEPOT.locker || D.top(c[1]) - h < 1.7 || D.drums.some((o) => !o.gone && o.i === c[0] && o.k === c[1])) return null; const m = D.at(...c), t = [clamp(q[0] + H[0] * 0.25, m[0] - 0.62, m[0] + 0.62), h, clamp(q[2] + H[2] * 0.25, m[2] - 0.62, m[2] + 0.62)]; return { to: t, h }; } return null; },
   tumble(c) {
     if (Game.dead) return; const [k, , o, e] = this.able(), P = Player; if (k === 'box' || k === 'out' || k === 'roll') { ClimbOld.tumble.call(this, c); return; }
     if (k === 'drop') { this.climb = null; this.air = true; this.vy = 0; return; }
