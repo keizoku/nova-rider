@@ -1,5 +1,6 @@
 'use strict';
 // 森で、後ろを向いて撃つ（js/speeder.js への追加）。Q か、画面の「振り向く」で切りかえる
+//   一度に後ろを見ていられるのは4秒まで。前を向いている間に、少しずつ回復する
 //   その間、バイクは木や動物や倒木をよけて、道の方へ自分で走る。左右とマウスは、狙いだけを動かす
 BIKES.gunner = () => {      // 後ろへ銃を向けた上半身。狙いの向きへ回る
   const S = new Shape(), J = [0.20, 0.105, 0.045], T = [0.055, 0.065, 0.075], H = [0.50, 0.035, 0.025], K = [0.022, 0.02, 0.018], C = [0.85, 0, 0], M = [0.16, 0.17, 0.19];
@@ -21,14 +22,22 @@ BIKES.riderBack = () => {      // 腰から下と、ハンドルに残した左�
 };
 
 const Rear = {
-  on: false, yaw: 0, pick: 0, off: 0, up: 0, t: 0, uses: 0, told: 0,
+  on: false, yaw: 0, pick: 0, off: 0, up: 0, t: 0, uses: 0, told: 0, MAX: 4, NEED: 1.5, FILL: 7, left: 4, beep: 0,      // 続けて見ていられる秒、振り向くのに要る残り、空から満ちるまでの秒
   // いま後ろを向いているか。ほかの場面は、いつも false
   back(S) { return this.on && S === Speeder && !Game.dead && !S.clear; },
   toggle(want = !this.on) {
-    const S = Speeder; if (Game.scene !== S || want === this.on || want && (Game.dead || S.clear)) return; this.on = want; const P = Player;
+    const S = Speeder; if (Game.scene !== S || want === this.on || want && (Game.dead || S.clear)) return; if (want && this.left < this.NEED) { Sound.empty(); return; } this.on = want; const P = Player;
     if (want) { this.uses++; this.yaw = S.yaw + Math.PI; this.off = this.up = this.pick = 0; } P.yaw = this.was = S.yaw; P.pitch = 0; S.cam = null; S.target = null; S.fade = Math.max(S.fade || 0, 0.35); Sound.whoosh(0.7); this.label();
   },
   label() { const b = $('rear'), on = Game.scene === Speeder; if (b.hidden === on) b.hidden = !on; const t = this.on ? '前を向く' : '振り向く'; if (this.shown !== t) { this.shown = t; b.textContent = t; } b.classList.toggle('on', this.on); document.body.classList.toggle('facing', this.on); },
+
+  // 残り時間。切れると、前へ向き直る
+  tick(S, dt) {
+    if (!this.back(S)) { this.left = Math.min(this.MAX, this.left + dt * this.MAX / this.FILL); this.beep = 0; return; }
+    this.left -= dt; const n = this.left < 1.2 ? 1 + Math.floor((1.2 - this.left) / 0.4) : 0; if (n > this.beep) { this.beep = n; Sound.tone(0.12, 760, 760, 0.07, 'square'); }
+    if (this.left <= 0) { this.left = 0; this.toggle(false); Game.inv = Math.max(Game.inv || 0, 0.8); Game.sfx('前へ!!'); }
+  },
+  meter() { const on = Game.scene === Speeder && !Game.dead && (this.on || this.left < this.MAX), e = $('look'), k = this.left / this.MAX; if (e.hidden === on) e.hidden = !on; if (on) { e.firstElementChild.style.transform = `scaleX(${k.toFixed(3)})`; e.classList.toggle('low', this.on ? this.left < 1.2 : this.left < this.NEED); } $('rear').style.setProperty('--k', k.toFixed(3)); $('rear').classList.toggle('wait', !this.on && this.left < this.NEED); },
 
   // 行き先の候補をいくつも調べ、道に近くて、いちばん通りやすい向きを選ぶ
   drive(S, dt) {
@@ -50,8 +59,8 @@ const Rear = {
   const old = { update: Speeder.update, step: Speeder.step, reset: Speeder.reset, send: Speeder.send, think: Speeder.think, tips: Speeder.tips, shoot: Speeder.shoot, hud: Speeder.hud }, back = (S) => Rear.back(S);
   // 狙いの向き。ふつうは前、後ろ向きの時は後ろ
   Speeder.gaze = function () { return back(this) ? Rear.yaw : Player.yaw; };
-  Speeder.reset = function (keep) { if (this === Speeder) { Rear.on = false; Rear.t = 0; } old.reset.call(this, keep); };
-  Speeder.update = function (dt) { if (back(this)) input.jumpPressed = input.dashPressed = false; old.update.call(this, dt); if (this === Speeder && Rear.on && !back(this)) Rear.toggle(false); };
+  Speeder.reset = function (keep) { if (this === Speeder) { Rear.on = false; Rear.t = 0; Rear.left = Rear.MAX; } old.reset.call(this, keep); };
+  Speeder.update = function (dt) { if (back(this)) input.jumpPressed = input.dashPressed = false; if (this === Speeder) Rear.tick(this, dt); old.update.call(this, dt); if (this === Speeder && Rear.on && !back(this)) Rear.toggle(false); };
   Speeder.step = function (dt, c) {
     if (!back(this)) return old.step.call(this, dt, c);
     // マウスと左右は狙いへ。機体の向きは自動で決める
@@ -65,10 +74,10 @@ const Rear = {
     old.think.call(this, e, dt);
   };
   Speeder.shoot = function () { if (!back(this)) return old.shoot.call(this); const p = Player.p; Player.p = [p[0], p[1] + 0.95, p[2]]; const d = this.dir; this.dir = (y, q) => d.call(this, y ?? Rear.yaw, q); try { old.shoot.call(this); } finally { delete this.dir; this.dir = d; Player.p = p; } };
-  Speeder.hud = function () { if (this === Speeder) Rear.label(); old.hud.call(this); };
+  Speeder.hud = function () { if (this === Speeder) { Rear.label(); Rear.meter(); } old.hud.call(this); };
   Speeder.tips = function () {
-    if (back(this)) return Rear.uses < 3 && Math.abs(this.speed) > 0 ? (Touch.on ? '<b>後ろ向き</b>運転はおまかせ。左右で狙い、「ビーム」で撃つ。「前を向く」で戻る' : '<b>後ろ向き</b>運転はおまかせ。←→ かマウスで狙い、クリックか E で撃つ。Q で前へ戻る') : '';
-    if (this === Speeder && this.tail && Rear.uses < 2) return Touch.on ? '<b>後ろにつかれた！</b>「振り向く」で後ろを撃て。「ブレーキ」で前へ行かせてもいい' : '<b>後ろにつかれた！</b>Q で振り向いて撃て。スペースの急ブレーキで前へ行かせてもいい';
+    if (back(this)) return Rear.uses < 3 && Math.abs(this.speed) > 0 ? (Touch.on ? '<b>後ろ向き</b>運転はおまかせ。左右で狙い、「ビーム」で撃つ。4秒たつと前へ戻る' : '<b>後ろ向き</b>運転はおまかせ。←→ かマウスで狙い、クリックか E で撃つ。4秒たつと前へ戻る。Q でも戻れる') : '';
+    if (this === Speeder && this.tail && Rear.uses < 2 && Rear.left >= Rear.NEED) return Touch.on ? '<b>後ろにつかれた！</b>「振り向く」で後ろを撃て。「ブレーキ」で前へ行かせてもいい' : '<b>後ろにつかれた！</b>Q で振り向いて撃て。スペースの急ブレーキで前へ行かせてもいい';
     return old.tips.call(this);
   };
 }
