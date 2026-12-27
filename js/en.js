@@ -633,6 +633,7 @@ WebGL2 を使えません => WebGL2 is not available
 <b>車両のすき間</b>{}で跳び移れ => <b>Gap between cars</b>$1 to leap across
 <b>暴走列車</b>スティックを上へ倒して前へ走る。「ビーム」で撃つ => <b>Runaway Train</b>Push the stick up to move forward. Shoot with “Beam”
 <b>暴走列車</b>↑ で前へ走り、← → で横へ動く。クリックか E で撃つ => <b>Runaway Train</b>↑ moves forward, ← → sideways. Click or press E to shoot
+<b>しま模様が車両の端</b>その近くで前へ跳べば、次の車両へ届く => <b>Stripes mark the end of a car</b>Jump forward near them to reach the next one
 <b>先頭の機関車を目指せ</b>歩いているかぎり、屋根からは落ちない => <b>Head for the engine up front</b>You won't fall off as long as you walk
 トンネルだ! => Tunnel!
 壁に激突! => Hit the wall!
