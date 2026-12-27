@@ -42,7 +42,7 @@ Object.assign(Town, {
   spot() { const g = Depot.gate; return [g[0], 0.64, g[2] + 3.45]; },
   goal(dt) {
     if (this.clear) return; AwayOld.goal.call(this, dt); if (!this.clear) return; const c = Game.cam;
-    Object.assign(this, { run: 0, telling: true, part: 'board', through: false, clear: 99, blower: null, bolts: [], loud: this.hot > 0 || this.raid || this.eyes.some((e) => e.mode !== 'home'), from: [Player.p[0], this.y + 0.98, Player.p[2]], yaw0: this.yaw, eye0: c ? c.eye.slice() : null, fwd0: c ? c.fwd.slice() : null }); this.eyes = this.loud ? this.eyes : [];
+    Object.assign(this, { run: 0, telling: true, part: 'board', through: false, clear: 99, blower: null, bolts: [], loud: this.hot > 0 || this.raid || this.eyes.some((e) => e.mode !== 'home' && e.mode !== 'patrol'), from: [Player.p[0], this.y + 0.98, Player.p[2]], yaw0: this.yaw, eye0: c ? c.eye.slice() : null, fwd0: c ? c.fwd.slice() : null }); this.eyes = this.loud ? this.eyes : [];
     Game.sfx('乗れ!!', 1.6); if (this.loud) Sound.pip(0.7, 0);
   },
   update(dt) { if (this.run === null) Spy.update.call(this, dt); else this.flee(Math.min(dt, 0.1)); },
