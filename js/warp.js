@@ -30,7 +30,7 @@ const Warp = {
 
   // from は、それまでいた場面。宇宙からなら、機体の位置と向きをそのまま受けつぐ
   reset(from) {
-    const P = Player, near = from === Space, was = near ? { p: P.p.slice(), yaw: Space.yaw, pitch: Space.pitch, cam: Space.cam, speed: Space.speed, roll: Space.roll, rocks: Space.rocks } : { p: [0, 0, 0], yaw: 0, pitch: 0, cam: null, speed: 90, roll: 0, rocks: [] };
+    const P = Player, near = from === Space || from === Belt, was = near ? { p: P.p.slice(), yaw: from.yaw, pitch: from.pitch, cam: from.cam, speed: from.speed, roll: from.roll, rocks: from.rocks.filter((r) => !r.planet && !r.gone) } : { p: [0, 0, 0], yaw: 0, pitch: 0, cam: null, speed: 90, roll: 0, rocks: [] };
     Space.reset.call(this); Object.assign(this, { queue: [], foes: [], left: 0, total: 0, target: null, tail: null, clear: 0, bolts: [], bits: [], booms: [], t: 0, leapt: false, lag: 0, fade: 0, out: 0, white: 0, sway: [0, 0], loopT: -9, burst: 0 });
     P.p = was.p; P.yaw = this.yaw = was.yaw; P.pitch = this.pitch = was.pitch; this.roll = was.roll; this.speed = was.speed; const d = this.dir(); P.v = d.map((x) => x * this.speed);
     this.cam = was.cam ? { ...was.cam, p: P.p.slice() } : null;
@@ -40,6 +40,7 @@ const Warp = {
   update(dt) {
     const G = Game, k = (...c) => c.some((x) => keys.has(x)) ? 1 : 0, P = Player; dt = Math.min(dt, 0.1);
     const x = clamp(k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + Touch.r, -1, 1), y = clamp(k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + Touch.f, -1, 1);
+    if (MODES[G.mode].scene(G.stage) === Belt) Belt.make(true);
     G.time += dt; this.t += dt; this.tip += dt; G.inv = Math.max(G.inv, 0); G.stop = 0;
     if (input.jumpPressed) this.t = Math.max(this.t, this.leapt ? WARP.charge + WARP.tunnel : WARP.charge); input.jumpPressed = input.dashPressed = false;      // 先へ
     P.yaw = this.yaw; P.pitch = this.pitch; this.pitch = damp(this.pitch, 0, 1.2, dt); this.open = damp(this.open, 0, 4, dt); this.fast = true; this.spin = 0;
