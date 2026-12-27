@@ -213,7 +213,7 @@ function gameOver() { pause(); if (document.pointerLockElement) document.exitPoi
 
 // メニューの見出しとボタンを、いまの状況に合わせる
 function menuText() {
-  const over = Game.dead, G = Game, op = G.mode === 'op', atlas = G.mode === 'base', S = Saga.get(), top = op ? S.top : clamp(best(), 10, 50);      // 10 までは最初から選べる。その先は進んだ所まで
+  const over = Game.dead, G = Game, op = G.mode === 'op', atlas = G.mode === 'base', S = Saga.get(), top = op ? S.top : clamp(best(), 10, 999);      // 10 までは最初から選べる。その先は進んだ所まで
   $('state').textContent = over ? 'やられた…' : everPlayed ? '一時停止' : '';
   $('state').hidden = !over && !everPlayed;
   $('result').hidden = !everPlayed; $('lead').hidden = everPlayed;
