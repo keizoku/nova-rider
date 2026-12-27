@@ -115,7 +115,7 @@ Shape.prototype.sheet = function (a, b, c, d, col, mat) { const n = V.norm(V.cro
 // ---- 人ごみと、逃走劇 ----
 const FairOld = { begin: Town.begin, step: Town.step, think: Town.think, watchedBy: Town.watchedBy, tips: Town.tips, drawTown: Town.drawTown };
 Object.assign(Town, {
-  folk: [], flee: false,
+  folk: [],
   begin() { this.folk = []; this.flight = 0; this.told = 0; this.mix = 0; this.fairT = 0; this.beat = 0; this.fruit = []; FairOld.begin.call(this); this.people(); },
   people() {
     const M = Depot.market; if (!M) return; const S = Depot.spots.filter(([i, k]) => Depot.inMarket(k) && i > 1 && i < DEPOT.W - 2), n = Touch.on ? 36 : MARKET.folk, R = Math.random; for (let i = 0; i < n; i++) { const c = S[R() * S.length | 0], p = Depot.at(...c), shop = R() < 0.3; this.folk.push({ p: [p[0] + (R() - 0.5) * 1.3, 0, p[2] + (R() - 0.5) * 1.3], c, to: null, from: null, k: i % FOLK, yaw: R() * 6.28, size: 0.92 + R() * 0.16, sp: 0, want: 0.8 + R() * 0.6, wait: shop ? 4 + R() * 12 : 0, step: R() * 6, off: [(R() - 0.5) * 1.1, (R() - 0.5) * 1.1], s: R() * 9, scare: 0 }); }
