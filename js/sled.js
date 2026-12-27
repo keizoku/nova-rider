@@ -18,13 +18,18 @@ const Sled = {
   get left() { return Gorge.last && this.d !== undefined ? Math.max(0, Math.round(Gorge.last.c - this.d)) : 0; }, set left(v) {},
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('sled', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '目線'; },
   reset(keep) { const far = keep ? this.gone : 0; Gorge.ice = true; Gorge.last = { c: (Game.short ? 900 : 1900) + Math.min(8, Game.wave) * 160, h: 9 }; Strider.reset.call(this, true); Gorge.seed = 70 + Game.stage; Gorge.end = Gorge.last.c + Gorge.last.h + 22; this.goalD = 1; Object.assign(this, { gone: far, speed: 22, snow: -SLED.start, rumble: 0, look: 1, over: 0, hops: 0, flakes: null }); this.met.bike = true; Object.assign(Player, { p: Gorge.at(0, 0) }); },
+  // ゴールのあと。格納庫の入口の手前で、かならず止まる
+  park(dt, py) {
+    const rem = Math.max(0, this.home - 9 - this.d), v = this.speed, top = Math.sqrt(22 * rem); if (rem < 0.05) this.speed = 0; else if (v > top) this.speed = Math.max(0.4, v - v * v / (2 * rem) * dt); else this.speed = Math.min(damp(v, 27, 3, dt), top);
+    Player.yaw = damp(Player.yaw, py, 6, dt); if (rem < 60) this.u = damp(this.u, 0, 1.6, dt);
+  },
   begin() { this.queue = 999; this.line = []; this.wait = 6; this.trap = 1e9; },
   get gap() { return this.d - this.snow; },
 
   step(dt, c) {
     const P = Player, S = SLED, G = Game, n = G.wave; G.time += dt; this.tip += dt; this.kickCool -= dt; this.fade = Math.max(0, this.fade - dt * 1.6); this.recoil = Math.max(0, this.recoil - dt * 7); this.buffer -= dt; this.burst -= dt;
     Bend.slip(this, dt, c); const py = Gorge.yaw(this.d), dp = py - this.py; this.py = py; P.yaw += dp; this.yaw += dp; const fast = (c.boost || this.burst > 0) && !c.slow && !G.dead; this.fast = fast; P.yaw = clamp(P.yaw - c.x * (this.air ? 1.3 : 2.5) * dt, py - S.side, py + S.side); P.pitch = 0; if (!c.x) P.yaw = damp(P.yaw, py, 3.2, dt);
-    const was = this.yaw; this.yaw = damp(this.yaw, P.yaw, fast ? 6.5 : 9, dt); this.spin = damp(this.spin, (this.yaw - was) / dt + dp / dt * 0.6, 8, dt); this.roll = damp(this.roll, clamp(this.spin * 0.26 + (this.yaw - py) * 0.35, -0.5, 0.5), 7, dt); if (!this.drop) this.speed = damp(this.speed, G.dead ? 0 : c.slow ? S.slow : fast ? S.boost : S.cruise + Math.min(4, n * 0.4), G.dead ? 1.6 : c.slow ? 1.6 : 1.0, dt);
+    const was = this.yaw; this.yaw = damp(this.yaw, P.yaw, fast ? 6.5 : 9, dt); this.spin = damp(this.spin, (this.yaw - was) / dt + dp / dt * 0.6, 8, dt); this.roll = damp(this.roll, clamp(this.spin * 0.26 + (this.yaw - py) * 0.35, -0.5, 0.5), 7, dt); if (this.clear > 0) this.park(dt, py); else if (!this.drop) this.speed = damp(this.speed, G.dead ? 0 : c.slow ? S.slow : fast ? S.boost : S.cruise + Math.min(4, n * 0.4), G.dead ? 1.6 : c.slow ? 1.6 : 1.0, dt);
     const rel = this.yaw - py, dd = this.speed * Math.cos(rel) / Math.hypot(1, Gorge.slope(this.d)); this.slide = damp(this.slide, 0, 4, dt); this.d += dd * dt; this.u += (-Math.sin(rel) * this.speed + this.slide + Bend.push(this.d, this.speed)) * dt; if (!this.clear) this.gone += dd * dt; const lim = Gorge.wide(this.d, this.u < 0 ? -1 : 1) - 3.2; Bend.ride(this, dt, lim); if (Math.abs(this.u) > lim) { this.u = Math.sign(this.u) * lim; this.slide = 0; this.speed *= 1 - 0.7 * dt; if (Math.random() < dt * 20) this.puff([Gorge.cx(this.d) + this.u, this.h + 0.6, -this.d], 0.9); }
     // 地面、跳ぶ、裂け目
     const g = Gorge.floor(this.d, this.u), hole = Gorge.over(this.d, this.u), fallV = -FROST_SLOPE * dd;
@@ -43,7 +48,7 @@ const Sled = {
     if (!this.clear && this.left > 200 && this.wait <= 0 && this.foes.length < Math.min(4, 2 + (n >> 2))) { this.wait = Math.max(1.8, 4 - n * 0.25); this.send(); }
     const L = Gorge.last; if (!this.clear && this.d > L.c + L.h + 6 && !this.air && !this.drop && G.trip <= 0) { this.clear = 7; for (const e of this.foes) if (!e.gone) { e.gone = true; e.hp = 0; } this.bolts = []; this.snow = Math.max(this.snow, L.c - L.h - 9); G.score += 800; Sound.heal(); this.home1 = false; G.sfx('雪崩が裂け目に落ちていく!', 1.1); }
     if (this.clear && !this.home1 && this.d > this.home - 48) { this.home1 = true; this.clear = Math.min(this.clear, 4.4); Route.arrive('sled'); }
-    if (this.clear > 0) { this.speed = damp(this.speed, clamp((this.home - 21 - this.d) * 0.75, 0, 27), 3, dt); if ((this.clear -= dt) <= 0) { this.clear = 0; G.heal(35); if (!G.next()) { const s = [G.score, G.kills]; this.reset(true); this.fade = 1; [G.score, G.kills] = s; G.banner(G.label(), G.news()); } } }
+    if (this.clear > 0) { this.d = Math.min(this.d, this.home - 9); if ((this.clear -= dt) <= 0) { this.clear = 0; G.heal(35); if (!G.next()) { const s = [G.score, G.kills]; this.reset(true); this.fade = 1; [G.score, G.kills] = s; G.banner(G.label(), G.news()); } } }
   },
   // こわれた敵、火花、雪けむりの動き
   drift(dt) {
