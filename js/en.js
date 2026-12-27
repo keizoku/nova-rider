@@ -447,6 +447,7 @@ WebGL2 を使えません => WebGL2 is not available
 離れても、続きからできる。だれか来たら隠れろ => You can leave and pick up where you left off. If someone comes, hide
 足音が近づいてくる…… => Footsteps are getting closer…
 突破!! => cleared!!
+第{}波 突破!! => Wave $1 cleared!!
 やり過ごした {}回 => Slipped past $1
 だれにも気づかれなかった！ +2000{} => Nobody ever knew! +2000$1
 一発も撃たずに到達！ +500 => Not a single shot fired! +500
