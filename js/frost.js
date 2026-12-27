@@ -13,6 +13,7 @@ const FROST_GLSL = frostSwap(DUNE_GLSL, [
   ['+1.6*smoothstep(W-7.0,W+1.0,abs(u)); }', '+1.6*smoothstep(W-7.0,W+1.0,abs(u))-0.2*d; }'],
   ['vec3(0.46,0.30,0.19),vec3(0.075,0.155,0.25)', 'vec3(0.44,0.53,0.64),vec3(0.045,0.13,0.31)'],
   ['vec3 SUNC = vec3(2.15,1.60,1.03)', 'vec3 SUNC = vec3(1.62,1.34,1.04)'],
+  ['*abyss(w.y)', '*abyss(w.y-0.2*w.z)'], ['smoothstep(-40.0,-2.0,w.y)', 'smoothstep(-40.0,-2.0,w.y-0.2*w.z)'],
   ['vec3(0.19,0.105,0.06),vec3(0.145,0.19,0.26)', 'vec3(0.17,0.21,0.28),vec3(0.17,0.27,0.44)'],
   ['smoothstep(0.0,45.0,w.y)', 'smoothstep(0.0,45.0,w.y-0.2*w.z)'],
   ['return c*(0.82+0.36*texture(uTex,u*0.31).b); }', 'c = vec3(dot(c,vec3(0.3,0.5,0.2)))*vec3(0.62,0.72,0.86); return c*(0.82+0.36*texture(uTex,u*0.31).b); }'],
