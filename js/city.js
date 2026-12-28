@@ -20,7 +20,7 @@ const City = {
   reset(keep) {
     Metro.path(); if (!keep) this.gone = 0; const s = CITY.start, g = Metro.frame(s);
     Object.assign(this, { at: s, u: 0, y: 0, vy: 0, vu: 0, air: false, buffer: 0, duck: 0, slideT: 0, held: false, stag: 0, breath: 1, stride: 0, yaw: g.yaw, spin: 0, speed: CITY.run, energy: 100, cool: 0, recoil: 0, flashT: 0, aimT: 0, burst: 0, target: null, wait: 3.2, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], combo: 0, comboT: 0, tail: null, hurtT: 0, run: 0, runT: 0, drawn: null, fade: 0, boat: null, boatDone: false, marks: [], train: -1, shipY: 60, left: 1, queue: 1, trail: [], side: 1, chase: 0 });
-    Object.assign(Player, { p: Metro.at(s, 0, 0), v: g.f.map((x) => x * CITY.run), yaw: g.yaw, pitch: 0 }); this.motes = Array.from({ length: 110 }, () => [0, 1, 2].map(() => (Math.random() - 0.5) * 30)); this.plot();
+    Object.assign(Player, { p: Metro.at(s, 0, 0), v: g.f.map((x) => x * CITY.run), yaw: g.yaw, pitch: 0 }); this.plot();
   },
   // 夜の町の門から、ここへ続ける
   enterFrom(result) { const G = Game; this.on = true; G.scene = this; G.locked = null; G._guide = ''; input.jumpPressed = input.dashPressed = false; this.reset(true); Metro.init(); this.fade = 1; G.inv = 1; G.heal(35); labels(); G.banner('大通りへ出た!!', result); Sound.siren(); },
@@ -171,7 +171,6 @@ const City = {
     }
     for (const b of this.fallen || []) { const k = Math.min(1, (t - b.t0) / 0.4), a = k * k; if (t - b.t0 > 3) continue; const q = Q.mul(Q.yaw(b.yaw), Space.turnTo(0, a * 1.48, 0)), pel = plus(b.p, [0, lerp(1, 0.17, a), 0]), at = (v) => plus(pel, Q.rot(q, v)); Swinger.figure('ward', pel, q, { to: M, size: 1.04 / VINE.size, L: at([-0.55, 0.45, 0.05]), R: at([0.5, 0.2, 0.05]), legL: [-0.16, -0.88, 0], legR: [0.2, -0.8, -0.1] }, { glow: 0.2 }); }
     this.people(t, eye, fwd); this.props(t); const hot = BEAM_COLOR.map((x) => x * x * 7 + 0.4), red = [8, 1.3, 0.3]; for (const b of this.bolts) { const v = V.norm(b.v); X.light(plus(b.p, v, -0.5), b.mine ? 0.035 : 0.06, b.mine ? hot : red, 0, v.map((x) => x * (b.mine ? 0.8 : 0.5))); X.light(b.p, 0.4, (b.mine ? hot : red).map((x) => x * 0.10)); } if (this.flashT > 0) X.light(plus(plus(this.chest(), [0, 0.12, 0]), this.aimDir(), 0.8), 0.35, hot);
-    for (const m of this.motes) { for (let i = 0; i < 3; i++) m[i] -= Math.round((m[i] - eye[i]) / 30) * 30; m[1] -= 13 * dt; X.light(m, 0.006, [0.18, 0.21, 0.30], 0, [0, -0.22, 0]); }
     for (const b of this.bits) { const k = 1 - b.t / b.life; X.light(b.p, 0.03 * (0.5 + b.s), [6 * k + 0.3, 2.4 * k * k, 0.6 * k * k * k], 0, b.v.map((x) => x * 0.02)); }
     this.blasts(); M.frame3({ p: eye, right, up, fwd, fov }, t, { head: plus(P.p, [0, 1.4, 0]), dir: this.dir(this.yaw, -0.12), alarm: 0 }); this.hud(); $('reticle').style.opacity = this.clear ? 0 : 0.6;
   },
