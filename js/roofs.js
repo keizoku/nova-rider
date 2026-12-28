@@ -2,7 +2,8 @@
 // 夜の町の終わり、下町の屋根の逃走（js/town.js と js/market.js への追加）
 //   市場の奥は行き止まり。積まれた箱から屋根へ上がり、すき間を跳び、洗たく物のロープを伝って、門の前の広場へ降りる
 //   ここでは前へたおすと、いつも走る。ゆっくり歩いている間は、屋根のふちで止まる。落ちたら、少し痛いが、落ちる前の屋根へ戻る
-//   追っ手（runner）は、主人公が通った跡をそのままたどる。だから、跳ぶ所もロープも同じように越えてくる
+//   追っ手（runner）は、主人公が通った跡をそのままたどる。だから、跳ぶ所もロープも同じように越えてくる。ぶら下がったまま片手で撃つ
+//   道の上を横切るロープ（zips）からも、敵が滑り降りながら撃ってくる。ロープの敵は、1発当てれば落ちる
 const TILE = { late: 0.2, grab: 1.9, deep: 1.7, harm: 14, crack: 0.8, slide: 11, hand: 3.3, cut: 0.56, swing: 0.95, run: 6.3 };
 WARDEN.runner = { hp: 3, pt: 200 };
 const WASH = ['clothA', 'clothB', 'clothC', 'clothD'];
@@ -28,7 +29,7 @@ Object.assign(Depot, {
   // 屋根の区間。k0 から roofRows 行。hs は、道になる屋根の並び
   roofing(R, wave) {
     const W = DEPOT.W, H = this.H, k0 = this.market.k1 + 1, k1 = k0 + this.roofRows - 1, at = (i, k) => k * W + i, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), last = this.market.street[MARKET.n - 1];
-    const Z = this.roofs = { k0, k1, foot: null, bits: [], ropes: [], tins: [], lines: [], low: new Float32Array(this.L).fill(0), mid: new Float32Array(this.L), dry: [] };
+    const Z = this.roofs = { k0, k1, foot: null, bits: [], ropes: [], tins: [], lines: [], zips: [], low: new Float32Array(this.L).fill(0), mid: new Float32Array(this.L), dry: [] };
     // まず一面を家で埋める。道より低い屋根か、そびえる壁
     for (let k = k0; k <= k1;) { const d = Math.min(ri(3, 5), k1 - k + 1); for (let x = 1; x < W - 1;) { let w = Math.min(ri(3, 4), W - 1 - x); if (W - 1 - x - w === 1) w++; const edge = x < 3 || x + w > W - 3, h = edge && R() < 0.62 ? [9.625, 11, 12.375, 13.75][ri(0, 3)] : 2.75; this.houses.push({ i0: x, i1: x + w - 1, k0: k, k1: k + d - 1, h, hue: 5 + ri(0, 3), n: this.houses.length, bz: true, old: true }); for (let b = k; b < k + d; b++) for (let i = x; i < x + w; i++) H[at(i, b)] = h; x += w; } k += d; }
     let m = clamp(last.m, 4, 12), k = k0, prev = null; const wide = wave > 6 ? 1 : 2, turn = (n) => { const s = R() < 0.5 ? -1 : 1; m = clamp(m + s * n, 4, 12); if (m === 4 || m === 12) m = clamp(m - s, 4, 12); };
@@ -48,8 +49,13 @@ Object.assign(Depot, {
     // 目印と灯り。窓からもれる、暖かい光
     for (const b of Z.bits) { if (b.tent) continue; const p = this.at(b.m, b.k0), e = this.at(b.m, b.k1), s = R() < 0.5 ? -1 : 1; this.lamps.push({ p: [p[0] + s * (b.w * 2 + 0.6), b.h + 2.2, (p[2] + e[2]) / 2], wall: null, c: [4.4, 2.4, 0.95], r: 11, s: R() * 9, small: true, flick: R() < 0.1 }); }
     { const p = this.at(...Z.foot); this.lamps.push({ p: [p[0], 2.6, p[2] - 0.6], wall: null, c: [0.9, 3.4, 1.7], r: 7, s: 1, small: true }); }
+    // 道の上を横切る、敵のロープ。わきの壁か柱から、反対がわへ下がる
+    for (const n of wave > 2 ? [1, 5, 8] : [1, 5]) {
+      const b = Z.bits[n], sd = R() < 0.5 ? -1 : 1, c = (b.k0 + b.k1) >> 1, end = (q, y, h) => { let i = b.m; while (i + q > 0 && i + q < W - 1 && H[at(i, y)] < h - 2.3) i += q; const e = this.at(i, y); return { p: [e[0], h - SPIRE.hang, e[2]], base: H[at(i, y)] < h ? H[at(i, y)] : null }; };
+      const a = end(sd, c + 2, b.h + 6.6), z = end(-sd, c - 1, b.h + 4.6), d = minus(z.p, a.p), l = Math.hypot(d[0], d[2]); Z.zips.push({ kind: 'slide', a: a.p, b: z.p, L: V.len(d), f: [d[0] / l, 0, d[2] / l], yaw: Math.atan2(-d[0], -d[2]), posts: [a, z], k: c, x: this.at(b.m, 0)[0], done: false });
+    }
     // 高い所に渡した、かざりの洗たく物
-    for (let y = k0 + 1; y < prev.k0; y += ri(3, 5)) { if (Z.ropes.some((r) => y >= r.k0 - 1 && y <= r.k1 + 1)) continue; const a = this.at(1, y), b = this.at(W - 2, y), h = Math.max(Z.low[y], 4) + 4.6 + R() * 1.4; Z.lines.push({ a: [a[0], h, a[2]], b: [b[0], h + (R() - 0.5), b[2]], n: ri(9, 13), s: ri(0, 9) }); }
+    for (let y = k0 + 1; y < prev.k0; y += ri(3, 5)) { if (Z.ropes.some((r) => y >= r.k0 - 1 && y <= r.k1 + 1) || Z.zips.some((z) => Math.abs(z.k - y) < 4)) continue; const a = this.at(1, y), b = this.at(W - 2, y), h = Math.max(Z.low[y], 4) + 4.6 + R() * 1.4; Z.lines.push({ a: [a[0], h, a[2]], b: [b[0], h + (R() - 0.5), b[2]], n: ri(9, 13), s: ri(0, 9) }); }
     // 逃走用のロープに干した物
     Z.ropes.forEach((r, n) => { const L = V.len(minus(r.b, r.a)); r.L = L; r.n = n; const d = minus(r.b, r.a), l = Math.hypot(d[0], d[2]); r.f = [d[0] / l, 0, d[2] / l]; r.yaw = Math.atan2(-d[0], -d[2]); for (let s = 1.7, i = 0; s < L - 1.2; s += 1.25, i++) Z.dry.push({ r, s, k: (i * 3 + n) % 4, off: false, p: null, v: null, t: 0, z: R() * 6 }); });
   },
@@ -69,6 +75,8 @@ Object.assign(Depot, {
       // 煙突と鉢植え。道のわき
       const s = R() < 0.5 ? -1 : 1, x = a[0] + s * (b.w * 2 + 0.72), z = lerp(a[2], e[2], 0.35 + R() * 0.3); S.slab(x, b.h + 0.55, z, 0.24, 0.55, 0.30, [0.25, 0.15, 0.10], M); S.slab(x, b.h + 1.14, z, 0.30, 0.05, 0.36, [0.15, 0.09, 0.06], M); for (let j = 0; j < 3; j++) { const q = [a[0] - s * (b.w * 2 + 0.72), z + 0.9 - j * 0.6]; S.tower(q[0], q[1], [[b.h, 0.11], [b.h + 0.24, 0.16]], T, M, 8); S.tower(q[0], q[1], [[b.h + 0.22, 0.08], [b.h + 0.42, 0.22], [b.h + 0.62, 0.05]], j % 2 ? [0.40, 0.05, 0.06] : [0.07, 0.16, 0.05], M, 7); } }
     for (const r of Z.ropes) for (const [p, s] of [[r.a, 1], [r.b, -1]]) { const q = plus(p, r.f, s * -0.25), g = [-r.f[2], 0, r.f[0]]; for (const e of [-1, 1]) S.tube(plus(plus(q, g, e * 0.75), [0, 0, 0]), plus(q, [0, SPIRE.hang + 0.04, 0]), 0.05, 0.05, IRON, [0.5, 0.45, 0.012], 7); S.slab(q[0], q[1] + SPIRE.hang + 0.08, q[2], 0.16, 0.10, 0.16, Y, [0.6, 0, 0.5]); }
+    // 敵のロープと、その柱
+    for (const r of Z.zips) { const h = [0, SPIRE.hang, 0]; for (let i = 0; i < 12; i++) S.tube(plus(this.ropeAt(r, r.L * i / 12), h), plus(this.ropeAt(r, r.L * (i + 1) / 12), h), 0.022, 0.022, [0.10, 0.09, 0.08], M, 5); for (const q of r.posts) { const y = q.p[1] + SPIRE.hang; if (q.base !== null) S.tube([q.p[0], q.base, q.p[2]], [q.p[0], y + 0.15, q.p[2]], 0.07, 0.05, IRON, [0.5, 0.45, 0.012], 7); S.slab(q.p[0], y, q.p[2], 0.12, 0.12, 0.12, [0.5, 0.10, 0.04], [0.6, 0, 0.5]); } }
     // 天幕
     { const b = Z.bits.find((b) => b.tent), z = this.at(b.m, b.k0)[2]; for (let j = 0; j < 9; j++) { const x = this.at(b.m, b.k0)[0] - 2.64 + j * 0.66, c = j % 2 ? [0.46, 0.42, 0.34] : [0.42, 0.05, 0.04]; S.slab(x, b.h + 0.02, z, 0.33, 0.03, 1.02, c, M); S.slab(x, b.h - 0.2, z - 1.02, 0.33, 0.2, 0.02, c, M); } }
     // 高い所の洗たく物
@@ -76,7 +84,7 @@ Object.assign(Depot, {
   },
 });
 
-const TileOld = {}; for (const k of ['loose', 'begin', 'able', 'busy', 'tumble', 'foot', 'pose', 'escape', 'tips', 'drawTown', 'step', 'think', 'guard', 'ledge', 'route', 'goal', 'street']) TileOld[k] = Town[k];
+const TileOld = {}; for (const k of ['loose', 'begin', 'able', 'busy', 'tumble', 'foot', 'pose', 'escape', 'tips', 'drawTown', 'step', 'think', 'guard', 'ledge', 'route', 'goal', 'street', 'aim', 'hitFoe']) TileOld[k] = Town[k];
 Object.assign(Town, {
   loose() { TileOld.loose.call(this); this.unrope(); },
   unrope() { this.line = null; this.late = 0; this.rail = null; },
@@ -126,7 +134,7 @@ Object.assign(Town, {
   plunge() {
     const G = Game, s = this.safe, Z = Depot.roofs; G.inv = 0; this.hurt(TILE.harm, Player.p); if (G.dead) return; G.inv = 1.6; Object.assign(this, { fade: 1, air: false, vy: 0, late: 0, cam: null, gait: {} }); Player.p = s.p.slice(); this.y = s.p[1]; Player.v = [0, 0, 0]; Player.yaw = 0; G.sfx('落ちた! もう一度', 1.2); Sound.thud(0.8);
     for (const t of Z.tins) if (t.gone || t.t >= 0) { Object.assign(t, { t: -1, gone: false, v: 0, y: 0 }); Depot.H[t.k * DEPOT.W + t.i] = t.h; Depot.gridDirty = true; } for (const r of Z.ropes) if (r.k0 > s.k) { r.cut = false; for (const d of Z.dry) if (d.r === r) d.off = false; }
-    this.crumb = this.crumb.filter((q) => q.n <= s.n); this.crumbL = s.n; let i = 0; for (const e of this.foes) if (e.roof) { e.n = Math.max(0, Math.min(e.n, s.n - 10 - i++ * 2.5)); e.hold = 1.4; e.windup = e.hit = 0; e.fall = 0; }
+    this.crumb = this.crumb.filter((q) => q.n <= s.n); this.crumbL = s.n; let i = 0; this.foes = this.foes.filter((e) => !e.zip && !(e.roof && e.fall)); for (const z of Z.zips) if (z.k > s.k + 2) z.done = false; for (const e of this.foes) if (e.roof) { e.n = Math.max(0, Math.min(e.n, s.n - 10 - i++ * 2.5)); e.hold = 1.4; e.windup = e.hit = e.lift = 0; e.fall = 0; }
   },
   step(dt, c) {
     const Z = Depot.roofs; if (Z && this.aloft && this.y > 1 && c.f > 0.6) this.burst = Math.max(this.burst, 0.1); TileOld.step.call(this, dt, c); if (!Z) return; if (this.run === null && this.come === null) this.fade = Math.max(0, (this.fade || 0) - dt * 2.2);
@@ -136,31 +144,62 @@ Object.assign(Town, {
     if (this.clear || Game.dead) return; if (!this.top3 && k > Z.k0 - 5) { this.top3 = 1; if (!this.flight) this.hunted(); Game.sfx('行き止まりだ! 屋根へ上がれ!!', 1.5); }
     if (this.aloft && (up || this.crumb.length)) this.trail4(); if (this.top3 === 1 && k > Z.k0 + 5) { this.top3 = 2; this.muster(2 + (Game.wave > 5 ? 1 : 0), 0); Game.sfx('屋根まで追ってきた!!', 1.4); }
     if (up) { this.raid = true; this.pipT = 5; this.blower = null; this.flight = Math.max(this.flight, 0.01); if (this.top3 > 1) this.foes = this.foes.filter((e) => e.roof || Math.hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]) < 12); }
+    if (up && this.top3 > 1) for (const z of Z.zips) if (!z.done && k > z.k - 9 && k < z.k - 2) { z.done = true; this.swoop(z); }
     const R = Z.ropes[1], far = R && k > R.k1 + 3; if (far && this.woke < 1 && this.y > 5) { this.woke = 1; this.muster(1 + (Game.wave > 3 ? 1 : 0), (this.crumb.find((q) => q.p[2] < -2 * (R.k1 + 1.4) && !q.sw && !q.air) || { n: this.crumbL }).n); Game.sfx('まだ来るぞ!!', 1.3); } const Q = Z.bits.filter((b) => !b.tent).pop(); if (!this.leapt && this.y > 5 && k > Q.k0 - 6 && k < Q.k0 - 3) { this.leapt = true; Game.sfx('大きいぞ! 思いきり跳べ!!', 1.4); }
   },
   // 通った跡を残す
   trail4() {
     const P = Player.p, q = [P[0], this.y, P[2]], l = this.crumb[this.crumb.length - 1], d = l ? V.len(minus(q, l.p)) : 1; if (d < 0.25) return; if (l) this.crumbL += d; const L = this.line, c = this.climb; this.crumb.push({ p: q, n: this.crumbL, air: this.air || !!this.mant, r: L ? L.r : c && c.rope || null, sw: !!(L && L.sw != null || c && c.rope) });
   },
-  muster(n, from) { for (let i = 0; i < n; i++) { const e = { kind: 'runner', roof: true, hp: 2 + (Game.wave >> 2), max: 3, r: 0.48, size: 1, p: [0, 0, 0], v: [0, 0, 0], yaw: 0, state: 'fight', note: 1, wait: 0, cool: 1.5 + i, windup: 0, shots: 0, flash: 0, stun: 0, stride: 0, seed: Math.random() * 9, t: 0, lostT: 0, last: Player.p.slice(), hold: 0.25 + i * 0.8, n: from, hit: 0, fall: 0, room: Depot.rooms[Depot.rooms.length - 1], rank: i }; const q = this.spot4(from); if (q) e.p = q.p.slice(); this.foes.push(e); } },
+  chase4() { return this.foes.filter((o) => o.roof && !o.zip && !o.fall && o.hp > 0).length; },
+  muster(n, from) { n = Math.min(n, (Game.wave > 5 ? 4 : 3) - this.chase4()); for (let i = 0; i < n; i++) { const e = { kind: 'runner', roof: true, hp: 2 + (Game.wave >> 2), max: 3, r: 0.48, size: 1, p: [0, 0, 0], v: [0, 0, 0], yaw: 0, state: 'fight', note: 1, wait: 0, cool: 1.5 + i, windup: 0, shots: 0, flash: 0, stun: 0, stride: 0, seed: Math.random() * 9, t: 0, lostT: 0, last: Player.p.slice(), hold: 0.25 + i * 0.8, n: from, hit: 0, fall: 0, room: Depot.rooms[Depot.rooms.length - 1], rank: i }; const q = this.spot4(from); if (q) e.p = q.p.slice(); this.foes.push(e); } },
+  // 横のロープから、撃ちながら滑ってくる
+  swoop(r) {
+    const n = 1 + (Game.wave > 7 ? 1 : 0); for (let i = 0; i < n; i++) this.foes.push({ kind: 'runner', roof: true, zip: { r, s: 0.6 }, hang: r, hp: 2, max: 3, r: 0.48, size: 1, p: Depot.ropeAt(r, 0.6), v: [0, 0, 0], yaw: r.yaw, state: 'fight', note: 1, wait: 0, cool: 0.35, windup: 0, shots: 0, flash: 0, stun: 0, stride: 0, seed: Math.random() * 9, t: 0, lostT: 0, last: Player.p.slice(), hold: i * 0.9, hit: 0, fall: 0, room: Depot.rooms[Depot.rooms.length - 1], rank: 5 + i });
+    Sound.whoosh(0.5); Sound.tone(0.10, 900, 420, 0.5, 'sawtooth'); Game.sfx('上だ! ロープで来るぞ!!', 1.4);
+  },
+  glide(e, dt) {
+    const z = e.zip, r = z.r, P = Player, was = e.p.slice(); z.s += 5.2 * dt; e.p = Depot.ropeAt(r, z.s); e.v = e.p.map((x, i) => (x - was[i]) / dt); if ((e.z = (e.z || 0) - dt) < 0) { e.z = 0.11; const h = this.heard(e.p); Sound.burst(0.07 * h.near, 2400, 1300, 0.08); }
+    // 主人公が下を通りすぎていたら、飛び降りて追っ手に加わる
+    if (!z.past && Math.abs(e.p[0] - r.x) < 0.6) { z.past = true; const on = this.chase4(); let b = null, m = 3; for (const q of this.crumb) { const d = Math.hypot(q.p[0] - e.p[0], q.p[2] - e.p[2]); if (d < m && !q.air && !q.r) { m = d; b = q; } } if (b && this.crumbL - b.n > 5 && on < 2 + (Game.wave > 5 ? 1 : 0)) { e.zip = null; e.hang = null; e.n = b.n; e.lift = Math.max(0.1, e.p[1] - b.p[1]); e.liftV = 0; e.windup = 0; e.cool = 1.2; return; } }
+    if (z.s > r.L - 0.8) e.hp = -999;
+  },
+  // ロープから落とす
+  drop4(e) { e.fall = 1; e.fallV = 0; e.hang = e.zip = null; e.windup = 0; Sound.shout(this.heard(e.p).near, this.heard(e.p).pan, true); Game.sfx('ロープから落とした!! +200', 1.4); },
+  hitFoe(e, n, d, punch) {
+    if (e.fall && e.roof) return; if (e.roof && (e.hang || e.zip)) { e.flash = 0.12; this.spark(this.mid(e), 8, 5); Sound.clank(); this.drop4(e); return; } TileOld.hitFoe.call(this, e, n, d, punch);
+  },
+  // 屋根の上では、敵のいる高さをねらう
+  aim() {
+    TileOld.aim.call(this); if (!this.armed || !this.aloft || this.y < 1 || this.target && this.target.eye) return; const P = Player.p, d = this.dir(Player.yaw); let best = null, m = Touch.on ? 0.55 : 0.40;
+    for (const e of this.foes) { if (e.fall || e.hold > 0 || !(e.hp > 0)) continue; const w = minus(e.p, P), l = Math.hypot(w[0], w[2]); if (l > 30 || l < 0.2) continue; const a = Math.acos(clamp((w[0] * d[0] + w[2] * d[2]) / l, -1, 1)) + l * 0.006 - (e === this.lock4 ? 0.06 : 0); if (a < m && Depot.sees(P, e.p, this.y + 1.55, e.p[1] + 1.3)) { m = a; best = e; } }
+    this.lock4 = best; if (best) this.target = best; else if (this.target && this.target.kind) this.target = null;
+  },
   // 跡の、n メートルの所
   spot4(n) { const C = this.crumb; if (!C.length) return null; let a = 0, b = C.length - 1; if (n >= C[b].n) return C[b]; while (b - a > 1) { const m = a + b >> 1; if (C[m].n <= n) a = m; else b = m; } const A = C[a], B = C[b], u = clamp((n - A.n) / (B.n - A.n || 1), 0, 1); return { p: A.p.map((x, i) => lerp(x, B.p[i], u)), air: A.air || B.air, r: A.r || B.r, sw: A.sw || B.sw, d: minus(B.p, A.p) }; },
   think(e, dt) {
     if (!e.roof) { TileOld.think.call(this, e, dt); return; } const P = Player, G = Game, n = G.wave; e.t += dt; e.flash -= dt; e.cool -= dt; e.stun -= dt; e.lostT = 0; if (e.hold > 0) { e.hold -= dt; return; } const was = e.p.slice(), w = minus(P.p, e.p), l = Math.hypot(w[0], w[2]);
-    if (e.fall) { e.fallV = (e.fallV || 0) + 17 * dt; e.p[1] -= e.fallV * dt; if (e.p[1] < 0.2) { e.hp = -999; G.score += 200; G.kills++; Sound.thud(0.5 * this.heard(e.p).near); } return; }
+    if (e.fall) { e.fallV = (e.fallV || 0) + 17 * dt; e.p[1] -= e.fallV * dt; const g = Math.max(0.1, Depot.over(e.p)); if (e.p[1] < g + 0.1) { e.p[1] = g; this.bodies.push({ ...e, p: e.p.slice(), t: 0, fall: [Math.sin(e.yaw), 0, Math.cos(e.yaw)] }); e.hp = -999; G.score += 200; G.kills++; Sound.thud(0.5 * this.heard(e.p).near); } return; }
+    if (e.lift > 0) { e.liftV += 17 * dt; e.lift -= e.liftV * dt; const q = this.spot4(e.n); e.p = plus(q.p, [0, Math.max(0, e.lift), 0]); if (e.lift <= 0) { e.lift = 0; e.stun = 0.35; Sound.thud(0.4 * this.heard(e.p).near); } return; }
+    if (e.zip) { this.glide(e, dt); if (!e.zip || e.hp < 0) return; const to = Math.atan2(-w[0], -w[2]); e.yaw += clamp(wrap(to - e.yaw), -8 * dt, 8 * dt); this.pick(e, dt, l); return; }
     // 先を行く仲間とは、間をあける
-    let gap = this.crumbL - e.n, room = 1e9; for (const o of this.foes) if (o !== e && o.roof && !(o.hold > 0) && (o.n > e.n || o.n === e.n && o.rank < e.rank)) room = Math.min(room, o.n - e.n - 1.7);
+    let gap = this.crumbL - e.n, room = 1e9; for (const o of this.foes) if (o !== e && o.roof && !o.zip && !o.fall && !(o.hold > 0) && (o.n > e.n || o.n === e.n && o.rank < e.rank)) room = Math.min(room, o.n - e.n - 1.7);
     let sp = e.stun > 0 ? 0 : (gap > 16 ? 9 : gap < 4 ? TILE.run - 0.7 : TILE.run) + Math.min(0.7, n * 0.07); if (e.windup > 0) sp *= 0.55; if (gap < 1.4 || room < 0) sp = 0; const q0 = this.spot4(e.n), q = this.spot4(e.n + sp * dt); if (!q) return;
-    e.hang = q.r && !q.sw && !q.air ? q.r : null; if (q.r && q.r.cut) { if (!e.hang || e.n < this.ropeN(q.r)) sp = 0; e.hang = null; } else if (sp) { e.n += sp * dt; e.p = q.p.slice(); this.skirt(e, dt); }
+    e.hang = q.r && !q.sw && !q.air ? q.r : null; if (q.r && q.r.cut && e.was === q.r) { this.drop4(e); return; } if (q.r && q.r.cut) { if (!e.hang || e.n < this.ropeN(q.r)) sp = 0; e.hang = null; } else if (sp) { e.n += sp * dt; e.p = q.p.slice(); this.skirt(e, dt); }
     // 滑り降りた最初の追っ手は、洗たく物をかぶって立ち止まる
     if (e.was && !e.hang && e.was.kind === 'slide' && !e.was.joke) { e.was.joke = true; e.stun = 2.8; e.sheet = 2.8; Sound.shout(this.heard(e.p).near, this.heard(e.p).pan, true); G.sfx('シーツをかぶった!', 1.2); } e.was = e.hang; e.sheet = Math.max(0, (e.sheet || 0) - dt);
     // 足もとの屋根が、もうない
     if (!q0.air && !q.r && !q.air) { const [i, k] = Depot.cellOf(e.p); if (Depot.roofs.tins.some((t) => t.i === i && t.k === k && t.gone)) { e.fall = 1; e.windup = 0; Sound.shout(this.heard(e.p).near, this.heard(e.p).pan, true); G.sfx('追っ手が落ちた!! +200', 1.3); return; } }
     e.up = q.air; const to = l > 0.6 ? Math.atan2(-w[0], -w[2]) : e.yaw, face = sp > 0.5 && q.d && Math.hypot(q.d[0], q.d[2]) > 0.02 && !(e.windup > 0) ? Math.atan2(-q.d[0], -q.d[2]) : to; e.yaw += clamp(wrap(face - e.yaw), -8 * dt, 8 * dt); e.v = e.p.map((x, i) => (x - was[i]) / dt); const v = Math.hypot(e.v[0], e.v[2]); e.sp = damp(e.sp || 0, v, 8, dt); e.stride += v * dt * 0.44; if (e.up || e.hang || v > 12) e.gait = {}; else Gait.step(e.gait || (e.gait = {}), e.p[0], -e.p[2], e.v[0], -e.v[2], e.yaw, dt, { wide: 0.12 });
-    if (G.dead || this.clear || e.stun > 0 || e.hang || e.up) { e.windup = 0; e.hit = 0; return; }
+    if (G.dead || this.clear || e.stun > 0 || e.up) { e.windup = 0; e.hit = 0; return; }
     // つかみかかる。間に合えば、離れてかわせる
-    if (l < 1.7 && Math.abs(this.y - e.p[1]) < 1) { if (!e.hit) { e.hit = 0.45; Sound.tone(0.12, 420, 260, 0.2, 'square'); } else if ((e.hit -= dt) <= 0) { e.hit = 0; e.stun = 1.3; e.kick = 1; this.hurt(9 + Math.min(5, n * 0.5), this.chest()); Sound.thud(0.6); } } else e.hit = 0;
-    if (e.windup > 0) { if ((e.windup -= dt) <= 0) { this.enemyFire(e, l, false); e.cool = Math.max(e.cool, e.shots % 3 ? 0 : 1.9); } } else if (e.cool <= 0 && l > 3 && l < 19 && !this.foes.some((o) => o !== e && o.windup > 0) && Depot.sees(e.p, P.p, e.p[1] + 1.4, this.y + 1.3)) { e.windup = 0.75; Sound.tone(0.08, 700, 1300, 0.35, 'triangle'); }
+    if (l < 1.7 && !e.hang && Math.abs(this.y - e.p[1]) < 1) { if (!e.hit) { e.hit = 0.45; Sound.tone(0.12, 420, 260, 0.2, 'square'); } else if ((e.hit -= dt) <= 0) { e.hit = 0; e.stun = 1.3; e.kick = 1; this.hurt(9 + Math.min(5, n * 0.5), this.chest()); Sound.thud(0.6); } } else e.hit = 0;
+    this.pick(e, dt, l);
+  },
+  // ねらって撃つ。同時に撃つのは1人だけ
+  pick(e, dt, l) {
+    const G = Game, P = Player; if (G.dead || this.clear) { e.windup = 0; return; }
+    if (e.windup > 0) { if ((e.windup -= dt) <= 0) { this.enemyFire(e, l, false); e.cool = Math.max(e.cool, e.shots % 3 ? 0 : e.zip ? 9 : 2.7); } } else if (e.cool <= 0 && l > 3 && l < 19 && (e.zip || !this.foes.some((o) => o.zip && o.cool < 1)) && !this.foes.some((o) => o !== e && o.windup > 0) && Depot.sees(e.p, P.p, e.p[1] + 1.4, this.y + 1.3)) { e.windup = 0.75; Sound.tone(0.08, 700, 1300, 0.35, 'triangle'); }
   },
   // 2人目からは、抜けた瓦の穴を見て、となりへよける
   skirt(e, dt) {
@@ -178,10 +217,13 @@ Object.assign(Town, {
     const [i, k] = Depot.cellOf(Player.p), n = this.path.length - 1; if (k >= Z.k0) this.at = this.foot0 + 1 + k - Z.k0; else { const v = this.steps[k * W + i]; if (v >= 0) this.at = this.foot0 - v; } return { id: 'spy', end: n, d: clamp(this.at || 0, 0, n), seed: g.join() + Depot.seed, line: () => this.path };
   },
   // ロープにぶら下がる姿。o は、つかまる所と向き
-  dangle(p, r, t, s, sw) { const go = Math.sin(s * 5), q = Q.mul(Q.yaw(r.yaw), Space.turnTo(0, r.kind === 'slide' ? 0.25 : 0.05 + (sw ? 0.3 : 0), Math.sin(t * 3.1) * 0.08)), side = [-r.f[2], 0, r.f[0]], at = (x, f) => plus(plus([p[0], p[1] + SPIRE.hang - 0.02, p[2]], r.f, f), side, x), m = r.kind === 'slide' || sw ? 0 : go * 0.24; return { pel: [p[0], p[1] + 0.98, p[2]], q, L: at(-0.05, 0.14 + m), R: at(0.05, -0.10 - m), legL: [-0.12, -0.72, -0.26 + Math.sin(t * 4) * 0.10], legR: [0.12, -0.78, 0.12 - Math.sin(t * 4) * 0.10], hintL: [-0.8, 0.1, 0.4], hintR: [0.8, 0.1, 0.4] }; },
+  dangle(p, r, t, s, sw, yaw = r.yaw) { const go = Math.sin(s * 5), q = Q.mul(Q.yaw(yaw), Space.turnTo(0, r.kind === 'slide' ? 0.25 : 0.05 + (sw ? 0.3 : 0), Math.sin(t * 3.1) * 0.08)), side = [-r.f[2], 0, r.f[0]], at = (x, f) => plus(plus([p[0], p[1] + SPIRE.hang - 0.02, p[2]], r.f, f), side, x), m = r.kind === 'slide' || sw ? 0 : go * 0.24; return { pel: [p[0], p[1] + 0.98, p[2]], q, L: at(-0.05, 0.14 + m), R: at(0.05, -0.10 - m), legL: [-0.12, -0.72, -0.26 + Math.sin(t * 4) * 0.10], legR: [0.12, -0.78, 0.12 - Math.sin(t * 4) * 0.10], hintL: [-0.8, 0.1, 0.4], hintR: [0.8, 0.1, 0.4] }; },
   pose(t) { const l = this.line; return l ? this.dangle([Player.p[0], this.y, Player.p[2]], l.r, t, l.s, l.sw != null) : TileOld.pose.call(this, t); },
   guard(e, t, spots, lamp) {
-    if (e.hang) { const o = this.dangle(e.p, e.hang, t, e.n, false); Swinger.figure('ward', o.pel, o.q, { to: Depot, size: 1 / VINE.size, L: o.L, R: o.R, hintL: o.hintL, hintR: o.hintR, legL: o.legL, legR: o.legR, headPitch: 0 }, { flash: e.flash > 0 ? 0.6 : 0, glow: 1 }); return; } TileOld.guard.call(this, e, t, spots, lamp); if (e.sheet > 0) Depot.put('clothA', plus(e.p, [Math.sin(t * 13) * 0.05, 2.02, 0]), Q.mul(Q.yaw(e.yaw), Space.turnTo(Math.sin(t * 9) * 0.3, 0, Math.sin(t * 11) * 0.12)), [0.62, 0.95, 26]);
+    if (e.hang) {      // 左手でつかまり、右手の銃でねらう
+      const o = this.dangle(e.p, e.hang, t, e.zip ? e.zip.s : e.n, false, e.zip ? e.yaw : e.hang.yaw), gun = e.zip || e.windup > 0 || e.cool < 0.5, sh = plus(o.pel, Q.rot(o.q, [0.185, 0.455, 0])), w = V.norm(minus(this.chest(), sh)), f = Space.turnTo(Math.atan2(-w[0], -w[2]), Math.asin(clamp(w[1], -1, 1)), 0), R = gun ? plus(sh, w, 0.46 - (e.kick || 0) * 0.08) : o.R, look = { flash: e.flash > 0 ? 0.6 : 0, glow: 1 + (e.windup > 0 ? 2 : 0) };
+      Swinger.figure('ward', o.pel, o.q, { to: Depot, size: 1 / VINE.size, L: o.L, R, hintL: o.hintL, hintR: gun ? [0.7, -0.6, 0.2] : o.hintR, legL: o.legL, legR: o.legR, headPitch: gun ? clamp(w[1], -0.7, 0.5) : 0 }, look); if (gun) { Depot.put('rifle', plus(R, Q.rot(f, [0, 0.12, 0.02])), f, 1, look); if (e.windup > 0) { const m = plus(R, w, 0.85), q = minus(this.chest(), m); Cosmos.light(m, 0.3, [3, 0.8, 0.2]); if (e.shots % 3 === 0) Cosmos.light(plus(m, q, 0.5), 0.008, [1.6, 0.15, 0.05], 0, q.map((x) => x / 2)); } }
+      const c = [6, 0.6, 0.25]; Cosmos.light(plus(e.p, [0, SPIRE.hang + 0.35, 0]), 0.055, c, 0, [0, 0.13, 0]); return; } TileOld.guard.call(this, e, t, spots, lamp); if (e.sheet > 0) Depot.put('clothA', plus(e.p, [Math.sin(t * 13) * 0.05, 2.02, 0]), Q.mul(Q.yaw(e.yaw), Space.turnTo(Math.sin(t * 9) * 0.3, 0, Math.sin(t * 11) * 0.12)), [0.62, 0.95, 26]);
   },
   drawTown(t, spots, eye) {
     TileOld.drawTown.call(this, t, spots, eye); const D = Depot, Z = D.roofs, X = Cosmos, P = Player; if (!Z || this.run !== null || -eye[2] / 2 < Z.k0 - 28) return; for (const k of ['ropeU', 'tileBad', ...WASH]) if (!X.mesh[k]) X.add(k, SHAPES[k]()); const h = [0, SPIRE.hang, 0], cord = (a, b) => { const d = minus(b, a), l = V.len(d); if (l > 0.02) D.put('ropeU', a, Space.turnTo(Math.atan2(-d[0], -d[2]), Math.asin(clamp(d[1] / l, -1, 1)), 0), [1, 1, l]); };
