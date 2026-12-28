@@ -1,10 +1,10 @@
 'use strict';
 // 夜の町の最後。助け出したニナと、敵に支配された大都市の通りを走って逃げる（js/getaway.js の門から続く。描くのは js/metro.js）
-//   街並みは、本物の新宿の建物のデータ（js/shinto.js）から作った。歌舞伎の通りから大通りへ出て、線路の橋をくぐると、迎えの船が降りてくる
+//   街は面ごとに変わる（js/places.js）。新宿だけは、本物の建物のデータ（js/shinto.js）から作った。歌舞伎の通りから大通りへ出て、線路の橋をくぐると、迎えの船が降りてくる
 //   主人公は、いつも前へ走る。左右でよけ、ジャンプで跳びこえ、伏せるで滑りこむ。ニナは同じ道を、すぐ後ろからついてくる
 //   位置は、道のり at（s）と、道の中心からの横のずれ u と、足もとの高さ y。on が立っている間は、倒れてもここからやり直せる
 //   じゃま物 things：low 低い光（跳ぶ）、high 高い光（滑りこむ）、van 横向きに止まった車、half 道の半分をふさぐ車、car 走る車、fall 落ちてくる看板の足場
-const CITY = { start: 140, end: 850, run: 9.2, dash: 12.4, side: 6.6, jump: 5.9, g: 15.5, slide: 0.8, fall: 556, boat: [478, 745], breath: 0.42 };
+const CITY = { start: 140, end: 850, run: 9.2, dash: 12.4, side: 6.6, jump: 5.9, g: 15.5, slide: 0.8, boat: [478, 745], breath: 0.42 };
 Object.assign(BIKES, {
   blockTruck: () => { const S = new Shape(), A = [0.09, 0.095, 0.105], P = [0.6, 0.35, 0], Rd = [0.42, 0.03, 0.03]; S.box(0, 1.5, 0, 4.6, 1.5, 1.3, A, P); S.box(0, 4.6, 0, 4.5, 1.5, 0.35, A, P); S.box(0, 4.6, 0.42, 4.2, 1.2, 0.05, Rd, P); for (let i = -3; i < 4; i++) S.box(i * 1.2, 0.55, 1.34, 0.42, 0.16, 0.04, [1, 0.62, 0.10], LAMP(3)); S.both((s) => { S.box(s * 3.9, 6.35, 0, 0.32, 0.20, 0.32, [1, 0.08, 0.05], LAMP(6)); S.box(s * 4.5, 3, 0, 0.16, 3, 0.5, Rd, P); }); return S; },
   gatePost: () => { const S = new Shape(), A = [0.10, 0.105, 0.115], P = [0.5, 0.4, 0]; S.box(0, 0.5, 0, 0.7, 0.5, 0.7, A, P); S.box(0, 5, 0, 0.30, 5, 0.34, A, P); for (let i = 0; i < 9; i++) S.box(0, 1 + i, 0.36, 0.10, 0.22, 0.04, [1, 0.14, 0.05], LAMP(3)); S.box(0, 10.1, 0, 0.45, 0.2, 0.45, [1, 0.08, 0.05], LAMP(5)); return S; },
@@ -18,26 +18,27 @@ Object.assign(BIKES, {
 const City = {
   __proto__: Speeder, on: false, ground: true, cockpit: false, gone: 0, foes: [], bolts: [], bits: [], booms: [], motes: [], tail: null, target: null, words: { jump: '跳ぶ', dash: '全力', duck: true, eye: '目線', arrive: '', unit: '人', body: '体力' },
   reset(keep) {
-    Metro.path(); if (!keep) this.gone = 0; const s = CITY.start, g = Metro.frame(s);
+    this.pl = PLACES[(Math.max(1, Game.wave) - 1) % PLACES.length]; Metro.use(this.pl); if (!keep) this.gone = 0; const s = CITY.start, g = Metro.frame(s);
     Object.assign(this, { at: s, u: 0, y: 0, vy: 0, vu: 0, air: false, buffer: 0, duck: 0, slideT: 0, held: false, stag: 0, breath: 1, stride: 0, yaw: g.yaw, spin: 0, speed: CITY.run, energy: 100, cool: 0, recoil: 0, flashT: 0, aimT: 0, burst: 0, target: null, wait: 3.2, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], combo: 0, comboT: 0, tail: null, hurtT: 0, run: 0, runT: 0, drawn: null, fade: 0, boat: null, boatDone: false, marks: [], train: -1, shipY: 60, left: 1, queue: 1, trail: [], side: 1, chase: 0 });
     Object.assign(Player, { p: Metro.at(s, 0, 0), v: g.f.map((x) => x * CITY.run), yaw: g.yaw, pitch: 0 }); this.plot();
   },
   // 夜の町の門から、ここへ続ける
-  enterFrom(result) { const G = Game; this.on = true; G.scene = this; G.locked = null; G._guide = ''; input.jumpPressed = input.dashPressed = false; this.reset(true); Metro.init(); this.fade = 1; G.inv = 1; G.heal(35); labels(); G.banner('大通りへ出た!!', result); Sound.siren(); },
+  enterFrom(result) { const G = Game; this.on = true; G.scene = this; G.locked = null; G._guide = ''; input.jumpPressed = input.dashPressed = false; this.reset(true); Metro.init(); this.fade = 1; G.inv = 1; G.heal(35); labels(); G.banner(this.pl.name + 'へ出た!!', result); Sound.siren(); },
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('runner', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '目線'; },
   // 壁ぎわの、店先の物や歩道の柵より内がわを走る
   rim(w) { return lerp(1.9, 4.0, soft(11, 16, w)); },
   bird() {}, begin() {}, ready() { return this.breath; },
   // じゃま物と、通りの人を並べる
   plot() {
-    const n = Game.wave, R = makeRng(131 + Game.stage * 31 + n), T = this.things = [], G = Metro.guard || 806, gap = Math.max(17, 27 - n * 1.3); let last = '';
+    const n = Game.wave, R = makeRng(131 + Game.stage * 31 + n), T = this.things = [], G = Metro.guard, pl = this.pl, gap = Math.max(17, 27 - n * 1.3); let last = '';
     for (let s = CITY.start + 34; s < CITY.end - 26; s += gap + R() * 9) {
-      if (Math.abs(s - CITY.fall) < 30) continue; const g = Metro.frame(s), wide = g.L + g.R > 19; let k; do k = ['low', 'high', 'van', 'car', wide ? 'half' : 'low'][Math.floor(R() * 5)]; while (k === last); last = k;
-      if (k === 'low' || k === 'high') T.push({ k, s }); else if (k === 'half') { const e = R() < 0.5 ? -1 : 1; T.push({ k, s, u: e * ((e > 0 ? g.R : g.L) - 4.7), hw: 4.6 }); } else if (k === 'van') { const e = R() < 0.5 ? -1 : 1; T.push({ k, s, u: e * ((e > 0 ? g.R : g.L) - 3.3), hw: 3.4 }); }
-      else { const w = Math.min(g.L, g.R) - 2.2; T.push({ k: 'car', s: s + 55, u: clamp((R() - 0.5) * 9, -w, w), y: 0.9, v: -8 - R() * 4, van: R() < 0.3 }); }
+      if (Math.abs(s - this.pl.fall) < 30) continue; const g = Metro.frame(s), wide = g.L + g.R > 19; let k; do k = ['low', 'high', 'van', 'car', wide ? 'half' : 'low'][Math.floor(R() * 5)]; while (k === last); const foot = pl.foot && s > pl.foot; last = k;
+      if (k === 'low' || k === 'high') T.push({ k, s }); else if (k === 'half') { const e = R() < 0.5 ? -1 : 1; T.push({ k, s, u: e * ((e > 0 ? g.R : g.L) - 4.7), hw: 4.6 }); } else if (k === 'van') { const e = R() < 0.5 ? -1 : 1; T.push({ k, s, u: e * ((e > 0 ? g.R : g.L) - (foot ? 3.4 : 3.3)), hw: foot ? 2.1 : 3.4, stall: foot }); }
+      else { const w = Math.min(g.L, g.R) - 2.2; T.push({ k: 'car', s: s + 55, u: clamp((R() - 0.5) * 9, -w, w), y: 0.9, v: foot ? -3.5 - R() * 2 : -8 - R() * 4, van: !foot && R() < 0.3, rick: foot }); }
     }
-    T.push({ k: 'fall', s: CITY.fall, e: R() < 0.5 ? -1 : 1, t: -1 }); T.sort((a, b) => a.s - b.s);
-    this.folk = []; for (let s = CITY.start - 6; s < CITY.end - 60; s += s < 450 ? 3.1 : 9) for (const e of [-1, 1]) { const g = Metro.frame(s), z = s + R() * 3; if (Math.abs(z - G) < 28 || R() < 0.25) continue; this.folk.push({ s: z, e, u: e * ((e > 0 ? g.R : g.L) - 0.55 - R() * 1.1), k: Math.floor(R() * FOLK), z: 0.93 + R() * 0.13, seed: R() * 9, to: R() < 0.5 ? 0 : Math.PI, run: 0, step: 0 }); }
+    T.push({ k: 'fall', s: this.pl.fall, e: R() < 0.5 ? -1 : 1, t: -1 }); T.sort((a, b) => a.s - b.s);
+    this.folk = []; for (let s = CITY.start - 6; s < CITY.end - 60; s += Metro.frame(s).L < 13 ? 3.1 : 7) for (const e of [-1, 1]) { const g = Metro.frame(s), z = s + R() * 3; if (Math.abs(z - G) < 28 || R() < 0.25) continue; this.folk.push({ s: z, e, u: e * ((e > 0 ? g.R : g.L) - 0.55 - R() * 1.1), k: Math.floor(R() * FOLK), z: 0.93 + R() * 0.13, seed: R() * 9, to: R() < 0.5 ? 0 : Math.PI, run: 0, step: 0 }); }
+    if (pl.star) for (let i = 0; i < 46; i++) { const u = (R() - 0.5) * 30; this.folk.push({ s: pl.star + (R() - 0.5) * 26, e: u < 0 ? -1 : 1, u, k: Math.floor(R() * FOLK), z: 0.93 + R() * 0.13, seed: R() * 9, to: R() * 6.28, run: 0, step: 0 }); }
   },
 
   update(dt) {
@@ -69,7 +70,7 @@ const City = {
     if (c.fire && this.cool <= 0 && !G.dead && !this.clear) { if (this.energy > 6) this.shoot(); else { this.cool = 0.5; Sound.empty(); } }
     for (const e of this.foes) if (e.boat) this.cruiseBoat(e, dt); else if (e.bike) this.rush(e, dt); else this.think(e, dt); this.fly(dt); this.foes = this.foes.filter((e) => e.hp > 0 && !e.off);
     for (const b of this.bits) { b.t += dt; b.v[1] -= 14 * dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; } this.bits = this.bits.filter((b) => b.t < b.life).slice(-300); for (const b of this.booms) b.t += dt; this.booms = this.booms.filter((b) => b.t < b.life);
-    this.runT -= dt; if (this.runT <= 0) this.run = 0; if (this.train < 0 && this.at > 762) { this.train = 0; Sound.burst(1.6, 260, 90, 0.5, 'lowpass'); } if (this.train >= 0) this.train += dt; if (this.clear <= 0) this.shipY = 1.0 * lerp(0, 62, soft(24, 105, left)); if (G.dead) return;
+    this.runT -= dt; if (this.runT <= 0) this.run = 0; if (this.pl.rail && this.train < 0 && this.at > 762) { this.train = 0; Sound.burst(1.6, 260, 90, 0.5, 'lowpass'); } if (this.train >= 0) this.train += dt; if (this.clear <= 0) this.shipY = 1.0 * lerp(0, 62, soft(24, 105, left)); if (G.dead) return;
     this.comboT -= dt; this.wait -= dt; if (this.wait <= 0 && !this.clear && left > 95 && this.foes.filter((e) => !e.boat).length < Math.min(4, 1 + Math.ceil(G.wave / 2))) { this.wait = Math.max(2.0, 4.2 - G.wave * 0.2) + Math.random(); this.send(); }
     if (!this.boat && !this.boatDone && this.at > A.boat[0] && !this.clear) this.sendBoat(); if (left < 0 && !this.clear) this.arrive5(); if (this.clear > 0) this.land(dt); this.tail = this.foes.find((e) => e.bike && e.s < this.at) || null;
   },
@@ -97,7 +98,7 @@ const City = {
   // 落ちた足場の高さ。e の側の端が道に着き、反対の側は高く残る
   beamY(o, u) { const k = soft(0, 1.05, Math.max(0, o.t)); return lerp(18, lerp(6.6, 0.8, clamp((u * o.e + 11) / 22, 0, 1)), k * k); },
   // 通りの人。近づくと、よけて道をあける
-  crowd(dt) { for (const f of this.folk) { const d = f.s - this.at; if (d > 50 || d < -8) continue; const g = Metro.frame(f.s), edge = f.e * ((f.e > 0 ? g.R : g.L) - 0.4); f.fear = damp(f.fear || 0, d < 11 ? 1 : 0, 6, dt); f.u = damp(f.u, d < 13 ? edge : f.u, 3, dt); if (d < 13 && !f.cry) { f.cry = true; if (Math.random() < 0.14) Sound.tone(0.12, 620 + Math.random() * 420, 880, 0.05, 'triangle'); } } },
+  crowd(dt) { for (const f of this.folk) { const d = f.s - this.at; if (d > 50 || d < -8) continue; const g = Metro.frame(f.s), edge = f.e * ((f.e > 0 ? g.R : g.L) - 0.4); f.fear = damp(f.fear || 0, d < 11 ? 1 : 0, 6, dt); if (d < 24 && Math.abs(f.u) < Math.abs(edge) - 3) { const w = Math.sign(f.u - this.u) || 1, far = this.u + w * 4.5; if (Math.abs(f.u - this.u) < 4.5) f.u = damp(f.u, far, d < 13 ? 5 : 1.5, dt); } else f.u = damp(f.u, d < 13 ? edge : f.u, 3, dt); if (d < 13 && !f.cry) { f.cry = true; if (Math.random() < 0.14) Sound.tone(0.12, 620 + Math.random() * 420, 880, 0.05, 'triangle'); } } },
 
   // ---- 追っ手 ----
   // 前から走ってきて撃つ兵と、後ろから突っこんでくるバイク
@@ -123,7 +124,7 @@ const City = {
   cruiseBoat(e, dt) {
     e.t += dt; e.cool -= dt; e.flash -= dt; const n = Game.wave, leave = this.at > CITY.boat[1] || Game.dead || this.clear, off = leave ? 260 : 33 + Math.sin(e.t * 0.7) * 4; e.s = damp(e.s, this.at + off, leave ? 0.8 : 2.2, dt); if (e.s < this.at + 18) e.s = this.at + 18; const g = Metro.frame(e.s); e.u = damp(e.u, Math.sin(e.t * 0.8) * Math.min(g.L, g.R) * 0.45, 2, dt); e.y = damp(e.y, leave ? 90 : 14.5 + Math.sin(e.t * 1.3) * 1.2, leave ? 0.7 : 1.2, dt);
     const p = Metro.at(e.s, e.u, e.y); e.v = e.p.map((x, i) => clamp((p[i] - x) / dt, -110, 110)); e.p = p; e.yaw = damp(e.yaw, e.yaw + wrap(g.yaw + Math.PI - e.yaw), 5, dt); e.roll = Math.sin(e.t * 0.8) * 0.15; if (leave && e.y > 70) { e.hp = -99; this.boat = null; this.boatDone = true; return; }
-    if (e.cool <= 0 && !leave) { const m = Math.min(4, 1 + Math.ceil(n / 3)); e.cool = Math.max(1.7, 2.7 - n * 0.1); for (let i = 0; i < m; i++) { const T = 1.25 + i * 0.16, s = this.at + this.speed * T, w = Metro.frame(s); if (Math.abs(s - CITY.fall) < 14) continue; this.marks.push({ s, u: clamp(i ? this.u + (Math.random() - 0.5) * 11 : this.u + this.vu * 0.3, -w.L + 2, w.R - 2), t: T, T }); } Sound.tone(0.25, 520, 1500, 0.13, 'square'); }
+    if (e.cool <= 0 && !leave) { const m = Math.min(4, 1 + Math.ceil(n / 3)); e.cool = Math.max(1.7, 2.7 - n * 0.1); for (let i = 0; i < m; i++) { const T = 1.25 + i * 0.16, s = this.at + this.speed * T, w = Metro.frame(s); if (Math.abs(s - this.pl.fall) < 14) continue; this.marks.push({ s, u: clamp(i ? this.u + (Math.random() - 0.5) * 11 : this.u + this.vu * 0.3, -w.L + 2, w.R - 2), t: T, T }); } Sound.tone(0.25, 520, 1500, 0.13, 'square'); }
   },
   down(e, pt) {
     if (e.hp < -50) return; if (e.boat) { for (let i = 0; i < 5; i++) this.boom(plus(e.p, [(Math.random() - 0.5) * 6, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 6]), 3 + Math.random() * 2); this.boat = null; this.boatDone = true; this.marks = []; Speeder.down.call(this, e, 600); Game.sfx('飛行艇を撃墜!!', 1.4); return; } if (e.bike) { Speeder.down.call(this, e, 200); return; }
@@ -180,17 +181,17 @@ const City = {
     Swinger.figure('ward', pel, g, { to: Metro, size: z / VINE.size, L: pt([0, -0.03, -0.42]), R: pt([0, -0.12, -0.02]), hintR: [0.8, -0.6, 0.2], legL: leg(-1), legR: leg(1), headPitch: hp }, look); Metro.put('rifle', plus(sh, Q.rot(f, [0, 0, (e.kick || 0) * 0.06])), f, z, look); if (e.kick > 0.6) Cosmos.light(pt([0, 0.02, -0.95]), 0.4, [7, 2, 0.5]); Cosmos.light(plus(e.p, [0, 2.3, 0]), 0.05, [6, 0.6, 0.25], 0, [0, 0.13, 0]);
   },
   people(t, eye, F) {
-    const X = Cosmos, M = Metro; for (const f of this.folk) { const d = f.s - this.at; if (d > 48 || d < -7) continue; const p = M.at(f.s, f.u), w = minus(p, eye); if (w[0] * F[0] + w[2] * F[2] < 0.3) continue; const g = M.frame(f.s), fear = f.fear || 0, yaw = fear > 0.4 ? g.yaw + f.e * 1.4 + Math.PI : g.yaw + f.to + Math.sin(t * 0.4 + f.seed) * 0.4; M.put('walk' + f.k, plus(p, [0, -fear * 0.12, 0]), Space.turnTo(yaw, fear * 0.16, Math.sin(t * 0.9 + f.seed) * 0.015), f.z, { r: 1.5 }); }
+    const X = Cosmos, M = Metro; for (const f of this.folk) { const d = f.s - this.at; if (d > 48 || d < -7) continue; const p = M.at(f.s, f.u), w = minus(p, eye); if (w[0] * F[0] + w[2] * F[2] < 0.3) continue; const g = M.frame(f.s), fear = f.fear || 0, yaw = fear > 0.4 ? g.yaw + f.e * 1.4 + Math.PI : g.yaw + f.to + Math.sin(t * 0.4 + f.seed) * 0.4; const old = this.pl.id === 'asakusa' && f.k < 3; if (old) for (const s of [-1, 1]) M.put('folkLeg', plus(p, Q.rot(Q.yaw(yaw), [s * 0.085, 0, 0])), Q.yaw(yaw), f.z, { r: 1.5 }); M.put((old ? 'folk' : 'walk') + f.k, plus(p, [0, -fear * 0.12, 0]), Space.turnTo(yaw, fear * 0.16, Math.sin(t * 0.9 + f.seed) * 0.015), f.z, { r: 1.5 }); }
   },
   // 車、門、落ちる通路、電車、空の車の列、待っている船
   props(t) {
     const X = Cosmos, M = Metro, C = [[1, 1, 1], [2.2, 0.5, 0.45], [0.5, 1.3, 2.0], [2, 1.7, 0.7]];
     for (const o of this.things) {
       const d = o.s - this.at; if (d < -25 || d > 330) continue; const g = M.frame(o.s), q = Q.yaw(g.yaw);
-      if (o.k === 'car') { const back = o.v < 0, z = Q.yaw(g.yaw + (back ? Math.PI : 0)), p = M.at(o.s, o.u, 0); M.put(o.van ? 'cargo' : 'taxi', p, z, 1, { r: 5 }); const f = g.f, w = (s, h) => plus(plus(p, g.r, s), f, h); if (back) for (const s of [-0.7, 0.7]) X.light(w(s, -2.7), 0.9, [1.6, 1.5, 1.2]); else for (const s of [-0.7, 0.7]) X.light(w(s, -2.7), 0.5, [1.6, 0.12, 0.06]); }
+      if (o.k === 'car') { const back = o.v < 0, z = Q.yaw(g.yaw + (back ? Math.PI : 0)), p = M.at(o.s, o.u, 0); M.put(o.rick ? 'rick' : o.van ? 'cargo' : 'taxi', p, z, 1, { r: 5 }); const f = g.f, w = (s, h) => plus(plus(p, g.r, s), f, h); if (o.rick) X.light(w(0.5, -0.4), 0.3, [1.2, 0.7, 0.2]); else if (back) for (const s of [-0.7, 0.7]) X.light(w(s, -2.7), 0.9, [1.6, 1.5, 1.2]); else for (const s of [-0.7, 0.7]) X.light(w(s, -2.7), 0.5, [1.6, 0.12, 0.06]); }
       else if (o.k === 'low' || o.k === 'high') { const on = 0.75 + 0.25 * Math.sin(t * 22 + o.s), a = -g.L + 0.4, b = g.R - 0.4, m = (a + b) / 2, h = (b - a) / 2, ys = o.k === 'low' ? [0.22, 0.46, 0.70] : [1.12, 1.55, 2.0, 2.5, 3.0, 3.5], col = o.k === 'low' ? [5.5, 0.5, 0.2] : [5.5, 0.35, 2.0]; for (const u of [a, b]) M.put('gatePost', M.at(o.s, u), q, [0.55, 0.38, 0.55], { r: 5 }); for (const y of ys) { X.light(M.at(o.s, m, y), 0.035, col.map((x) => x * on), 0, g.r.map((x) => x * h)); X.light(M.at(o.s, m, y), 0.25, col.map((x) => x * 0.10 * on), 0, g.r.map((x) => x * h)); }
         if (d > 0 && d < 60) for (let i = 0; i < 3; i++) { const y0 = o.k === 'low' ? 1.9 + i * 0.35 : 0.85 - i * 0.22, e = o.k === 'low' ? -0.24 : 0.16, k = 0.4 + 1.8 * Math.max(0, Math.sin(t * 7 - i * 1.1)); for (const s of [-1, 1]) X.light(plus(M.at(o.s, s * 0.3 + m, y0 + e * 0.5), [0, 0, 0]), 0.04, [0.4 * k, 3.2 * k, 1.4 * k], 0, plus(g.r.map((x) => x * s * 0.3), [0, e * 0.5, 0])); } }
-      else if (o.k === 'van') { const p = M.at(o.s, o.u, 0), z = Q.yaw(g.yaw + Math.PI / 2); M.put('cargo', p, z, 1, { r: 5 }); for (const s of [-1, 1]) X.light(plus(p, plus(g.r.map((x) => x * s * 3.3), [0, 0.9, 0])), 0.35, [2.6, 0.9, 0.12].map((x) => x * (Math.sin(t * 10 + s) > 0 ? 1 : 0.15))); }
+      else if (o.k === 'van') { const p = M.at(o.s, o.u, 0), z = Q.yaw(g.yaw + Math.PI / 2); M.put(o.stall ? 'yatai' : 'cargo', p, z, 1, { r: 5 }); if (!o.stall) for (const s of [-1, 1]) X.light(plus(p, plus(g.r.map((x) => x * s * 3.3), [0, 0.9, 0])), 0.35, [2.6, 0.9, 0.12].map((x) => x * (Math.sin(t * 10 + s) > 0 ? 1 : 0.15))); }
       else if (o.k === 'half') { M.put('blockTruck', M.at(o.s, o.u), q, 1, { r: 9, glow: 0.7 + 0.5 * Math.sin(t * 9) }); for (const s of [-3.9, 3.9]) X.light(M.at(o.s, o.u + s, 6.4), 1.5, [2.6, 0.25, 0.12].map((x) => x * (Math.sin(t * 9 + s) > 0 ? 1 : 0.2))); }
       else if (o.k === 'fall') { const y0 = this.beamY(o, o.e * -20), y1 = this.beamY(o, o.e * 11), A = M.at(o.s, o.e * -14, this.beamY(o, o.e * -11) + 0.6 * (o.t >= 0 ? 1 : 0)), B = M.at(o.s, o.e * 11, y1), w = minus(B, A), l = V.len(w), m = plus(A, w, 0.5), f = g.f, x = w.map((v) => v / l), z = V.norm(V.cross(x, V.norm(V.cross(f, x)))); M.put('fallSpan', m, Q.basis ? Q.mul(Q.yaw(g.yaw + (o.e < 0 ? Math.PI : 0)), [0, 0, Math.sin(Math.asin(clamp((y1 - y0) / l, -1, 1)) / 2), Math.cos(Math.asin(clamp((y1 - y0) / l, -1, 1)) / 2)]) : q, [l / 2, 1, 0.6], { r: 24 }); if (o.t >= 0) for (let i = 0; i < 4; i++) X.light(M.at(o.s, o.e * (10 - i * 2), 0.8 + i * 0.3), 1.4, [1.6, 0.6, 0.15].map((v) => v * (0.6 + 0.4 * Math.sin(t * 17 + i * 2)))); }
     }
@@ -211,7 +212,7 @@ const City = {
     const T = Touch.on, n = Game.wave, o = this.things.find((o) => o.s > this.at && o.s - this.at < 26 && ['low', 'high', 'fall'].includes(o.k)); if (this.tail && this.tail.s > this.at - 45) return '<b>うしろからバイクだ！</b>赤い光の線からよけるか、跳びこえろ';
     if (o && o.k === 'fall' && o.t >= 0) return o.e > 0 ? '<b>落ちてくる！</b>左へよけて、下をくぐれ' : '<b>落ちてくる！</b>右へよけて、下をくぐれ'; if (this.marks.length && n < 4) return '<b>飛行艇だ！</b>赤い輪から離れろ。撃ち落とすこともできる';
     if (this.tip > 6 && this.tip < 60 && n < 4 && o) { if (o.k === 'low') return T ? '<b>低い光の柵</b>「跳ぶ」で跳びこえろ' : '<b>低い光の柵</b>スペースで跳びこえろ'; if (o.k === 'high') return T ? '<b>高い光の柵</b>「伏せる」で滑りこめ' : '<b>高い光の柵</b>↓ で滑りこめ'; }
-    if (CITY.end - this.at < 130) return '<b>カイ</b>橋の先に船を降ろす。飛び乗れ！'; if (this.tip < 6) return '<b>カイ</b>船で迎えに行く！ 線路の橋の先まで走れ'; return this.tip < 13 && n < 3 ? (T ? '<b>走って逃げろ！</b>スティックの左右でよける。「全力」で速く走る' : '<b>走って逃げろ！</b>←→ かマウスでよける。Shift で全力、クリックか E で撃つ') : '';
+    if (CITY.end - this.at < 130) return '<b>カイ</b>' + this.pl.goal + 'に船を降ろす。飛び乗れ！'; if (this.tip < 6) return '<b>カイ</b>船で迎えに行く！ ' + this.pl.goal + 'まで走れ'; return this.tip < 13 && n < 3 ? (T ? '<b>走って逃げろ！</b>スティックの左右でよける。「全力」で速く走る' : '<b>走って逃げろ！</b>←→ かマウスでよける。Shift で全力、クリックか E で撃つ') : '';
   },
 };
-GOALS.city = { name: '迎えの船', see: '橋の先に、迎えの船が降りてくる', win: '人質を救い出した!!', text: 'ニナと、味方の船に飛び乗った', op: ['人質を救い出した!!', 'ニナと、味方の船に飛び乗った'] };
+GOALS.city = { name: '迎えの船', see: '迎えの船が降りてくる', win: '人質を救い出した!!', text: 'ニナと、味方の船に飛び乗った', op: ['人質を救い出した!!', 'ニナと、味方の船に飛び乗った'] };
