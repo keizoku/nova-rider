@@ -2,7 +2,7 @@
 // 夜の町の後半、眠らない市場。看板と提灯が光り、大勢の人が行きかう。そこで敵に気づかれ、人ごみの中の逃走劇になる（js/town.js への追加）
 //   前半の静かな町から、門をくぐって入る。曲がりくねった大通りに、裏の細い路地と、横の広場がつながる
 //   追われていない間は、人のそばを歩けば、人ごみにまぎれて見つかりにくい
-//   市場の中ほどで見つかり、後ろから追っ手が走ってくる。人は叫んで道をあける。出口の門まで走りぬける
+//   市場の中ほどで人質を助け出すと（js/rescue.js）見つかり、後ろから追っ手が走ってくる。人は叫んで道をあける。出口の門まで走りぬける
 const MARKET = { n: 5, folk: 56, near: 2.3, see: 0.36, run: 2.35, call: 1.6 };
 const NEON = [[1.0, 0.10, 0.42], [0.08, 0.72, 1.0], [1.0, 0.50, 0.08], [0.12, 1.0, 0.38], [1.0, 0.12, 0.06], [0.62, 0.25, 1.0]];
 const FOLK = 6;
@@ -141,7 +141,7 @@ Object.assign(Town, {
   // 市場の中ほどで気づかれ、逃走劇が始まる
   escape(dt) {
     const M = Depot.market, P = Player, G = Game, k = -P.p[2] / 2; if (this.clear || G.dead || G.trip > 0) return; if (!this.told && k > M.k0 - 1) { this.told = 1; if (!this.hot && !this.spotted) { G.score += 1500; G.sfx('静かに抜けた!! +1500', 1.3); } else G.sfx('眠らない市場だ', 1.1); }
-    if (!this.flight) { if (k > M.k0 + 8.5) this.hunted(); return; } this.flight += dt; this.raid = true; if (!this.beat && k > this.from2 + 10) { this.beat = 1; this.cutOff(); } if (this.beat === 1 && k > this.from2 + 20) { this.beat = 2; this.spill(); }
+    if (!this.flight) { if (this.freed && (this.freedT -= dt) < 0) this.hunted(); return; } this.flight += dt; this.raid = true; if (!this.beat && k > this.from2 + 10) { this.beat = 1; this.cutOff(); } if (this.beat === 1 && k > this.from2 + 20) { this.beat = 2; this.spill(); }
     if ((this.callT -= dt) < 0) { this.callT = MARKET.call; const c = this.street(P.p), D = Depot.field(c); for (const e of this.enlist(this.foes.filter((e) => e.state === 'fight' || !(e.hold > 0) && Math.hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]) < 50))) if (e.state === 'fight') { if (e.lostT > 0) { e.last = P.p.slice(); e.lastD = D; e.lostT = 0.01; } } else { e.call = true; e.wait = 0; e.pause = 0; e.heard = G.time; e.hunt = { p: Depot.at(...c), D, t: 4 }; } }
   },
   hunted() {
@@ -177,7 +177,7 @@ Object.assign(Town, {
     for (const l of D.lamps) if (l.neon && !l.dead && l.r > 9 && Math.abs(l.p[2] - eye[2]) < 38) X.light(plus(l.p, [0, 0.4, 0]), 2.6, l.c.map((x) => x * 0.010));
   },
   tips() {
-    if (this.box || this.run != null) return FairOld.tips.call(this); if (this.flight > 0 && !this.clear) { const B = Depot.goal ? -Player.p[2] / 2 > Depot.market.k1 : false; return B ? '<b>カイのバイクだ！</b>そのまま飛び乗れ' : `<b>逃げろ！</b>${Touch.on ? '「走る」を押して' : 'Shift で走って'}、市場の奥にある門へ`; }
+    if (this.box || this.run != null) return FairOld.tips.call(this); if (this.flight > 0 && !this.clear) { const B = Depot.goal ? -Player.p[2] / 2 > Depot.market.k1 : false; return B ? '<b>カイのバイクだ！</b>そのまま飛び乗れ' : `<b>逃げろ！</b>${Touch.on ? '「走る」を押して' : 'Shift で走って'}、市場の奥へ`; }
     if (this.fair > 0.5 && !this.can?.[0] && !this.hot && !(this.seen > 0.3)) return this.mix ? '<b>人ごみにまぎれている</b>走ると目立つ。人のそばを、歩いて進め' : '<b>眠らない市場</b>人のそばを歩けば、見つかりにくい'; return FairOld.tips.call(this);
   },
 });

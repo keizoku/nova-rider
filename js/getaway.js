@@ -120,6 +120,6 @@ Object.assign(Town, {
   },
   tips() {
     if (this.run === null) { const B = this.spot(), l = Math.hypot(B[0] - Player.p[0], B[2] - Player.p[2]); if (l < 15 && !this.hot && !(this.seen > 0.15) && !this.busy() && Depot.sees(Player.p, B, 1.6, 1.2)) return '<b>カイが合図している</b>バイクまで走れ！'; return AwayOld.tips.call(this); }
-    if (this.run > AWAY.board + AWAY.ride + 0.5) return this.loud ? '<b>カイ</b>危なかったな。ここまで来れば、もう追ってこない' : '<b>カイ</b>みごとだ。だれも気づいていないぞ'; return this.run > AWAY.board + 0.6 && this.run < AWAY.board + 3 ? (Touch.on ? '<b>町を脱出！</b>「跳ぶ」で先へ進む' : '<b>町を脱出！</b>スペースで先へ進む') : '';
+    if (this.run > AWAY.board + AWAY.ride + 0.5) return this.loud ? '<b>カイ</b>2人とも無事でよかった。ここまで来れば、もう追ってこない' : '<b>カイ</b>みごとだ。さあ、みんなの所へ帰ろう'; return this.run > AWAY.board + 0.6 && this.run < AWAY.board + 3 ? (Touch.on ? '<b>町を脱出！</b>「跳ぶ」で先へ進む' : '<b>町を脱出！</b>スペースで先へ進む') : '';
   },
 });

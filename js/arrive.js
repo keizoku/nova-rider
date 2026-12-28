@@ -55,6 +55,6 @@ Object.assign(Town, {
   },
   tips() {
     if (this.come === null) return ComeOld.tips.call(this); const I = this.come - COME.out;
-    if (I > 1.4) return '<b>カイ</b>ここからは歩きだ。反対側の門で待っている'; if (this.come > COME.dark) return '<b>カイ</b>灯りを消すぞ。静かに入ろう'; return Touch.on ? '<b>夜の町へ</b>「跳ぶ」で先へ進む' : '<b>夜の町へ</b>スペースで先へ進む';
+    if (I > 1.4) return '<b>カイ</b>人質は、市場の牢の中だ。助け出したら、反対側の門へ来てくれ'; if (this.come > COME.dark) return '<b>カイ</b>灯りを消すぞ。静かに入ろう'; return Touch.on ? '<b>夜の町へ</b>「跳ぶ」で先へ進む' : '<b>夜の町へ</b>スペースで先へ進む';
   },
 });

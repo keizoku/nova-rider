@@ -41,7 +41,7 @@ Object.assign(Depot, {
     const gap = (d) => { set(k, k + d - 1, m - wide - 2, m + wide + 2, 0); row(k, k + d - 1, prev.h); k += d; };
     const rope = (kind, d, h) => { const p = prev, a0 = this.at(m, p.k1), y0 = p.h; gap(d); const b0 = this.at(m, k); Z.low.fill(Math.min(h, y0), k - d, k); Z.ropes.push({ kind, a: [a0[0], y0, a0[2] - 0.7], b: [b0[0], h, b0[2] + 0.55], cut: false, k0: k - d, k1: k - 1 }); };
     // 登り口。箱を3段
-    Z.foot = [m, k0 - 1]; for (const [n, h] of [[0, 1.375], [1, 2.75], [2, 4.125]]) { set(k, k, m - 1, m + 1, h); row(k, k, 0); k++; }
+    Z.foot = [m, k0 - 1]; for (const i of [m - 1, m, m + 1]) { H[at(i, k0 - 1)] = 0; this.stalls.delete(at(i, k0 - 1)); } for (const [n, h] of [[0, 1.375], [1, 2.75], [2, 4.125]]) { set(k, k, m - 1, m + 1, h); row(k, k, 0); k++; }
     roof(5.5, 6); gap(1); turn(1); roof(5.5, 4); gap(1); turn(1); roof(6.875, 4); roof(8.25, 4, wide, { high: true });
     rope('slide', 6, 5.5); roof(5.5, 4); gap(1); turn(1); { const b = roof(5.5, 6, 1, { tin: true }); for (let y = b.k0; y <= b.k1; y++) for (let x = b.m - 1; x <= b.m + 1; x++) { Z.tins.push({ i: x, k: y, h: b.h, t: -1, gone: false, v: 0, y: 0, s: R() * 6 }); } }
     gap(1); roof(6.875, 4); rope('hand', 5, 6.875); roof(6.875, 4); gap(3); roof(5.5, 4); set(k, k, m - 1, m + 1, 2.75); row(k, k, 0); Z.bits.push({ k0: k, k1: k, m, w: 1, h: 2.75, tent: true }); k++;

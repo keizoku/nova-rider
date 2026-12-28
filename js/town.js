@@ -85,7 +85,7 @@ const Town = {
   // 町を抜ける門
   goal() {
     if (this.clear || Game.trip > 0) return; const G = Game, g = Depot.at(...Depot.goal); this.hacking = false; if (Math.hypot(g[0] - Player.p[0], (g[2] + 1.45 - Player.p[2]) * 0.72) > 2.3 || this.y > 0.5) return;
-    this.clear = 2.8; Sound.heal(); const ghost = !this.spotted, fast = Math.max(0, Math.round((150 - this.time) * 10)); G.score += 500 + (ghost ? 1500 : 0) + fast; this.result = [G.label() + ' 突破!!', (ghost ? 'だれにも気づかれなかった！ +2000' : '町を抜けた！') + ` ・ ${Math.round(this.time)}秒${fast ? ` +${fast}` : ''}`]; for (const e of this.foes) { e.state = 'walk'; e.note = e.windup = 0; e.hunt = null; e.room = Depot.roomOf(e.p); this.stroll(e); }
+    this.clear = 2.8; Sound.heal(); const ghost = !this.spotted, fast = Math.max(0, Math.round((150 - this.time) * 10)); G.score += 500 + (ghost ? 1500 : 0) + fast; this.result = [G.label() + ' 突破!!', (ghost ? '人質を助け出した！ +2000' : '人質を助け出した！') + ` ・ ${Math.round(this.time)}秒${fast ? ` +${fast}` : ''}`]; for (const e of this.foes) { e.state = 'walk'; e.note = e.windup = 0; e.hunt = null; e.room = Depot.roomOf(e.p); this.stroll(e); }
   },
   drawTown(t, spots, eye) {
     const D = Depot, X = Cosmos, P = Player; for (const f of D.flags) if (Math.abs(f.p[2] - P.p[2]) < 44) D.put('bannerT', f.p, Q.mul(Q.yaw(f.yaw), Space.turnTo(0, Math.sin(t * 1.1 + f.s) * 0.035 + 0.03, Math.sin(t * 0.8 + f.s) * 0.02)), f.size || 1);
@@ -96,6 +96,6 @@ const Town = {
     const far = (d, r, c) => X.light(plus(eye, V.norm(d), 130), r, c); const m = [0.42, 0.40, -0.80]; far(m, 5.2, [1.5, 1.6, 1.7]); far(m, 4.2, [2.4, 2.4, 2.3]); far(m, 22, [0.05, 0.065, 0.10]); if (!this.stars) { const R = makeRng(77); this.stars = Array.from({ length: Touch.on ? 70 : 150 }, () => [V.norm([R() * 2 - 1, 0.12 + R() * 0.9, -R() * 1.4 + 0.4]), 0.16 + R() * R() * 0.4, R()]); } for (const [d, r, s] of this.stars) far(d, r, [1.1, 1.2, 1.4].map((x) => x * (0.7 + 0.3 * Math.sin(t * (1 + s * 2) + s * 40))));
   },
   tips() {
-    const T = Touch.on, P = Player; if (this.seen > 0.15 && Depot.beacons.some((b) => b.see)) return '<b>探照灯の中にいる！</b>すぐに光の輪から出ろ'; if (this.can?.[0] === 'off') return `<b>探照灯</b>${T ? '「切る」' : 'スペース'}で止める`; const s = Spy.tips.call(this); if (this.tip < 26 && !this.foes.some((e) => e.state === 'fight') && !this.box && !this.busy()) return this.tip < 9 ? `<b>町を駆け抜けろ</b>${T ? '左のスティックで進み、右側をなぞって見回す' : '↑↓ で進み、←→ かマウスで見回す。Shift で走る'}` : this.tip < 17 ? '<b>影を選べ</b>月の当たらない側は、見つかりにくい。光の輪にも入るな' : '<b>屋根へ上がれ</b>箱やはしごから登れる。路地は、走って跳べば越えられる'; return s;
+    const T = Touch.on, P = Player; if (this.seen > 0.15 && Depot.beacons.some((b) => b.see)) return '<b>探照灯の中にいる！</b>すぐに光の輪から出ろ'; if (this.can?.[0] === 'off') return `<b>探照灯</b>${T ? '「切る」' : 'スペース'}で止める`; const s = Spy.tips.call(this); if (this.tip < 26 && !this.foes.some((e) => e.state === 'fight') && !this.box && !this.busy()) return this.tip < 9 ? `<b>人質を助け出せ</b>${T ? '左のスティックで進み、右側をなぞって見回す' : '↑↓ で進み、←→ かマウスで見回す。Shift で走る'}` : this.tip < 17 ? '<b>影を選べ</b>月の当たらない側は、見つかりにくい。光の輪にも入るな' : '<b>屋根へ上がれ</b>箱やはしごから登れる。路地は、走って跳べば越えられる'; return s;
   },
 };
