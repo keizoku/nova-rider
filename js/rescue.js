@@ -40,7 +40,7 @@ Object.assign(SHAPES, {
   shapeTown() { const W = DEPOT.W, L = [...this.fence, ...(this.cage ? [[this.cage.i, this.cage.k]] : [])], keep = L.map(([i, k]) => this.H[k * W + i]); L.forEach(([i, k]) => { this.H[k * W + i] = 0; }); const S = shape.call(this); L.forEach(([i, k], n) => { this.H[k * W + i] = keep[n]; }); return S; },
 }); }
 
-const HostOld = {}; for (const k of ['begin', 'step', 'plunge', 'drawTown', 'tips', 'ready', 'goal', 'pair']) HostOld[k] = Town[k];
+const HostOld = {}; for (const k of ['begin', 'step', 'plunge', 'drawTown', 'tips', 'ready', 'goal']) HostOld[k] = Town[k];
 Object.assign(Town, {
   freed: false,
   begin() { Object.assign(this, { freed: false, low: false, freedT: 0, keyT: 0, picking: false, sunk: 0, nina: null }); HostOld.begin.call(this); const c = Depot.cage; if (c) { c.open = 0; this.nina = { p: [c.p[0], 0.43, c.p[2]], yaw: c.yaw, n: 0, L: 0, trail: [], k: 'jail', gait: {}, v: [0, 0, 0], sp: 0, step: 0 }; } },
@@ -87,13 +87,6 @@ Object.assign(Town, {
     }
     if (N.k === 'cling' && this.line) { const a = [Player.p[0], this.y + SPIRE.hang, Player.p[2]], b = plus(N.p, [0, 0.7, 0]), d = minus(b, a), l = V.len(d); if (X.mesh.ropeU) D.put('ropeU', a, Space.turnTo(Math.atan2(-d[0], -d[2]), Math.asin(clamp(d[1] / l, -1, 1)), 0), [1, 1, l]); }
     if (V.len(minus(N.p, eye)) < 45) { this.ninaFig(N, t); }
-  },
-  // 帰りのバイク。主人公の後ろに飛び乗る
-  pair(p, q, glow, hop, t, o = {}) {
-    const at = HostOld.pair.call(this, p, q, glow, hop, t, o); if (this.run === null || !this.freed || !this.nina || o.solo) return at; const N = this.nina, seat = at([0, 0.66, 1.40]), k = clamp(this.run / 1.4, 0, 1); let e;
-    if (k >= 1) e = { pel: seat, q: Q.mul(q, Space.turnTo(0, -0.16, 0)), L: o.wave ? at([-0.42 - Math.sin(t * 6) * 0.06, lerp(0.8, 1.72, o.wave), 1.25]) : at([-0.19, 0.80, 0.86]), R: at([0.19, 0.80, 0.86]), legL: [-0.27, -0.50, -0.24], legR: [0.27, -0.50, -0.24], headYaw: (o.look || 0) * 0.8 };
-    else { const a0 = [N.p[0], N.p[1] + 0.93, N.p[2]], run = clamp(k / 0.6, 0, 1), j = clamp((k - 0.6) / 0.4, 0, 1), side = Math.sign(this.from[0] - p[0]) || 1, mark = [p[0] + side * 1.15, 0.93, p[2] + 1.8], yaw = j ? side * 0.9 * (1 - j) : Math.atan2(-(mark[0] - a0[0]), -(mark[2] - a0[2])), g = Q.yaw(yaw), w = Math.sin(this.run * 12) * 0.34 * (1 - j), pel = j ? mark.map((x, i) => lerp(x, seat[i], j)) : a0.map((x, i) => lerp(x, mark[i], run)); pel[1] += Math.sin(j * Math.PI) * 0.5; e = { pel, q: g, L: plus(pel, Q.rot(g, [-0.28, 0.12, -0.24 - w])), R: plus(pel, Q.rot(g, [0.28, 0.12, -0.24 + w])), legL: [-0.1 - j * 0.17, -0.84 + j * 0.3, -w - j * 0.24], legR: [0.1 + j * 0.17, -0.84 + j * 0.3, w - j * 0.24] }; }
-    this.ninaFig(N, t, { hintL: [-0.8, -0.5, 0.3], hintR: [0.8, -0.5, 0.3], ...e }); return at;
   },
   tips() {
     const C = Depot.cage, M = Depot.market; if (!C || this.run !== null || this.come !== null) return HostOld.tips.call(this); const l = Math.hypot(Player.p[0] - C.door[0], Player.p[2] - C.door[2]);

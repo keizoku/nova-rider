@@ -6,7 +6,7 @@
 <title>NOVA RIDER</title>
 <meta name="description" content="戦闘機で宇宙を飛び、空中バイクで巨木の森を駆け抜ける、3Dアクションゲーム">
 <style>
-  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --dune: #e08a4f; --vine: #3fb8a0; --spy: #b59cf0; --rail: #e07a5f; --sled: #bfe6f5; --diver: #2fb8b0; --turret: #c9a13b; --giant: #b0563a; --mine: #a9b86a; --town: #7f8fe0; --city: #ff6fae; --belt: #c8a582; --alert: #ff5a3c;
+  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --dune: #e08a4f; --vine: #3fb8a0; --spy: #b59cf0; --rail: #e07a5f; --sled: #bfe6f5; --diver: #2fb8b0; --turret: #c9a13b; --giant: #b0563a; --mine: #a9b86a; --town: #7f8fe0; --belt: #c8a582; --alert: #ff5a3c;
     --l: env(safe-area-inset-left); --r: env(safe-area-inset-right); --t: env(safe-area-inset-top); --b: env(safe-area-inset-bottom); }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
@@ -153,7 +153,7 @@
   .cap { margin: 4px 0 8px; font-size: 13px; font-weight: 700; } .cap i { font-style: normal; margin-left: 12px; } .cap i::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--c); }
   #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
   #levels.book { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } #levels.book button { padding: 0 12px; text-align: left; font-size: 14px; }
-  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .spy { border-bottom-color: var(--spy); } #levels .rail { border-bottom-color: var(--rail); } #levels .sled { border-bottom-color: var(--sled); } #levels .diver { border-bottom-color: var(--diver); } #levels .turret { border-bottom-color: var(--turret); } #levels .giant { border-bottom-color: var(--giant); } #levels .town { border-bottom-color: var(--town); } #levels .city { border-bottom-color: var(--city); } #levels .mine { border-bottom-color: var(--mine); } #levels .belt { border-bottom-color: var(--belt); } #levels .fort { border-bottom-color: var(--alert); }
+  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .spy { border-bottom-color: var(--spy); } #levels .rail { border-bottom-color: var(--rail); } #levels .sled { border-bottom-color: var(--sled); } #levels .diver { border-bottom-color: var(--diver); } #levels .turret { border-bottom-color: var(--turret); } #levels .giant { border-bottom-color: var(--giant); } #levels .town { border-bottom-color: var(--town); } #levels .mine { border-bottom-color: var(--mine); } #levels .belt { border-bottom-color: var(--belt); } #levels .fort { border-bottom-color: var(--alert); }
   #levels button[aria-current] { background: rgb(38 58 84 / .95); color: var(--amber); } #levels button:hover, #modes button:hover { background: rgb(38 58 84 / .92); }
   details { margin-top: 16px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--line); } summary { font-size: 14px; font-weight: 700; cursor: pointer; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin-top: 12px; font-size: 13px; line-height: 1.6; } dt { font-weight: 700; color: var(--amber); }
@@ -208,7 +208,7 @@
 <div id="menu"><div id="card">
   <button id="lang" lang="en">English</button>
   <h1>NOVA <em>RIDER</em></h1>
-  <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走り、気配を消して敵の基地へ忍びこみ、暴走列車を止め、そりで雪崩から逃げ、地底人のすむ廃坑からトロッコで逃げ、敵に支配された夜の町から人質を救い出し、本物の新宿の街並みから作った大都市を駆け抜けろ。</p>
+  <p id="lead" class="lead">戦闘機で宇宙を飛び、空中バイクで巨木の森を抜け、大きな鳥で荒野を走り、気配を消して敵の基地へ忍びこみ、暴走列車を止め、そりで雪崩から逃げ、地底人のすむ廃坑からトロッコで逃げ、敵に支配された夜の町から人質を救い出し、本物の街並みから作った夜の新宿を、いっしょに走って逃げろ。</p>
   <p id="state" hidden></p>
   <p id="result" hidden></p>
   <div id="ways" role="group" aria-label="遊び方を選ぶ">
@@ -226,8 +226,7 @@
     <button data-m="rail" style="--c: var(--rail)" data-t="走る列車の屋根を跳び移り、砲台を壊して機関車を止める">列車</button>
     <button data-m="sled" style="--c: var(--sled)" data-t="そりで滑り降り、雪崩より速く、ふもとの格納庫へ">雪山</button>
     <button data-m="mine" style="--c: var(--mine)" data-t="頭の灯りだけで暗い坑道を進み、地底人に追われながらトロッコで逃げる">廃坑</button>
-    <button data-m="town" style="--c: var(--town)" data-t="敵に支配された夜の町。市場の牢から人質を助け出し、いっしょに屋根の上を逃げる">夜の町</button>
-    <button data-m="city" style="--c: var(--city)" data-t="本物の新宿の街並みから作った、占領された未来の大都市。空中バイクで敵を振り切り、高層ビルの谷間を逃げる">新都</button>
+    <button data-m="town" style="--c: var(--town)" data-t="敵に支配された夜の町。市場の牢から人質を助け出し、屋根の上から新宿の大通りへ、いっしょに走って逃げる">夜の町</button>
     <button data-m="fort" style="--c: var(--alert)" data-t="黒い月、鉄の王冠、光の輪、岩の巣。姿の違う要塞に挑む">要塞</button>
   </div>
   <p id="about"></p>
@@ -235,7 +234,7 @@
   <button id="again" hidden>最初からやりなおす</button>
   <button id="home" hidden>星図の基地へ戻る</button>
   <p id="note" role="status"></p>
-  <p class="cap" id="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--belt)">小惑星帯</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--mine)">廃坑</i><i style="--c: var(--town)">夜の町</i><i style="--c: var(--city)">新都</i><i style="--c: var(--alert)">要塞</i></p>
+  <p class="cap" id="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--belt)">小惑星帯</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--mine)">廃坑</i><i style="--c: var(--town)">夜の町</i><i style="--c: var(--alert)">要塞</i></p>
   <div id="levels"></div>
   <details><summary>操作と遊び方</summary>
     <dl class="d">
@@ -270,8 +269,7 @@
       <dt>列車</dt><dd>↑で前へ進み、←→で横へ動く。ふだんは、揺れる屋根を一歩ずつ踏みしめて歩く。Shift で走る。歩いているかぎり屋根からは落ちない。車両のすき間はジャンプで跳び移る。落ちると体力が減り、手前の車両に戻る。鉄の門が近づいたら、↓（スマホは「伏せる」）で伏せる。途中でトンネルに入る。中の低いはりも、同じように伏せる。赤い大男につかまれたら、ジャンプかビームを連打して投げ落とす。敵が連結を切ったら、すき間が広がる前に、前の車両へ跳び移る。深い谷の鉄橋では、傾く方と反対へふんばり、橋が途切れた所では伏せる。機関車の砲台を壊し、緑の光まで行けば列車が止まって突破。足もとの車両が、突然脱線することもある。横倒しになる前に、前の車両へ跳び移る。木の高架では、上りで転がってくる樽をよけ、頂上からの急な下りでは伏せてつかまる</dd>
       <dt>雪山</dt><dd>坂を自動で滑り降りる。光る矢印の急カーブでは、内側へ寄せる。加速したまま急に曲がるとスピンして、雪崩に追いつかれやすくなる。すべりをこらえて抜ければ「ドリフト成功」で得点。←→で曲がり、↑で加速、↓でブレーキ。後ろから雪崩が追ってくる。照準のまわりの輪がのびるほど近い。追いつかれると大きく体力が減る。雪のこぶに乗ると高く跳び、青い氷の柱にぶつかると遅くなる。敵を倒すと少し回復する。裂け目はジャンプで越える。途中の大渓谷では、旗の並ぶ助走で加速し、150km/h 以上でジャンプ台から跳ぶ。灯りが緑なら届く。遅いと谷へ落ちる。最後の大きな裂け目を越えれば突破</dd>
       <dt>廃坑</dt><dd>↑↓で歩き、←→かマウスで見回す。A と D で横歩き、シフトで走る。スペースで転がると、飛びかかりをかわせる。地底人は光が苦手で、頭の灯りで照らすと少しの間ひるむ。奥のトロッコに近づくと飛び乗る。トロッコでは、←→で2本の線路を乗りかえて岩をよけ、スペースで切れた線路を跳び、↓かシフトで落ちた梁をくぐる。追っ手のトロッコは、撃つか、並んだ時に同じ線路へ乗りかえて体当たりすると倒せる。スマホでは、スティックの左右で乗りかえ、「ジャンプ」と「伏せる」を使う</dd>
-      <dt>夜の町</dt><dd>動き方と隠れ方は基地と同じ。前半は静かな路地。敵の見回りと、塔から動く探照灯をかわして進む。後半は、眠らない市場。人のそばを歩けば見つかりにくい。黄色い光の柱を目印に、牢にとらわれた通信士のニナをさがす。牢のそばにいるだけで鍵が開く。助け出すと柵が下がり、同時に敵に気づかれるので、いっしょに人ごみの中を逃げる。ニナは自分で後ろをついてくるので、待たなくてよい。市場の奥は行き止まり。緑の灯の下に積まれた箱から、下町の屋根へ上がる。屋根では、前へ進むといつも走り、黄色いふちで跳ぶ。少し足りなくても、手がかかればよじ登れる。洗濯物のロープには、走って飛びつく。崩れる瓦の上では止まらない。敵も横のロープから、撃ちながら滑ってくる。ロープの敵は、1発当てれば落ちる。落ちても、少し体力が減るだけで、落ちる前の屋根へ戻る。最後に広場へ飛び降り、門の前で待つカイのバイクに飛び乗れば、町を脱出できる。Shift で走る。箱やはしごから屋根へ上がり、走って跳べば路地を越えられる。月の当たらない影は見つかりにくい。塔に登ると、探照灯を止められる。市場の手前には、ひときわ高い塔が立つ。緑の灯のはしごから登ると、てっぺんからワイヤーで市場の上を滑り降りられる。空では、見回りロボットがいつも2〜3機、光で地面を照らして回っている。光の輪に入ると気づかれ、空から追われる。ロボットは撃ち落とすか、暗がりで止まってやり過ごす。兵に見つかると笛を吹かれ、敵が集まる。早く着くほど得点が高い</dd>
-      <dt>新都</dt><dd>←→かマウスでよけ、↑↓で飛ぶ高さを変える。低い光の門は跳びこえ、高い光の門は下をくぐる。前の車は、高く飛べば越えられる。道の半分をふさぐ大きな車は、横へよける。スペースの急ブレーキで、後ろの敵を前へ行かせて撃つ。並んだ敵は、横から体当たりして壁へ押し出せる。高層ビルの谷間では、飛行艇が道に赤い輪を付けて撃ってくるので、輪から離れる。落ちてくる空中通路は、高く残った側をくぐる。双子の塔の前で待つ味方の船に着けば脱出成功。街並みは、国土交通省のデータをもとに、形を簡単にし、看板や塔や通路を加えて作り変えたもので、今の新宿とは異なる。出典：国土交通省 PLATEAU「3D都市モデル（新宿区）」を加工して作成</dd>
+      <dt>夜の町</dt><dd>動き方と隠れ方は基地と同じ。前半は静かな路地。敵の見回りと、塔から動く探照灯をかわして進む。後半は、眠らない市場。人のそばを歩けば見つかりにくい。黄色い光の柱を目印に、牢にとらわれた通信士のニナをさがす。牢のそばにいるだけで鍵が開く。助け出すと柵が下がり、同時に敵に気づかれるので、いっしょに人ごみの中を逃げる。ニナは自分で後ろをついてくるので、待たなくてよい。市場の奥は行き止まり。緑の灯の下に積まれた箱から、下町の屋根へ上がる。屋根では、前へ進むといつも走り、黄色いふちで跳ぶ。少し足りなくても、手がかかればよじ登れる。洗濯物のロープには、走って飛びつく。崩れる瓦の上では止まらない。敵も横のロープから、撃ちながら滑ってくる。ロープの敵は、1発当てれば落ちる。落ちても、少し体力が減るだけで、落ちる前の屋根へ戻る。最後に広場へ飛び降り、門を駆け抜ける。門を駆け抜けると、本物の新宿の街並みから作った大通りへ出る。ここではいつも前へ走る。←→かマウスでよけ、スペースで低い光の柵を跳びこえ、↓（「伏せる」）で高い光の柵の下へ滑りこむ。Shift（「全力」）で速く走れるが、息が切れる。撃つと、前の敵を自動でねらう。滑りこめば、兵の足を払える。後ろからバイクが来たら、赤い光の線からよける。飛行艇が道に赤い輪を付けたら、輪から離れる。線路の橋の先に降りる船へ、ニナと飛び乗れば脱出成功。倒れても、大通りからやり直せる。Shift で走る。箱やはしごから屋根へ上がり、走って跳べば路地を越えられる。月の当たらない影は見つかりにくい。塔に登ると、探照灯を止められる。市場の手前には、ひときわ高い塔が立つ。緑の灯のはしごから登ると、てっぺんからワイヤーで市場の上を滑り降りられる。空では、見回りロボットがいつも2〜3機、光で地面を照らして回っている。光の輪に入ると気づかれ、空から追われる。ロボットは撃ち落とすか、暗がりで止まってやり過ごす。兵に見つかると笛を吹かれ、敵が集まる。早く着くほど得点が高い。大通りの街並みは、国土交通省のデータをもとに、形を簡単にし、看板や木や店先を加えて作り変えたもので、今の新宿とは異なり、看板の店はどれも作り物。出典：国土交通省 PLATEAU「3D都市モデル（新宿区）」を加工して作成</dd>
     </dl>
   </details>
   <label class="opt">狙いの感度<input id="sens" type="range" min="0.3" max="3" step="0.1"></label>
@@ -279,7 +277,7 @@
   <label class="opt"><input id="fx" type="checkbox">迫力の演出を出す</label>
 </div></div>
 <script src="js/lang.js?v=9b7f6d20"></script>
-<script src="js/en.js?v=75be0f74"></script>
+<script src="js/en.js?v=e1ad4495"></script>
 <script>LANG.page();</script>
 <script src="js/math.js?v=f2252527"></script>
 <script src="js/audio.js?v=db03d419"></script>
@@ -309,8 +307,8 @@
 <script src="js/town.js?v=2393e9d1"></script>
 <script src="js/whistle.js?v=d004fcd1"></script>
 <script src="js/patrol.js?v=6631a07b"></script>
-<script src="js/getaway.js?v=738c5d0a"></script><script src="js/market.js?v=0563b51b"></script><script src="js/arrive.js?v=3bdad2cf"></script><script src="js/spire.js?v=45c7f483"></script><script src="js/roofs.js?v=676afe30"></script>
-<script src="js/rescue.js?v=50aa9de5"></script>
+<script src="js/getaway.js?v=aba55b67"></script><script src="js/market.js?v=bf9dd9d7"></script><script src="js/arrive.js?v=8ad398d0"></script><script src="js/spire.js?v=45c7f483"></script><script src="js/roofs.js?v=676afe30"></script>
+<script src="js/rescue.js?v=9e22ad36"></script>
 <script src="js/attic.js?v=a6d48ca2"></script>
 <script src="js/train.js?v=ace74c5d"></script>
 <script src="js/uncouple.js?v=dcebaf53"></script><script src="js/derail.js?v=aaca72a3"></script><script src="js/coaster.js?v=b1c3c5ab"></script>
@@ -334,13 +332,13 @@
 <script src="js/cave.js?v=91530da8"></script>
 <script src="js/mine.js?v=ef79fe6e"></script>
 <script src="js/belt.js?v=94edc546"></script>
-<script src="js/shinto.js?v=b3be0849"></script>
-<script src="js/metro.js?v=9ceee2df"></script>
-<script src="js/city.js?v=e79aa5ae"></script>
+<script src="js/shinto.js?v=ff360eb8"></script><script src="js/street.js?v=854d06ab"></script>
+<script src="js/metro.js?v=9449f711"></script>
+<script src="js/city.js?v=5eb57134"></script>
 <script src="js/op.js?v=6c8644a1"></script>
-<script src="js/base.js?v=caca8d22"></script>
+<script src="js/base.js?v=b801d6b3"></script>
 <script src="js/tale.js?v=a3325316"></script>
 <script src="js/touch.js?v=10bea2ee"></script>
-<script src="js/main.js?v=b2fd9752"></script>
+<script src="js/main.js?v=30db3231"></script>
 </body>
 </html>

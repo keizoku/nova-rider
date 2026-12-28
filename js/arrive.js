@@ -3,7 +3,7 @@
 //   外の道（out 秒）→ 門の内側に止まる → 主人公が降りる → カイは向きを変えて出ていく。「先へ」にあたるジャンプで飛ばせる
 //   倒れてやり直す時は、くり返さない
 const COME = { out: 5.2, stop: 1.0, off: 1.15, turn: 2.3, leave: 3.1, end: 4.6, dark: 2.7, open: 3.5 };
-const ComeOld = { begin: Town.begin, update: Town.update, draw: Town.draw, tips: Town.tips, drawTown: Town.drawTown, land: Town.land };
+const ComeOld = { begin: Town.begin, update: Town.update, draw: Town.draw, tips: Town.tips, drawTown: Town.drawTown };
 Object.assign(Town, {
   come: null, show: true, last: '',
   begin() {
@@ -11,7 +11,6 @@ Object.assign(Town, {
     const e = this.entry(), side = Depot.h(...Depot.cellOf([e[0] + 1.15, 0, e[2] + 1.25])) < 0.5 ? 1 : -1; this.last = key;
     Object.assign(this, { come: 0, telling: true, mark: [e[0] + side * 1.15, 0.98, e[2] + 1.25] }); this.from = plus(this.mark, [0, 0, 0.01]); Player.p = [this.mark[0], 0, this.mark[2]];
   },
-  land() { this.last = ''; ComeOld.land.call(this); },
   // 門の内側で、バイクが止まる所
   entry() { const g = Depot.at(Depot.rooms[0].enter, 0); return [g[0], 0.64, g[2] - 4.6]; },
   update(dt) { if (this.come === null) ComeOld.update.call(this, dt); else this.arrive(Math.min(dt, 0.1)); },
@@ -55,6 +54,6 @@ Object.assign(Town, {
   },
   tips() {
     if (this.come === null) return ComeOld.tips.call(this); const I = this.come - COME.out;
-    if (I > 1.4) return '<b>カイ</b>人質は、市場の牢の中だ。助け出したら、反対側の門へ来てくれ'; if (this.come > COME.dark) return '<b>カイ</b>灯りを消すぞ。静かに入ろう'; return Touch.on ? '<b>夜の町へ</b>「跳ぶ」で先へ進む' : '<b>夜の町へ</b>スペースで先へ進む';
+    if (I > 1.4) return '<b>カイ</b>人質は、市場の牢の中だ。助け出したら、反対側の門から大通りへ出ろ。船で迎えに行く'; if (this.come > COME.dark) return '<b>カイ</b>灯りを消すぞ。静かに入ろう'; return Touch.on ? '<b>夜の町へ</b>「跳ぶ」で先へ進む' : '<b>夜の町へ</b>スペースで先へ進む';
   },
 });

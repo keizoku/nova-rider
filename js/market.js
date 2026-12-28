@@ -177,7 +177,7 @@ Object.assign(Town, {
     for (const l of D.lamps) if (l.neon && !l.dead && l.r > 9 && Math.abs(l.p[2] - eye[2]) < 38) X.light(plus(l.p, [0, 0.4, 0]), 2.6, l.c.map((x) => x * 0.010));
   },
   tips() {
-    if (this.box || this.run != null) return FairOld.tips.call(this); if (this.flight > 0 && !this.clear) { const B = Depot.goal ? -Player.p[2] / 2 > Depot.market.k1 : false; return B ? '<b>カイのバイクだ！</b>そのまま飛び乗れ' : `<b>逃げろ！</b>${Touch.on ? '「走る」を押して' : 'Shift で走って'}、市場の奥へ`; }
+    if (this.box || this.run != null) return FairOld.tips.call(this); if (this.flight > 0 && !this.clear) { const B = Depot.goal ? -Player.p[2] / 2 > Depot.market.k1 : false; return B ? '<b>門だ！</b>そのまま駆け抜けろ' : `<b>逃げろ！</b>${Touch.on ? '「走る」を押して' : 'Shift で走って'}、市場の奥へ`; }
     if (this.fair > 0.5 && !this.can?.[0] && !this.hot && !(this.seen > 0.3)) return this.mix ? '<b>人ごみにまぎれている</b>走ると目立つ。人のそばを、歩いて進め' : '<b>眠らない市場</b>人のそばを歩けば、見つかりにくい'; return FairOld.tips.call(this);
   },
 });
