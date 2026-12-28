@@ -102,7 +102,7 @@ const Speeder = {
     for (const b of this.bits) { b.t += dt; b.v[1] -= 14 * dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; } this.bits = this.bits.filter((b) => b.t < b.life).slice(-300); for (const b of this.booms) b.t += dt; this.booms = this.booms.filter((b) => b.t < b.life);
     if (G.dead) return;
     this.comboT -= dt; this.wait -= dt;
-    if (this.wait <= 0 && !this.clear && away > 420 && this.foes.length < Math.min(5, 1 + Math.ceil(Game.wave / 2))) { this.wait = Math.max(2.2, 4.4 - Game.wave * 0.2); this.send(); }
+    if (this.wait <= 0 && !this.clear && away > 420 && this.foes.filter((e) => e.role !== 'head').length < Math.min(5, 1 + Math.ceil(Game.wave / 2))) { this.wait = Math.max(2.2, 4.4 - Game.wave * 0.2); this.send(); }
     if (away < 52 && !this.clear && Game.trip <= 0) { this.clear = 5; for (const e of this.foes) e.hp = -99; this.foes = []; this.bolts = []; G.heal(30); G.score += 500; Route.arrive('forest'); }
     if (this.clear > 0) this.land(dt);
     this.tail = this.foes.find((e) => e.role === 'tail' && !e.over && V.len(e.p.map((x, i) => x - P.p[i])) < 45) || null; this.alarm -= dt; if (this.tail && this.alarm <= 0) { this.alarm = 0.9; Sound.tone(0.14, 1250, 820, 0.12, 'square'); }

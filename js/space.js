@@ -210,7 +210,7 @@ const Space = {
   hit(e, d, at) {
     e.hp -= d; e.flash = 0.09; this.spark(at, 5, 22, C.yellow);
     if (e.hp > 0) { Sound.clank(); return; }
-    this.left--; Game.kills++; this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = 2.5; const back = (this === Space || this === Belt) && e.six; Game.score += SHIPS[e.kind].score * Math.min(5, this.combo) * (back ? 2 : 1); if (back) { this.energy = 100; this.sixes = (this.sixes || 0) + 1; }
+    this.left--; Game.kills++; this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = 2.5; const back = this === Space && e.six; Game.score += SHIPS[e.kind].score * Math.min(5, this.combo) * (back ? 2 : 1); if (back) { this.energy = 100; this.sixes = (this.sixes || 0) + 1; }
     this.boom(e.p, e.r); this.spark(e.p, 26, 46, KIND_COLOR[e.kind]); const near = clamp(1.2 - V.len(e.p.map((x, i) => x - Player.p[i])) / 420, 0.25, 1);
     Sound.explode(0.8 * near); Sound.ko(0.5 * near); Game.addShake(0.35 * near); Game.stop = 0.045;
     if (this.combo > 1) Game.sfx(this.combo + '機連続', Math.min(1.5, 1 + this.combo * 0.08)); else if (back) Game.sfx('背後から撃墜!!', 1.3);
@@ -331,12 +331,12 @@ const Space = {
     $('reticle').style.opacity = 1; $('reticle').classList.remove('hot'); $('reticle').style.transform = a ? `translate(${a.x / 2 * innerWidth}px, ${-a.y / 2 * innerHeight}px)` : ''; $('ring').style.strokeDashoffset = 100 - this.gauge() * 100; $('reticle').classList.remove('full');
     if (L.hidden = !s) G.locked = null; else {
       L.style.transform = `translate(${(s.x + 1) / 2 * innerWidth}px, ${(1 - s.y) / 2 * innerHeight}px)`; L.style.setProperty('--s', Math.max(38, T.r * 2.4 / s.z / G.cam.ty * innerHeight / 2) + 'px');
-      L.classList.toggle('six', (this === Space || this === Belt) && !!T.six);
+      L.classList.toggle('six', this === Space && !!T.six);
       if (G.locked !== T) { G.locked = T; L.firstElementChild.getAnimations().forEach((x) => { x.cancel(); x.play(); }); }
     }
     // 画面の外の敵は、弧で向きを知らせる。赤は向かって来る敵、水色は追える敵
     const arcs = $('behind').children, R = Math.min(innerWidth, innerHeight) * 0.38, c = G.cam;
-    const out = this.foes.map((e) => { const w = e.p.map((x, i) => x - c.eye[i]), q = G.toScreen(e.p); return { on: q && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95, a: Math.atan2(V.dot(w, c.right), V.dot(w, c.up)), d: V.len(w), tail: e === this.tail, prey: (this === Space || this === Belt) && e.state !== 'attack' && e.state !== 'tail' && e.state !== 'enter' }; }).filter((o) => !o.on && !G.dead).sort((x, y) => x.d - y.d);
+    const out = this.foes.map((e) => { const w = e.p.map((x, i) => x - c.eye[i]), q = G.toScreen(e.p); return { on: q && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95, a: Math.atan2(V.dot(w, c.right), V.dot(w, c.up)), d: V.len(w), tail: e === this.tail, prey: this === Space && e.state !== 'attack' && e.state !== 'tail' && e.state !== 'enter' }; }).filter((o) => !o.on && !G.dead).sort((x, y) => x.d - y.d);
     for (let i = 0; i < 4; i++) { const o = out[i], el = arcs[i]; el.style.display = o ? 'block' : 'none'; if (!o) continue; el.style.transform = `rotate(${o.a}rad) translateY(${-R}px)`; el.style.opacity = clamp(1.05 - o.d / 420, 0.3, 1).toFixed(2); el.classList.toggle('close', o.tail); el.classList.toggle('prey', !!o.prey); }
     arcs[4].hidden = !this.tail || G.dead;
     const tip = G.dead || this.clear ? '' : this.tips();

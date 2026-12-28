@@ -5,7 +5,6 @@
 const LEVELS = [{ name: '初級', wave: 1 }, { name: '中級', wave: 4 }, { name: '上級', wave: 8 }];
 const MISSIONS = [
   { id: 'space', place: '封鎖された航路', say: '敵の編隊が航路をふさいでいる。戦闘機で撃ち落とし、味方の船を通せ。' },
-  { id: 'belt', place: '岩の海', say: '味方の艦隊へ、最短の航路で合流する。岩と小さな惑星が散らばる小惑星帯を、戦闘機で通り抜けろ。' },
   { id: 'forest', place: '巨木の星', say: '森の奥に敵のスピーダー部隊がいる。木の間を駆け抜け、追っ手を倒せ。' },
   { id: 'bird', place: '赤い荒野の星', say: '谷の民から、大きな鳥を借りた。敵の機械を撃ち、蹴り、踏みつけろ。' },
   { id: 'spy', place: '敵の月面基地', say: '敵の計画が、奥の端末に眠っている。気配を消して忍びこみ、だれにも気づかれずに持ち帰れ。' },
@@ -140,7 +139,6 @@ const Base = {
   star(m, i, t) {
     const X = Cosmos, { p, s, k } = this.spot(i), q = Q.mul([Math.sin(0.18), 0, 0, Math.cos(0.18)], Q.yaw(t * 0.25 + i)), r = Log.of(m.id);
     if (m.id === 'space') { for (let j = 0; j < 3; j++) { const a = t * 0.5 + j * 2.094; fighter(plus(p, [Math.cos(a) * s * 0.62, Math.sin(a * 2 + j) * s * 0.14, Math.sin(a) * s * 0.62]), Space.turnTo(-a - Math.PI, 0.05, -0.5), 1, 0.5, 2 + j, s * 0.085); } }
-    else if (m.id === 'belt') { for (let j = 0; j < 9; j++) { const a = j / 9 * 6.283 + t * 0.16, d = 0.72 + (j * 5 % 3) * 0.16; X.put('rock' + j % 4, plus(p, [Math.cos(a) * d * s, Math.sin(a) * 0.28 * s + Math.sin(j * 3) * 0.10 * s, Math.sin(a) * d * s]), Q.yaw(t * 0.4 + j), s * (0.13 + (j * 7 % 5) * 0.03), { rock: true, seed: j, tint: [1.5, 1.4, 1.35], r: s }); } X.put('p_moss', p, q, s * 0.42, { r: s, seed: -1 }); X.put('p_ring', p, Q.mul(Q.yaw(0.5), [Math.sin(0.2), 0, 0, Math.cos(0.2)]), s * 0.42, { r: s, seed: -1 }); }
     else if (m.id === 'fort') { X.put('moon', p, q, s * 0.0092, { r: s, seed: 200, glow: 1.4 }); X.put('orbit', p, Q.mul(Q.yaw(0.5), [Math.sin(0.62), 0, 0, Math.cos(0.62)]), s * 0.0125, { r: s, seed: 101, glow: 0.9 }); }
     else if (m.id === 'sol') { const on = this.open(m) || this.story ? 1 : 0.25; X.put('moon', p, q, s * 0.0092, { r: s, seed: 200, glow: 3 * on }); X.light(p, s * 2.3, [1.0, 0.20, 0.04].map((x) => x * on)); X.light(p, s * 1.35, [1.9, 0.5, 0.1].map((x) => x * on)); }
     else { X.put('g_' + m.id, p, q, s, { r: s * 1.2, seed: -1 }); X.light(plus(p, V.norm(minus(p, G_EYE())), s * 1.1), s * 1.7, [0.05, 0.13, 0.19]); }

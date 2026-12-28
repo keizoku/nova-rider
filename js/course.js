@@ -30,7 +30,7 @@ const Route = {
     const M = r.marks || [], G = $('rMarks'); while (G.children.length < M.length) G.append(document.createElementNS('http://www.w3.org/2000/svg', 'circle')); [...G.children].forEach((c, i) => { const m = M[i]; c.style.display = m ? '' : 'none'; if (!m) return; const q = this.point(m.d / r.end); c.setAttribute('cx', q[0].toFixed(1)); c.setAttribute('cy', q[1].toFixed(1)); c.setAttribute('r', m.r || 4); c.setAttribute('class', m.c); });
     const left = Math.max(0, r.end - r.d), X = GOALS[r.id]; $('route').classList.toggle('close', left < r.end * 0.2);
     // 半分まで来たら、体力が少し戻る
-    if (!this.half && f > 0.5) { this.half = true; if (['forest', 'bird', 'vine', 'belt'].includes(r.id)) { Game.heal(35); Sound.heal(); Game.sfx('中間地点！ 体力が回復', 1); } }
+    if (!this.half && f > 0.5) { this.half = true; if (['forest', 'bird', 'vine'].includes(r.id)) { Game.heal(35); Sound.heal(); Game.sfx('中間地点！ 体力が回復', 1); } }
     // もうすぐゴール。声と音で知らせ、場所に印を出す
     if (X.see && left < 270 && this.called !== key && !S.clear && r.open !== false) { this.called = key; Game.sfx(X.see, 1); Sound.tone(0.12, 660, 660, 0.12, 'sine'); setTimeout(() => Sound.tone(0.12, 990, 990, 0.25, 'sine'), 130); }
     const q = r.spot && !S.clear && r.open !== false && (left < 330 || r.far) ? Game.toScreen(r.spot) : null, e = $('goal'), see = r.spot && !S.clear && r.far && !q; if (e.hidden === !!(q || see)) e.hidden = !(q || see); if (q || see) { const x = see ? (r.side || 1) * 0.86 : clamp(q.x, -0.86, 0.86), y = see ? 0.1 : clamp(q.y, -0.2, 0.55); e.style.transform = `translate(${clamp((x + 1) / 2 * innerWidth, 84, innerWidth - 84)}px, ${(1 - y) / 2 * innerHeight}px)`; const t = `${X.name} ${Math.round(left)}m`; if (e._t !== t) { e._t = t; e.lastElementChild.textContent = t; } }
