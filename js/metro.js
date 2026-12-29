@@ -25,6 +25,7 @@ const SHOPS = [
   { pic: 'shops2', at: [624, 452, 1110, 836], sign: [732, 482, 997, 531], tone: [1, 0.78, 0.46] },
   { pic: 'shop_yakitori', at: [60, 84, 966, 956], sign: [267, 141, 756, 255], tone: [1, 0.58, 0.34] },
   { pic: 'shop_glasses', at: [8, 30, 1016, 962], tone: [1, 0.86, 0.66], fine: true, glow: 0.42 },
+  { pic: 'shop_yoshoku', at: [40, 76, 990, 966], sign: [203, 148, 826, 278], tone: [1, 0.80, 0.54], glow: 0.75 },
 ];
 const Photo = {
   on: false, going: null,
