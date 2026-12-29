@@ -1,0 +1,62 @@
+'use strict';
+// 雪山の、谷が開ける所。木の生えたなだらかな「雪の森」と、右から雪崩が襲いかかる「大雪原」
+//   Gorge.plains = [{ a, b, wood }]。a〜b で谷の幅が広がり、がけは低くなる。openAt（GLSL、js/frost.js）と Gorge.open は同じ形
+//   場所は、激急斜面のあとの急カーブの先。足りない分だけ、コースを長くする。大作戦では、大雪原だけ
+const STEPPE = { wide: 75, flat: 0.7, in: 60, out: 110, wood: 400, field: 440, rest: 70, sweep: 7.5, from: 92, call: 45, safe: 85, hurt: 18 };
+{ const wide = Gorge.wide, floor = Gorge.floor, wall = Gorge.wall, gap = Gorge.gap, things = Gorge.things, get = Bend.get, reset = Strider.reset;
+  Object.assign(Gorge, {
+    plains: [],
+    open(d) { if (!this.ice) return 0; for (const p of this.plains) if (d > p.a && d < p.b) return soft(p.a, p.a + STEPPE.in, d) * (1 - soft(p.b - STEPPE.out, p.b, d)); return 0; },
+    wide(d, s) { return wide.call(Gorge, d, s) + (Gorge.plains.length ? STEPPE.wide * Gorge.open(d) : 0); },
+    floor(d, u) { const y = floor.call(this, d, u), k = this.plains.length ? this.open(d) : 0; return k ? y - 0.2 * k * Math.sin(u * 0.5 + d * 0.15) : y; },
+    wall(d, u) { const y = wall.call(this, d, u); return y && this.plains.length ? y * (1 - STEPPE.flat * this.open(d)) : y; },
+    gap(k) { const g = gap.call(this, k); return g && this.ice && this.plains.some((p) => g.c > p.a - 40 && g.c < p.b + 45) ? null : g; },
+    things(k) {
+      const has = this.cells.has(k); let L = things.call(this, k); if (has || !this.ice || !this.plains.length) return L; const d0 = k * 16, p = this.plains.find((p) => d0 > p.a - 16 && d0 < p.b); if (!p) return L;
+      if (!p.wood) L = L.filter((o) => !o.tall || Math.abs(o.u) > 30);
+      // 雪の森の木。となりと 6.5m はあける。まん中ほど、よけがいがあるように少し多め
+      else { L = []; for (let i = 0; i < 26; i++) { const r = (n) => this.rnd(k, 700 + i * 6 + n), d = d0 + r(0) * 16, v = r(1) * 2 - 1, u = v * (i < 4 ? 22 : 84), W = this.wide(d, u < 0 ? -1 : 1) - 4; if (d < p.a + 40 || d > p.b - 45 || Math.abs(u) > W || i >= 4 && Math.abs(u) < 18) continue; const m = 1.0 + r(2) * r(2) * 1.35; if ([L, this.cells.get(k - 1) || []].some((A) => A.some((o) => Math.hypot(o.d - d, o.u - u) < 6.5))) continue; L.push({ d, u, r: 0.28 + m * 0.16, h: 7.3 * m, tall: true, tree: m, a: r(3) * 6, s: r(4), id: 4e6 + k * 32 + i }); } }
+      this.cells.set(k, L); return L;
+    },
+    // 場所を決める
+    spread(short) {
+      this.plains = []; const S = STEPPE; let from = this.steep ? this.steep.b + CHUTE.r2 : this.rift ? this.rift.b + 60 : 700, hit = null; const L = this.last; for (let j = 0; j < 12 && !hit; j++) { const b = get.call(Bend, j); if (b && b.s > from && !(this.rift && this.rift.skip === j)) hit = b; } let a = hit ? hit.s + hit.L + S.rest : from + S.rest; const P = [];
+      if (!short) { P.push({ a, b: a + S.wood, wood: true, told: false }); a += S.wood + S.rest; } P.push({ a, b: a + S.field, wood: false, told: false }); this.plains = P; const end = a + S.field + 175; if (L.c < end) { L.c = end; this.end = L.c + L.h + 22; } this.cells.clear();
+    },
+  });
+  // 開けた所には、急カーブを作らない
+  Bend.get = function (j) { const b = get.call(this, j), P = Gorge.ice ? Gorge.plains : []; return b && P.length && b.s + b.L > P[0].a - 20 && b.s < P[P.length - 1].b + 40 ? null : b; };
+  Strider.reset = function (keep) { Gorge.plains = []; reset.call(this, keep); };
+}
+
+{ const S0 = { step: Sled.step, tips: Sled.tips, reset: Sled.reset, route: Sled.route, loose: Sled.loose, blasts: Sled.blasts };
+Object.assign(Sled, {
+  slip: null,      // 右からの雪崩。x は先頭の横の場所、t は始まってからの秒
+  reset(keep) { S0.reset.call(this, keep); this.slip = null; Gorge.spread(Game.short); this.last = null; Dune.last = null; },
+  route() { const r = S0.route.call(this), f = Gorge.plains.find((p) => !p.wood); if (f && this.d < f.b) r.marks.push({ d: (f.a + f.b) / 2, c: 'gap', r: 4 }); return r; },
+  // 雪崩の先頭。前の方ほど遅れて来る
+  front(d) { const s = this.slip; return s ? s.x + (d - this.d) * 0.10 + 3 * Math.sin(d * 0.06 + s.t * 1.3) + 1.6 * Math.sin(d * 0.17 - s.t * 2) : 1e9; },
+  step(dt, c) {
+    const P = Gorge.plains, G = Game, p = P.find((p) => this.d > p.a - 30 && this.d < p.b); S0.step.call(this, dt, c); if (this.clear || !P.length) { this.slip = null; return; }
+    if (p && !G.dead) {
+      if (!p.told) { p.told = true; if (p === P[0]) { G.heal(45); Sound.heal(); } if (p.wood) G.sfx('雪の森だ!', 1.3); }
+      if (p.wood) { this.wait += dt * 0.5; Gorge.around(this.d + 14, 14, (o) => { const x = o.d - this.d, z = this.u - o.u; if (o.tree && x > 0 && x < 22 && Math.abs(z) < o.r + 1.1) this.slide += Math.sign(z || 1) * 20 * dt * (1 - x / 22); }); }      // 幹のすれすれは、少しだけ自動でよける
+      if (!this.drop) this.snow = Math.min(this.snow, this.d - 70);      // うしろの雪崩は、広い所では勢いが落ちる
+      if (!p.wood && !p.run && this.d > p.a + STEPPE.call) { p.run = true; this.slip = { x: STEPPE.from, t: 0, p, hit: 0 }; G.sfx('右から雪崩だ!!', 1.6); G.addShake(0.6); Sound.explode(0.7); for (const w of [0, 150, 300, 450]) setTimeout(() => Sound.tone(0.16, 880, 700, 0.12, 'square'), w); }
+    }
+    const s = this.slip; if (!s) return; s.t += dt; s.hit -= dt; if (this.d < s.p.b - STEPPE.safe) { this.wait = Math.max(this.wait, 2); s.x -= (STEPPE.sweep + Math.min(3, (G.wave - 1) * 0.4) + clamp((this.front(this.d) - this.u - 26) * 0.45, 0, 20)) * Math.min(1, s.t / 0.8) * dt; } else { if (!s.out) { s.out = true; if (!G.dead) { G.score += s.hurt ? 300 : 900; G.sfx(s.hurt ? '逃げきった!' : '雪崩から逃げきった!!', 1.4); G.heal(20); Sound.heal(); } } s.x += 9 * dt; if (this.d > s.p.b + 60) { this.slip = null; return; } }
+    const near = this.front(this.d) - this.u, k = clamp(1.2 - near / 90, 0.15, 1); if ((s.roar = (s.roar || 0) - dt) < 0) { s.roar = 0.4; Sound.burst(0.9 * k, 210, 70, 0.9, 'lowpass'); Sound.tone(0.32 * k, 46, 33, 0.8); } if (near < 45 && !G.calm) G.shake = Math.max(G.shake, (1 - near / 45) * 0.4);
+    for (const e of this.foes) if (e.hp > 0 && e.kind !== 'hawk' && e.d < s.p.b - 40 && e.u > this.front(e.d)) { G.sfx('雪崩にのまれた!!', 1.2); this.harm(e, 99, [-6, 3, 0]); }
+    if (near < 1 && s.hit <= 0 && !G.dead && !s.out && !this.drop) { s.hit = 3.2; s.hurt = true; G.inv = 0; this.hurt(STEPPE.hurt, Player.p); s.x += 38; this.slide = -16; this.air = true; this.vh = 6; if (!G.dead) G.sfx('雪崩に押し流された!', 1.2); G.addShake(1); this.fade = 0.55; }
+  },
+  tips() { const s = this.slip, T = Touch.on; if (s && !s.out && !this.drop && !Game.dead) return `<b>右から雪崩だ！</b>${T ? 'スティックを左上' : '← と ↑'}で、左へ逃げながら加速しろ`; const p = Gorge.plains.find((p) => p.wood && this.d > p.a && this.d < p.a + 170); return p && !this.drop && !Game.dead && !this.clear ? '<b>雪の森だ！</b>木をよけて、すべり抜けろ' : S0.tips.call(this); },
+  // 転がり落ちる雪のかたまり
+  loose() {
+    S0.loose.call(this); const s = this.slip; if (!s) return; const L = Dune.loose, t = Game.time; for (let i = 0; i < 70; i++) { const r = (n) => ((Math.sin(i * 47.3 + n * 71.1) * 43758.5) % 1 + 1) % 1, a = (t * (0.6 + r(1) * 0.7) + r(2)) % 1, d = this.d - 25 + r(3) * 130, u = this.front(d) + 6 - a * 8, m = 0.4 + r(4) * r(4) * 2.4; if (d > s.p.b - 45 || d < s.p.a + 20) continue; L.push(Gorge.cx(d) + u, Gorge.floor(d, u) - 0.3 + Math.sin(a * Math.PI) * (0.6 + r(5) * 2.4), -d, m, m * 0.85, m * 1.1, ...V4norm([Math.sin(t * 3 + i), 0.3, Math.cos(i), Math.cos(t * 4 + i)]), r(6)); }
+  },
+  // 右からせまる、雪けむりの壁
+  blasts() {
+    const s = this.slip, C = Game.cam; if (s && C) { const N = Touch.on ? 130 : 230, t = Game.time, E = C.eye, list = []; for (let i = 0; i < N; i++) { const r = (n) => ((Math.sin(i * 17.9 + n * 63.2) * 43758.5) % 1 + 1) % 1, a = (t * (0.20 + r(1) * 0.16) + r(2)) % 1, b = Math.pow(r(3), 1.3) * 46, d = this.d - 26 + ((i * 0.618) % 1) * 175, u = this.front(d) + 3 + b - a * 8; if (d > s.p.b - 35 || d < s.p.a + 10) continue; const top = 4 + b * 0.8, R = 3.8 + b * 0.24 + r(5) * 3.6 + a * 1.6 + Math.max(0, d - this.d) * 0.018, y = Gorge.floor(d, u) + r(6) * r(6) * top * 1.3 + Math.sin(a * Math.PI) * 2.2, p = [Gorge.cx(d) + u, y, -d], w = minus(p, E), l = V.len(w); if (V.dot(w, C.fwd) < R * 0.5) continue; list.push([l, p, R, (0.70 + 0.16 * r(7)) * (0.60 + 0.40 * Math.min(1, r(6) * r(6) * top / 5)), a, r(8)]); } list.sort((a, b) => b[0] - a[0]); for (const [, p, R, k, a, q] of list) Cosmos.light(p, R, [k * 0.96, k * 0.98, k], 5, null, 0.06 + a * 0.9, q); }
+    S0.blasts.call(this);
+  },
+}); }

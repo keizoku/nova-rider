@@ -11,7 +11,8 @@ const FROST_SLOPE = 0.2;
 const frostSwap = (s, list) => { for (const [a, b] of list) { if (!s.includes(a)) throw new Error('雪山の描き方: 置きかえる所がない ' + a.slice(0, 50)); s = s.replace(a, b); } return s; };
 const FROST_GLSL = frostSwap(DUNE_GLSL, [
   // 坂の深さ。uSteep は激急斜面の始まり、終わり、足す傾き（js/chute.js の deeper と同じ形）
-  ['float cxAt(float d){', 'uniform vec3 uSteep; float slide(float x, float r){ float t = x/r; return x<=0.0?0.0:x<r?r*(t*t*t-t*t*t*t*0.5):x-r*0.5; } float downAt(float d){ return 0.2*d+(uSteep.z>0.0?uSteep.z*(slide(d-uSteep.x,34.0)-slide(d-uSteep.y,60.0)):0.0); }\nfloat cxAt(float d){'],
+  ['float cxAt(float d){', 'uniform vec3 uSteep; float slide(float x, float r){ float t = x/r; return x<=0.0?0.0:x<r?r*(t*t*t-t*t*t*t*0.5):x-r*0.5; } float downAt(float d){ return 0.2*d+(uSteep.z>0.0?uSteep.z*(slide(d-uSteep.x,34.0)-slide(d-uSteep.y,60.0)):0.0); }\n// 谷が開ける所（js/steppe.js の open と同じ形）\nuniform vec4 uOpen; float openAt(float d){ if(uOpen.y<=0.0) return 0.0; vec2 q = d>uOpen.z&&uOpen.w>0.0 ? uOpen.zw : uOpen.xy; return smoothstep(q.x,q.x+60.0,d)*(1.0-smoothstep(q.y-110.0,q.y,d)); }\nfloat cxAt(float d){'],
+  ['+2.2*sin(d*0.041+s*5.0); }', '+2.2*sin(d*0.041+s*5.0)+75.0*openAt(d); }'], ['+0.2*sin(u*0.5+d*0.15)', '+0.2*(1.0-openAt(d))*sin(u*0.5+d*0.15)'], ['+0.18*sin(d*0.053+s);', '+0.18*sin(d*0.053+s); k *= 1.0-0.7*openAt(d);'],
   ['+1.6*smoothstep(W-7.0,W+1.0,abs(u)); }', '+1.6*smoothstep(W-7.0,W+1.0,abs(u))-downAt(d); }'],
   ['vec3(0.46,0.30,0.19),vec3(0.075,0.155,0.25)', 'vec3(0.44,0.53,0.64),vec3(0.045,0.13,0.31)'],
   ['vec3 SUNC = vec3(2.15,1.60,1.03)', 'vec3 SUNC = vec3(1.62,1.34,1.04)'],
