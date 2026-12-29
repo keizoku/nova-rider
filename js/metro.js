@@ -9,7 +9,7 @@ vec3 skyc(vec3 d){ float h = max(d.y,0.0), w = 0.5-0.5*d.x/max(length(d.xz),0.00
 vec3 neon(vec2 p){ float a = n3(vec3(p*0.021,1.0)), b = n3(vec3(p*0.034,9.0)); return mix(mix(vec3(1.0,0.18,0.42),vec3(0.12,0.62,1.0),smoothstep(0.35,0.62,a)),vec3(1.0,0.55,0.18),smoothstep(0.52,0.78,b)); }`;
 // 街の壁と道に貼る、本物の写真（photo/ の c が色、n がでこぼこ）。Poly Haven の CC0（だれでも自由に使える）素材
 //   0 アスファルト、1 敷石、2 よごれたコンクリート、3 明るいコンクリート、4 白いタイル、5 赤茶のタイル、6 みかげ石、7 シャッター
-// 店先の写真（photo/shops.jpg の8軒と、pic: 'shops2' の4軒）。Gemini で作った絵。at 切りぬく所、sign 看板（どちらも元の絵の x0, y0, x1, y1）
+// 店先の写真（photo/。pic がない店は shops.jpg）。Gemini で作った絵。at 切りぬく所、sign 看板（どちらも元の絵の x0, y0, x1, y1）
 const SHOPS = [
   { at: [26, 50, 312, 336], sign: [85, 66, 253, 113], tone: [1, 0.72, 0.42] },
   { at: [362, 50, 652, 340], sign: [417, 66, 593, 113], tone: [1, 0.55, 0.32] },
@@ -23,6 +23,7 @@ const SHOPS = [
   { pic: 'shops2', at: [614, 20, 1114, 402], sign: [753, 41, 973, 92], tone: [1, 0.82, 0.55] },
   { pic: 'shops2', at: [58, 474, 532, 828], sign: [62, 481, 515, 529], tone: [1, 0.84, 0.56] },
   { pic: 'shops2', at: [624, 452, 1110, 836], sign: [732, 482, 997, 531], tone: [1, 0.78, 0.46] },
+  { pic: 'shop_yakitori', at: [60, 84, 966, 956], sign: [267, 141, 756, 255], tone: [1, 0.58, 0.34] },
 ];
 const Photo = {
   on: false, going: null,
@@ -38,7 +39,7 @@ const Photo = {
   },
   // 店先の写真を1軒ずつ切り分けて、絵の束にする
   async shops() {
-    const gl = Render.gl, N = 512, ims = {}; await Promise.all(['shops', 'shops2'].map(async (k) => { const im = ims[k] = new Image(); im.src = window.PHOTO_DATA ? 'data:image/jpeg;base64,' + PHOTO_DATA[k] : `photo/${k}.jpg?v=${PHOTO_V[k]}`; await im.decode(); }));
+    const gl = Render.gl, N = 768, ims = {}; await Promise.all([...new Set(SHOPS.map((q) => q.pic || 'shops'))].map(async (k) => { const im = ims[k] = new Image(); im.src = window.PHOTO_DATA ? 'data:image/jpeg;base64,' + PHOTO_DATA[k] : `photo/${k}.jpg?v=${PHOTO_V[k]}`; await im.decode(); }));
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), t = gl.createTexture(), best = gl.getExtension('EXT_texture_filter_anisotropic'); c.width = c.height = N; g.imageSmoothingQuality = 'high';
     gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.SRGB8_ALPHA8, N, N, SHOPS.length); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     SHOPS.forEach(({ pic = 'shops', at: [a, b, x, y] }, i) => { g.drawImage(ims[pic], a, b, x - a, y - b, 0, 0, N, N); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); }); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
