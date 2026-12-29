@@ -10,7 +10,7 @@ float vis(vec3 p, vec3 l){ vec2 a = vec2(p.x-uG.x,-p.z)*0.5, b = vec2(l.x-uG.x,-
   for(int i=0;i<9;i++){ float t = min(tm.x,tm.y); if(t>=1.0) return 1.0; if(tm.x<tm.y){ c.x += s.x; tm.x += iv.x; } else { c.y += s.y; tm.y += iv.y; } if(mix(p.y,l.y,t)<cell(c)) return 0.0; } return 1.0; }
 vec3 lit(vec3 n, vec3 v, vec3 l, vec3 alb, float ro, vec3 f0, float metal){
   float nl = max(dot(n,l),0.0); if(nl<=0.0) return vec3(0.0); vec3 h = normalize(v+l); float nh = max(dot(n,h),0.0), nv = max(dot(n,v),0.05), a = ro*ro, a2 = a*a, q = nh*nh*(a2-1.0)+1.0, k = (ro+1.0)*(ro+1.0)/8.0;
-  vec3 F = f0+(1.0-f0)*pow(1.0-max(dot(h,v),0.0),5.0); return (alb*(1.0-metal)*(1.0-F)+F*min(a2/(3.1416*q*q),12.0)/((nl*(1.0-k)+k)*(nv*(1.0-k)+k))*0.785)*nl; }
+  vec3 F = f0+(1.0-f0)*pow(1.0-max(dot(h,v),0.0),5.0); return (alb*(1.0-metal)*(1.0-F)+F*min(a2/(3.1416*q*q),12.0)/((nl*(1.0-k)+k)*(nv*(1.0-k)+k))*0.785*(uLevel>0.5?1.0:smoothstep(0.02,0.25,dot(n,v))))*nl; }      // 丸い体のふちに出る、光の粒をおさえる
 void main(){
   if(uMirror>0.5 && vW.y<0.03) discard;
   vec3 n = normalize(vN), v = normalize(uEye-vW), alb = vC; if(dot(n,v)<0.0) n = -n; float ro = vM.x, metal = vM.y, em = vM.z, ao = 1.0; bool floorQ = uLevel>0.5 && n.y>0.9 && vW.y<0.05;
