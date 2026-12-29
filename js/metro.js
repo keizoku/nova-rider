@@ -9,7 +9,7 @@ vec3 skyc(vec3 d){ float h = max(d.y,0.0), w = 0.5-0.5*d.x/max(length(d.xz),0.00
 vec3 neon(vec2 p){ float a = n3(vec3(p*0.021,1.0)), b = n3(vec3(p*0.034,9.0)); return mix(mix(vec3(1.0,0.18,0.42),vec3(0.12,0.62,1.0),smoothstep(0.35,0.62,a)),vec3(1.0,0.55,0.18),smoothstep(0.52,0.78,b)); }`;
 // 街の壁と道に貼る、本物の写真（photo/ の c が色、n がでこぼこ）。Poly Haven の CC0（だれでも自由に使える）素材
 //   0 アスファルト、1 敷石、2 よごれたコンクリート、3 明るいコンクリート、4 白いタイル、5 赤茶のタイル、6 みかげ石、7 シャッター
-// 店先の写真（photo/。pic がない店は shops.jpg）。Gemini で作った絵。at 切りぬく所、sign 出っぱらせる看板、fine 下町には出さない店、glow 明るさ（at と sign は、元の絵の x0, y0, x1, y1）
+// 店先の写真（photo/。pic がない店は shops.jpg）。Gemini で作った絵。at 切りぬく所、sign 出っぱらせる看板、fine 下町には出さない店、glow 明るさ、shut 閉まった店、door シャッターだけの所（at と sign は、元の絵の x0, y0, x1, y1）
 const SHOPS = [
   { at: [26, 50, 312, 336], sign: [85, 66, 253, 113], tone: [1, 0.72, 0.42] },
   { at: [362, 50, 652, 340], sign: [417, 66, 593, 113], tone: [1, 0.55, 0.32] },
@@ -26,6 +26,8 @@ const SHOPS = [
   { pic: 'shop_yakitori', at: [60, 84, 966, 956], sign: [267, 141, 756, 255], tone: [1, 0.58, 0.34] },
   { pic: 'shop_glasses', at: [8, 30, 1016, 962], tone: [1, 0.86, 0.66], fine: true, glow: 0.42 },
   { pic: 'shop_yoshoku', at: [40, 76, 990, 966], sign: [203, 148, 826, 278], tone: [1, 0.80, 0.54], glow: 0.75 },
+  { pic: 'shop_shutter', at: [24, 100, 998, 984], sign: [36, 108, 988, 246], door: [66, 440, 956, 984], tone: [1, 0.86, 0.66], glow: 0.3, shut: true },
+  { pic: 'shop_wave', at: [44, 40, 984, 980], tone: [1, 0.86, 0.66], glow: 0.36, shut: true },
 ];
 // 縦の看板の写真。0〜3 は光る看板（photo/signs.jpg）、4〜7 は明かりのない木の看板（photo/signs2.jpg）。4枚ずつ、1枚の絵にまとめる
 const TALLS = [
