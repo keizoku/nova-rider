@@ -34,6 +34,8 @@ const TALLS = [
   { at: [555, 259, 733, 771], tone: [1, 0.88, 0.66] },
   { at: [804, 283, 973, 771], tone: [0.90, 1, 0.80] },
 ];
+// 地下と店の中のポスター（photo/posters.jpg）。4枚を、看板の次の1枚にまとめる
+const POSTERS = [[31, 40, 507, 507], [520, 40, 996, 507], [31, 519, 507, 986], [520, 519, 996, 986]];
 const Photo = {
   on: false, going: null,
   load() {
@@ -48,11 +50,12 @@ const Photo = {
   },
   // 店先の写真を1軒ずつ切り分けて、絵の束にする
   async shops() {
-    const gl = Render.gl, N = 768, ims = {}; await Promise.all(['signs', ...new Set(SHOPS.map((q) => q.pic || 'shops'))].map(async (k) => { const im = ims[k] = new Image(); im.src = window.PHOTO_DATA ? 'data:image/jpeg;base64,' + PHOTO_DATA[k] : `photo/${k}.jpg?v=${PHOTO_V[k]}`; await im.decode(); }));
+    const gl = Render.gl, N = 768, ims = {}; await Promise.all(['signs', 'posters', ...new Set(SHOPS.map((q) => q.pic || 'shops'))].map(async (k) => { const im = ims[k] = new Image(); im.src = window.PHOTO_DATA ? 'data:image/jpeg;base64,' + PHOTO_DATA[k] : `photo/${k}.jpg?v=${PHOTO_V[k]}`; await im.decode(); }));
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), t = gl.createTexture(), best = gl.getExtension('EXT_texture_filter_anisotropic'); c.width = c.height = N; g.imageSmoothingQuality = 'high';
-    gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.SRGB8_ALPHA8, N, N, SHOPS.length + 1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.SRGB8_ALPHA8, N, N, SHOPS.length + 2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     SHOPS.forEach(({ pic = 'shops', at: [a, b, x, y] }, i) => { g.drawImage(ims[pic], a, b, x - a, y - b, 0, 0, N, N); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); });
-    TALLS.forEach(({ at: [a, b, x, y] }, i) => g.drawImage(ims.signs, a, b, x - a, y - b, i * N / 4, 0, N / 4, N)); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, SHOPS.length, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    TALLS.forEach(({ at: [a, b, x, y] }, i) => g.drawImage(ims.signs, a, b, x - a, y - b, i * N / 4, 0, N / 4, N)); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, SHOPS.length, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    POSTERS.forEach(([a, b, x, y], i) => g.drawImage(ims.posters, a, b, x - a, y - b, i % 2 * N / 2, (i >> 1) * N / 2, N / 2, N / 2)); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, SHOPS.length + 1, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (best) gl.texParameterf(gl.TEXTURE_2D_ARRAY, best.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.activeTexture(gl.TEXTURE0); this.s = t;
   },
