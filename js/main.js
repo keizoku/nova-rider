@@ -74,6 +74,7 @@ const Game = {
 
   // stage 面から始める。keep なら得点と撃破数を引き継ぐ（やられた後のやりなおし）
   start(stage, keep = false) {
+    if (this.mode === 'town') Photo.load();      // 夜の町の終わりに走る街の、壁と道の写真を先に読んでおく
     this.stage = stage; this.homeward = false; this.tries = keep ? this.tries + 1 : 0; if (!keep) { this.clock = this.harm = this.told = 0; this.onward = false; }
     if (!keep) { this.score = this.kills = 0; Speeder.far = Strider.gone = Swinger.trek = Spy.gone = Rail.gone = Sled.gone = Diver.gone = Turret.held = Giant.gone = Mine.gone = Town.gone = City.gone = 0; }
     Object.assign(this, { hp: 100, inv: 0, dead: false, deadT: 0, trip: 0, shake: 0, stop: 0, intro: true }); Warp.out = Warp.white = 0;
