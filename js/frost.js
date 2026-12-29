@@ -11,7 +11,8 @@ const FROST_SLOPE = 0.2;
 const frostSwap = (s, list) => { for (const [a, b] of list) { if (!s.includes(a)) throw new Error('雪山の描き方: 置きかえる所がない ' + a.slice(0, 50)); s = s.replace(a, b); } return s; };
 const FROST_GLSL = frostSwap(DUNE_GLSL, [
   // 坂の深さ。uSteep は激急斜面の始まり、終わり、足す傾き（js/chute.js の deeper と同じ形）
-  ['float cxAt(float d){', 'uniform vec3 uSteep; float slide(float x, float r){ float t = x/r; return x<=0.0?0.0:x<r?r*(t*t*t-t*t*t*t*0.5):x-r*0.5; } float downAt(float d){ return 0.2*d+(uSteep.z>0.0?uSteep.z*(slide(d-uSteep.x,34.0)-slide(d-uSteep.y,60.0)):0.0); }\n// 谷が開ける所（js/steppe.js の open と同じ形）\nuniform vec4 uOpen; float openAt(float d){ if(uOpen.y<=0.0) return 0.0; vec2 q = d>uOpen.z&&uOpen.w>0.0 ? uOpen.zw : uOpen.xy; return smoothstep(q.x,q.x+60.0,d)*(1.0-smoothstep(q.y-110.0,q.y,d)); }\nfloat cxAt(float d){'],
+  ['float cxAt(float d){', '// 凍った湖（js/lake.js の flat と同じ形）\nuniform vec4 uLake; float flatAt(float d){ return uLake.y>0.0?smoothstep(uLake.z,uLake.z+40.0,d)*(1.0-smoothstep(uLake.w,uLake.w+40.0,d)):0.0; } uniform vec3 uSteep; float slide(float x, float r){ float t = x/r; return x<=0.0?0.0:x<r?r*(t*t*t-t*t*t*t*0.5):x-r*0.5; } float downAt(float d){ return 0.2*d+(uSteep.z>0.0?uSteep.z*(slide(d-uSteep.x,34.0)-slide(d-uSteep.y,60.0)):0.0)-(uLake.y>0.0?0.2*(slide(d-uLake.z,40.0)-slide(d-uLake.w,40.0)):0.0); }\n// 谷が開ける所（js/steppe.js の open と同じ形）\nuniform vec4 uOpen; float openAt(float d){ if(uOpen.y<=0.0) return 0.0; vec2 q = d>uOpen.z&&uOpen.w>0.0 ? uOpen.zw : uOpen.xy; if(uLake.y>0.0&&d>uLake.x&&d<uLake.y) q = uLake.xy; return smoothstep(q.x,q.x+60.0,d)*(1.0-smoothstep(q.y-110.0,q.y,d)); }\nfloat cxAt(float d){'],
+  ['return sin(d*0.035)+0.55*sin(d*0.083+u*0.12)+', 'return (1.0-flatAt(d))*(sin(d*0.035)+0.55*sin(d*0.083+u*0.12))+'],
   ['+2.2*sin(d*0.041+s*5.0); }', '+2.2*sin(d*0.041+s*5.0)+75.0*openAt(d); }'], ['+0.2*sin(u*0.5+d*0.15)', '+0.2*(1.0-openAt(d))*sin(u*0.5+d*0.15)'], ['+0.18*sin(d*0.053+s);', '+0.18*sin(d*0.053+s); k *= 1.0-0.7*openAt(d);'],
   ['+1.6*smoothstep(W-7.0,W+1.0,abs(u)); }', '+1.6*smoothstep(W-7.0,W+1.0,abs(u))-downAt(d); }'],
   ['vec3(0.46,0.30,0.19),vec3(0.075,0.155,0.25)', 'vec3(0.44,0.53,0.64),vec3(0.045,0.13,0.31)'],
@@ -22,6 +23,10 @@ const FROST_GLSL = frostSwap(DUNE_GLSL, [
   ['return c*(0.82+0.36*texture(uTex,u*0.31).b); }', 'c = vec3(dot(c,vec3(0.3,0.5,0.2)))*vec3(0.62,0.72,0.86); return c*(0.82+0.36*texture(uTex,u*0.31).b); }'],
 ]);
 const FROST_GROUND = COSMOS_HEAD + `in vec3 vW, vN, vK; out vec4 o;` + COSMOS_GLSL + FROST_GLSL + `
+uniform vec3 uPool[16];
+float iceAt(float d, float u){ if(uLake.y<=0.0||d<uLake.z||d>uLake.w+20.0) return 0.0; float W = wideAt(d,u<0.0?-1.0:1.0); return smoothstep(uLake.z+30.0,uLake.z+55.0,d)*(1.0-smoothstep(uLake.w-10.0,uLake.w+20.0,d))*(1.0-smoothstep(W-12.0,W-8.0,abs(u)+2.0*sin(d*0.11)+1.3*sin(d*0.27))); }
+// 穴のふちまでの距離。中はマイナス
+float poolAt(vec2 q){ float m = 99.0; for(int i=0;i<16;i++){ vec3 h = uPool[i]; if(h.z<=0.0) break; vec2 e = q-h.xy; if(abs(e.x)>14.0||abs(e.y)>14.0) continue; float a = atan(e.x,e.y); m = min(m,length(e)-h.z*(1.0+0.10*sin(a*3.0+h.x)+0.06*sin(a*7.0+h.y))); } return m; }
 void main(){ vec3 n0 = normalize(vN), v = normalize(uEye-vW), gx = cross(dFdx(vW),dFdy(vW)); float pit = max(smoothstep(0.10,0.6,vK.z-vW.y),smoothstep(0.02,0.10,vK.y)); gx /= max(length(gx),1e-9); if(dot(gx,v)<0.0) gx = -gx; if(pit>0.0) n0 = normalize(mix(n0,gx,pit)+vec3(0.0,1e-4,0.0));
   vec2 p = vW.xz; float dist = length(vW-uEye), a = texture(uTex,p*0.013).r, f = texture(uTex,p*0.09).r, g = texture(uTex,p*0.9).b, deep = clamp((vK.z-vW.y)/13.0,0.0,1.0), near = 1.0-smoothstep(14.0,70.0,dist);
   float up = vW.y-vK.z, snow = smoothstep(0.50,0.68,n0.y+(f-0.5)*0.45+(a-0.5)*0.25)*(1.0-pit); vec3 rn = n0, rc = vec3(0.2); float h = 1.0; if(snow<0.995){ h = rockH(vW,n0); rc = rockC(vW,n0,h); if(dist<200.0) rn = rockN(vW,n0,h,0.32*(1.0-smoothstep(60.0,200.0,dist))); vec2 q = plane(vW,n0); float ice = smoothstep(0.50,0.66,texture(uTex,q*vec2(0.05,0.008)+0.7).r); rc = mix(rc,vec3(0.24,0.40,0.52)*(0.6+0.6*h),ice*0.75); rc = mix(rc,vec3(0.62,0.68,0.76),smoothstep(0.95,1.35,h)*0.55*step(0.05,n0.y)); }
@@ -30,8 +35,14 @@ void main(){ vec3 n0 = normalize(vN), v = normalize(uEye-vW), gx = cross(dFdx(vW
   vec3 sn = normalize(n0+vec3(0.9,0.0,0.3)*ripple*0.09*near*(1.0-glaze)+vec3(texture(uTex,p*0.21).r-0.5,0.0,texture(uTex,p*0.21+0.5).r-0.5)*0.65*(1.0-glaze*0.8)+vec3(g-0.5,0.0,texture(uTex,p*0.9+0.3).b-0.5)*0.30*near);
   // 裂け目の中は、奥ほど青い氷
   vec3 ic = mix(vec3(0.42,0.66,0.78),vec3(0.03,0.16,0.30),smoothstep(0.0,0.9,deep))*(0.75+0.5*texture(uTex,vec2(vW.y*0.16,(p.x+p.y)*0.012)).r); vec3 alb = mix(mix(rc,ic,pit),sc,snow), n = normalize(mix(rn,sn,snow)); float ao = mix(0.35+0.65*smoothstep(0.45,1.25,h),1.0,max(snow,pit*0.6)); ao *= 0.60+0.40*smoothstep(-0.5,5.0,up+snow*5.0); ao *= pow(1.0-deep,1.3);
+  // 凍った湖。くもった青い氷に、白いひびと、風で寄った雪。てかりは弱くする
+  float li = iceAt(-p.y,p.x-cxAt(-p.y))*(1.0-pit); if(li>0.0){ vec2 lq = vec2(-p.y,p.x-cxAt(-p.y)); float px = dist*0.0016, c1 = abs(texture(uTex,p*0.0065+0.2).r-0.5), c2 = abs(texture(uTex,p*0.019+0.6).r-0.48), cl = texture(uTex,p*0.021+0.4).r;
+    vec3 ice = mix(vec3(0.075,0.20,0.27),vec3(0.24,0.42,0.49),smoothstep(0.30,0.70,cl)); ice = mix(ice,vec3(0.58,0.70,0.76),0.75*(1.0-smoothstep(0.0,0.006+px*0.03,c1))+0.45*(1.0-smoothstep(0.0,0.007+px*0.04,c2))); ice *= 0.90+0.20*g; float drift = smoothstep(0.52,0.66,texture(uTex,p*vec2(0.017,0.0075)+0.15).r+(f-0.5)*0.22); ice = mix(ice,sc*0.96,drift*0.85);
+    float po = poolAt(lq), wet = 1.0-smoothstep(-0.05,0.05,po); if(po<1.6){ ice = mix(ice,vec3(0.70,0.77,0.82),(1.0-smoothstep(0.25,1.5,po))*0.9); vec2 dn = -v.xz/max(v.y,0.12)*0.32; float in2 = 1.0-smoothstep(-0.05,0.05,poolAt(lq+vec2(-dn.y,dn.x))); vec3 water = mix(vec3(0.006,0.022,0.034),vec3(0.03,0.07,0.09),texture(uTex,p*0.12+uTime*0.02).r); ice = mix(ice,mix(vec3(0.30,0.55,0.63),water,in2),wet); }
+    alb = mix(alb,ice,li); n = normalize(mix(n,normalize(vec3((f-0.5)*0.05,1.0,(a-0.5)*0.05)),li*(1.0-drift*0.6))); snow = mix(snow,drift*0.8*(1.0-wet),li); glaze = mix(glaze,0.0,li); ao = mix(ao,1.0,li); }
   float sh = vK.x*(dist<120.0?shadowAt(vW+n0*0.14):1.0)*(1.0-smoothstep(0.0,0.25,deep)*0.8), nl = max(dot(n,uSun),0.0); vec3 c = alb*(sky(n)*0.95*ao+SUNC*sh*mix(nl,nl*0.75+0.14,snow)+vec3(0.12,0.17,0.24)*(0.5-0.5*n.y)*ao); c += ic*pit*vec3(0.03,0.10,0.15)*(1.0-deep);
   vec3 hv = normalize(v+uSun); float spec = pow(max(dot(n,hv),0.0),glaze>0.3?160.0:24.0); c += SUNC*sh*spec*(glaze*2.2+snow*0.10); vec3 rr = reflect(-v,n); c = mix(c,haze(vec3(rr.x,abs(rr.y),rr.z))*0.9,glaze*snow*(0.10+0.5*pow(1.0-max(dot(n,v),0.0),4.0)));
+  if(li>0.0){ float fr = pow(1.0-max(dot(n,v),0.0),4.0); c = mix(c,haze(vec3(rr.x,abs(rr.y),rr.z)),li*(1.0-snow)*0.42*fr); }
   vec2 cell = floor(p*26.0); float tw = h1(cell+37.0); vec3 rn2 = normalize(vec3(h1(cell)-0.5,0.55,h1(cell+91.0)-0.5)); c += SUNC*sh*snow*step(0.93,tw)*pow(max(dot(rn2,hv),0.0),90.0)*7.0*(1.0-smoothstep(8.0,26.0,dist));      // 雪の結晶のきらめき
   c += SUNC*sh*alb*pow(1.0-max(dot(n,v),0.0),3.0)*pow(max(dot(-v,uSun),0.0),2.0)*0.4; o = veil(c,vW,1.0); }`;
 const DUNE_SKINS = { ice: (D) => D.freeze() };
