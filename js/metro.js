@@ -11,18 +11,18 @@ vec3 neon(vec2 p){ float a = n3(vec3(p*0.021,1.0)), b = n3(vec3(p*0.034,9.0)); r
 //   0 アスファルト、1 敷石、2 よごれたコンクリート、3 明るいコンクリート、4 白いタイル、5 赤茶のタイル、6 みかげ石、7 シャッター
 // 店先の写真（photo/。pic がない店は shops.jpg）。Gemini で作った絵。at 切りぬく所、sign 出っぱらせる看板、fine 下町には出さない店、glow 明るさ、shut 閉まった店、door シャッターだけの所（at と sign は、元の絵の x0, y0, x1, y1）
 const SHOPS = [
-  { at: [26, 50, 312, 336], sign: [85, 66, 253, 113], tone: [1, 0.72, 0.42] },
-  { at: [362, 50, 652, 340], sign: [417, 66, 593, 113], tone: [1, 0.55, 0.32] },
-  { at: [694, 45, 988, 336], sign: [751, 66, 930, 113], tone: [0.95, 1, 0.92] },
-  { at: [1032, 48, 1318, 338], sign: [1032, 57, 1306, 117], tone: [1, 0.68, 0.38] },
-  { at: [22, 424, 320, 724], sign: [59, 430, 277, 479], tone: [1, 0.88, 0.66] },
-  { at: [372, 424, 618, 712], sign: [416, 432, 592, 481], tone: [1, 0.80, 0.52] },
-  { at: [688, 424, 996, 732], sign: [738, 432, 942, 478], tone: [1, 0.86, 0.62] },
-  { at: [1038, 418, 1318, 714], sign: [1042, 425, 1312, 479], tone: [1, 0.84, 0.58] },
-  { pic: 'shops2', at: [56, 2, 538, 404], sign: [186, 28, 391, 95], tone: [1, 0.74, 0.44] },
-  { pic: 'shops2', at: [614, 20, 1114, 402], sign: [753, 41, 973, 92], tone: [1, 0.82, 0.55] },
-  { pic: 'shops2', at: [58, 474, 532, 828], sign: [62, 481, 515, 529], tone: [1, 0.84, 0.56] },
-  { pic: 'shops2', at: [624, 452, 1110, 836], sign: [732, 482, 997, 531], tone: [1, 0.78, 0.46] },
+  { at: [26, 50, 312, 336], sign: [85, 66, 253, 113], tone: [1, 0.72, 0.42], glow: 0.8 },
+  { at: [362, 50, 652, 340], sign: [417, 66, 593, 113], tone: [1, 0.55, 0.32], glow: 0.8 },
+  { at: [694, 45, 988, 336], sign: [751, 66, 930, 113], tone: [0.95, 1, 0.92], glow: 0.58 },
+  { at: [1032, 48, 1318, 338], sign: [1032, 57, 1306, 117], tone: [1, 0.68, 0.38], glow: 0.85 },
+  { at: [22, 424, 320, 724], sign: [59, 430, 277, 479], tone: [1, 0.88, 0.66], glow: 0.62 },
+  { at: [372, 424, 618, 712], sign: [416, 432, 592, 481], tone: [1, 0.80, 0.52], glow: 0.6 },
+  { at: [688, 424, 996, 732], sign: [738, 432, 942, 478], tone: [1, 0.86, 0.62], glow: 0.62 },
+  { at: [1038, 418, 1318, 714], sign: [1042, 425, 1312, 479], tone: [1, 0.84, 0.58], glow: 0.68 },
+  { pic: 'shops2', at: [56, 2, 538, 404], sign: [186, 28, 391, 95], tone: [1, 0.74, 0.44], glow: 0.68 },
+  { pic: 'shops2', at: [614, 20, 1114, 402], sign: [753, 41, 973, 92], tone: [1, 0.82, 0.55], glow: 0.66 },
+  { pic: 'shops2', at: [58, 474, 532, 828], sign: [62, 481, 515, 529], tone: [1, 0.84, 0.56], glow: 0.8 },
+  { pic: 'shops2', at: [624, 452, 1110, 836], sign: [732, 482, 997, 531], tone: [1, 0.78, 0.46], glow: 0.52 },
   { pic: 'shop_yakitori', at: [60, 84, 966, 956], sign: [267, 141, 756, 255], tone: [1, 0.58, 0.34] },
   { pic: 'shop_glasses', at: [8, 30, 1016, 962], tone: [1, 0.86, 0.66], fine: true, glow: 0.42 },
   { pic: 'shop_yoshoku', at: [40, 76, 990, 966], sign: [203, 148, 826, 278], tone: [1, 0.80, 0.54], glow: 0.75 },
@@ -60,14 +60,14 @@ const Photo = {
     for (const w of [0, 1]) { for (let i = 0; i < 4; i++) { const [a, b, x, y] = TALLS[w * 4 + i].at; g.drawImage(w ? ims.signs2 : ims.signs, a, b, x - a, y - b, i * N / 4, 0, N / 4, N); } gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, SHOPS.length + w * 2, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); }
     POSTERS.forEach(([a, b, x, y], i) => g.drawImage(ims.posters, a, b, x - a, y - b, i % 2 * N / 2, (i >> 1) * N / 2, N / 2, N / 2)); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, SHOPS.length + 1, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (best) gl.texParameterf(gl.TEXTURE_2D_ARRAY, best.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.activeTexture(gl.TEXTURE0); this.s = t;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.activeTexture(gl.TEXTURE0); Relief.table(); this.s = t;
   },
   // 切りぬいた絵の中での割合（左、下、右、上）
   part(i, k) { const { at: [a, b, x, y] } = SHOPS[i], q = SHOPS[i][k]; return [(q[0] - a) / (x - a), (y - q[3]) / (y - b), (q[2] - a) / (x - a), (y - q[1]) / (y - b)]; },
-  use(u) { const gl = Render.gl; this.load(); gl.activeTexture(gl.TEXTURE0 + 8); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.c); gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.n); gl.activeTexture(gl.TEXTURE0); gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.s || null); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uShop, 10); gl.uniform1f(u.uShops, this.s ? 1 : 0); gl.uniform1i(u.uPic, 8); gl.uniform1i(u.uDent, 9); gl.uniform1f(u.uPhoto, this.on ? 1 : 0); },
+  use(u) { const gl = Render.gl; this.load(); gl.activeTexture(gl.TEXTURE0 + 8); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.c); gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.n); gl.activeTexture(gl.TEXTURE0); gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.s || null); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uShop, 10); gl.activeTexture(gl.TEXTURE0 + 11); gl.bindTexture(gl.TEXTURE_2D, Relief.t || null); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uBoxes, 11); gl.uniform1f(u.uShops, this.s ? 1 : 0); gl.uniform1i(u.uPic, 8); gl.uniform1i(u.uDent, 9); gl.uniform1f(u.uPhoto, this.on ? 1 : 0); },
 };
 const METRO_FS = COSMOS_HEAD + `in vec3 vO, vW, vN, vL, vC, vM; out vec4 o;
-uniform vec3 uEye, uHeadP, uHeadD, uBlastP, uBlastC; uniform float uObj, uGlow, uFlash, uMirror, uTime, uAlarm; uniform sampler2D uSign; uniform vec4 uTone, uCross; uniform vec2 uWide; uniform float uStar; uniform vec4 uShade[14]; uniform vec4 uLp[14]; uniform vec3 uLq[14]; uniform highp sampler2DArray uPic, uDent, uShop; uniform float uShops; uniform float uPhoto, uStone;
+uniform vec3 uEye, uHeadP, uHeadD, uBlastP, uBlastC; uniform float uObj, uGlow, uFlash, uMirror, uTime, uAlarm; uniform sampler2D uSign; uniform vec4 uTone, uCross; uniform vec2 uWide; uniform float uStar; uniform vec4 uShade[14]; uniform vec4 uLp[14]; uniform vec3 uLq[14]; uniform highp sampler2DArray uPic, uDent, uShop; uniform highp sampler2D uBoxes; uniform float uShops; uniform float uPhoto, uStone;
 vec3 mean(float L){ return textureLod(uPic,vec3(0.5,0.5,L),9.0).rgb; }` + COSMOS_GLSL + METRO_GLSL.replace('n3(vec3(p*0.021,1.0))', 'n2(p*0.021+17.3)').replace('n3(vec3(p*0.034,9.0))', 'n2(p*0.034+155.7)').replace('vec3 skyc', 'uniform sampler2D uNoise; float n2(vec2 p){ vec2 i = floor(p), f = p-i; f = f*f*(3.0-2.0*f); return textureLod(uNoise,(i+f+0.5)/256.0,0.0).r; }\nvec3 skyc') + `
 float glyph(vec2 p, float s){ vec2 c = floor(p), f = fract(p); if(f.x<0.12||f.x>0.88||f.y<0.10||f.y>0.90) return 0.0; vec2 g = floor((f-vec2(0.12,0.10))/vec2(0.76,0.80)*5.0); float r = h1(vec2(g.x+c.x*7.0+s*13.0,floor(g.y*0.5)*2.0+c.y*11.0)), q = h1(vec2(floor(g.x*0.5)*2.0+c.x*5.0+s,g.y+c.y*17.0)); return max(step(0.62,r)*step(0.5,mod(g.y,2.0)+0.01),step(0.58,q)*step(0.5,1.0-mod(g.x,2.0))); }
 // 窓の奥の部屋。p 窓の面での位置、S 部屋の大きさ、d 見る向き（右、上、奥）
@@ -123,8 +123,13 @@ void main(){
       if(ed<wk){ vec2 t = vec2(S,u)*mix(2.5,1.7,big), q = fract(t); float j = (1.0-smoothstep(0.03,0.07,min(q.x,q.y)))*fine; vec3 sl = mix(vec3(0.060,0.059,0.058),vec3(0.078,0.068,0.060),h1(floor(t)))*(0.7+0.5*g)*(1.0-0.5*j); if(uPhoto>0.5){ sl = vec3(0.066,0.066,0.065)*(0.75+0.4*g)*pow(textureGrad(uPic,vec3(ps/1.8,1.0),psx/1.8,psy/1.8).rgb/mix(mean(1.0),vec3(dot(mean(1.0),vec3(0.33))),0.25),vec3(1.5)); dent = textureGrad(uDent,vec3(ps/1.8,1.0),psx/1.8,psy/1.8).xyz*2.0-1.0; } float y = 1.0-smoothstep(0.15,0.16+px,abs(ed-wk*0.62)); vec2 k = fract(vec2(S,u)*8.0)-0.5; sl = mix(sl,vec3(0.20,0.13,0.012)*(0.75+0.45*(1.0-smoothstep(0.02,0.10,dot(k,k)))*fine),y); alb = mix(sl,vec3(0.12,0.12,0.115)*(0.7+0.3*step(0.03,fract(S/0.9))),smoothstep(wk-0.22-px,wk-0.18,ed)); }
       alb *= 1.0-0.75*(1.0-smoothstep(0.0,0.5,ed)); e = alb*mix(vec3(dot(vC,vec3(0.33))),vC,0.55)*2.3; vec2 gp = vW.xz*31.0; if(uPhoto>0.5) n = normalize(n+vec3(dent.x,0.0,dent.y)*0.9); else n = normalize(n+vec3(n2(gp)-n2(gp+vec2(0.7,0.0)),0.0,n2(gp)-n2(gp+vec2(0.0,0.7)))*0.55*fine); }
     else if(k>13.5){                                        // 店先の写真
-      if(uShops<0.5) discard; vec2 uv = ps.yx; vec3 q = textureGrad(uShop,vec3(uv,floor(vC.x+0.5)),psx.yx,psy.yx).rgb; float l = dot(q,vec3(0.30,0.59,0.11));
-      q *= 0.90+0.20*n2(vec2(dot(vW.xz,vec2(31.0,23.0)),vW.y*37.0)); alb = q*0.85*min(1.0,vC.y*1.1); e = q*vC.y*(0.55+0.85*smoothstep(0.08,0.60,l)); ro = 0.85; }
+      if(uShops<0.5) discard; vec2 uv = ps.yx; vec3 q = textureGrad(uShop,vec3(uv,floor(vC.x+0.5)),psx.yx,psy.yx).rgb;
+      // ガラスや戸の奥。見ている線を箱の中へのばし、当たった所の写真を映す（表は js/shopfront.js）
+      if(vC.z>0.5 && dist<90.0){ vec2 S = vec2(mod(vC.z,10.0),floor(vC.z/10.0)/50.0); int row = int(vC.x+0.5); vec3 T = vec3(N0.z,0.0,-N0.x), d = vec3(dot(-v,T),-v.y,max(dot(v,N0),0.05))+vec3(1e-4,1e-4,0.0);
+        for(int i=0;i<6;i++){ vec4 b = texelFetch(uBoxes,ivec2(i,row),0); if(b.z<=0.0) break; if(uv.x<b.x||uv.x>b.z||uv.y<b.y||uv.y>b.w) continue; vec2 dp = texelFetch(uBoxes,ivec2(i+6,row),0).xy, w = (b.zw-b.xy)*S, p = (uv-b.xy)*S, side = (step(vec2(0.0),d.xy)*w-p)/d.xy; float tz = dp.x/d.z, m = min(tz,min(side.x,side.y)); vec3 P = vec3(p,0.0)+d*m; bool lip = m<tz && P.z<dp.y; if(!lip && side.x<tz){ m = min(tz,side.y); P = vec3(p,0.0)+d*m; } vec2 c0 = w*0.5, g = c0+(P.xy-c0)*6.0/(6.0+P.z); g.x = abs(mod(g.x+w.x,2.0*w.x)-w.x); g = clamp(g,vec2(0.02),w-0.02);      // 横は、写真を折り返して続ける
+          q = textureGrad(uShop,vec3(b.xy+g/S,floor(vC.x+0.5)),psx.yx,psy.yx).rgb*(lip ? 0.30 : m<tz ? 0.85 : 0.95); break; } }
+      float l = dot(q,vec3(0.30,0.59,0.11));
+      q *= 0.90+0.20*n2(vec2(dot(vW.xz,vec2(31.0,23.0)),vW.y*37.0)); alb = q*0.85*min(1.0,vC.y*1.1); e = q*vC.y*(0.55+0.60*smoothstep(0.08,0.60,l))/(1.0+0.45*smoothstep(0.55,1.0,l)); ro = 0.85; }
     else if(k>12.5){                                        // 街路樹の葉。1枚の板に、小さな葉を何枚も
       vec2 g = vec2(vM.x,vM.z)*4.0, id = floor(g), f = fract(g)-0.5; float r = h1(id+s*91.0), a = r*6.283; f = mat2(cos(a),sin(a),-sin(a),cos(a))*(f+0.10*vec2(cos(a*3.0),sin(a*5.0))); float lf = length(f*vec2(1.0,2.0)); if(lf>0.50||r>0.93) discard; alb = vC*(0.9+1.2*fract(r*17.0))*(0.75+0.5*smoothstep(0.03,0.0,abs(f.y))); leaf = 1.0; ro = 0.7; }
     else if(k>11.5){                                        // 地下街と店の中の、タイル。天井の灯りが 5m おきに照らす
