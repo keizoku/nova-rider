@@ -9,7 +9,7 @@ vec3 skyc(vec3 d){ float h = max(d.y,0.0), w = 0.5-0.5*d.x/max(length(d.xz),0.00
 vec3 neon(vec2 p){ float a = n3(vec3(p*0.021,1.0)), b = n3(vec3(p*0.034,9.0)); return mix(mix(vec3(1.0,0.18,0.42),vec3(0.12,0.62,1.0),smoothstep(0.35,0.62,a)),vec3(1.0,0.55,0.18),smoothstep(0.52,0.78,b)); }`;
 // 街の壁と道に貼る、本物の写真（photo/ の c が色、n がでこぼこ）。Poly Haven の CC0（だれでも自由に使える）素材
 //   0 アスファルト、1 敷石、2 よごれたコンクリート、3 明るいコンクリート、4 白いタイル、5 赤茶のタイル、6 みかげ石、7 シャッター
-// 店先の写真（photo/。pic がない店は shops.jpg）。Gemini で作った絵。at 切りぬく所、sign 看板（どちらも元の絵の x0, y0, x1, y1）
+// 店先の写真（photo/。pic がない店は shops.jpg）。Gemini で作った絵。at 切りぬく所、sign 出っぱらせる看板、fine 下町には出さない店、glow 明るさ（at と sign は、元の絵の x0, y0, x1, y1）
 const SHOPS = [
   { at: [26, 50, 312, 336], sign: [85, 66, 253, 113], tone: [1, 0.72, 0.42] },
   { at: [362, 50, 652, 340], sign: [417, 66, 593, 113], tone: [1, 0.55, 0.32] },
@@ -24,6 +24,7 @@ const SHOPS = [
   { pic: 'shops2', at: [58, 474, 532, 828], sign: [62, 481, 515, 529], tone: [1, 0.84, 0.56] },
   { pic: 'shops2', at: [624, 452, 1110, 836], sign: [732, 482, 997, 531], tone: [1, 0.78, 0.46] },
   { pic: 'shop_yakitori', at: [60, 84, 966, 956], sign: [267, 141, 756, 255], tone: [1, 0.58, 0.34] },
+  { pic: 'shop_glasses', at: [8, 30, 1016, 962], tone: [1, 0.86, 0.66], fine: true, glow: 0.42 },
 ];
 const Photo = {
   on: false, going: null,
@@ -108,7 +109,7 @@ void main(){
       alb *= 1.0-0.75*(1.0-smoothstep(0.0,0.5,ed)); e = alb*mix(vec3(dot(vC,vec3(0.33))),vC,0.55)*2.3; vec2 gp = vW.xz*31.0; if(uPhoto>0.5) n = normalize(n+vec3(dent.x,0.0,dent.y)*0.9); else n = normalize(n+vec3(n2(gp)-n2(gp+vec2(0.7,0.0)),0.0,n2(gp)-n2(gp+vec2(0.0,0.7)))*0.55*fine); }
     else if(k>13.5){                                        // 店先の写真
       if(uShops<0.5) discard; vec2 uv = ps.yx; vec3 q = textureGrad(uShop,vec3(uv,floor(vC.x+0.5)),psx.yx,psy.yx).rgb; float l = dot(q,vec3(0.30,0.59,0.11));
-      q *= 0.90+0.20*n2(vec2(dot(vW.xz,vec2(31.0,23.0)),vW.y*37.0)); alb = q*0.85; e = q*vC.y*(0.55+0.85*smoothstep(0.08,0.60,l)); ro = 0.85; }
+      q *= 0.90+0.20*n2(vec2(dot(vW.xz,vec2(31.0,23.0)),vW.y*37.0)); alb = q*0.85*min(1.0,vC.y*1.1); e = q*vC.y*(0.55+0.85*smoothstep(0.08,0.60,l)); ro = 0.85; }
     else if(k>12.5){                                        // 街路樹の葉。1枚の板に、小さな葉を何枚も
       vec2 g = vec2(vM.x,vM.z)*4.0, id = floor(g), f = fract(g)-0.5; float r = h1(id+s*91.0), a = r*6.283; f = mat2(cos(a),sin(a),-sin(a),cos(a))*(f+0.10*vec2(cos(a*3.0),sin(a*5.0))); float lf = length(f*vec2(1.0,2.0)); if(lf>0.50||r>0.93) discard; alb = vC*(0.9+1.2*fract(r*17.0))*(0.75+0.5*smoothstep(0.03,0.0,abs(f.y))); leaf = 1.0; ro = 0.7; }
     else if(k>11.5){                                        // 地下街と店の中の、タイル。天井の灯りが 5m おきに照らす
