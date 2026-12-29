@@ -9,16 +9,20 @@ vec3 skyc(vec3 d){ float h = max(d.y,0.0), w = 0.5-0.5*d.x/max(length(d.xz),0.00
 vec3 neon(vec2 p){ float a = n3(vec3(p*0.021,1.0)), b = n3(vec3(p*0.034,9.0)); return mix(mix(vec3(1.0,0.18,0.42),vec3(0.12,0.62,1.0),smoothstep(0.35,0.62,a)),vec3(1.0,0.55,0.18),smoothstep(0.52,0.78,b)); }`;
 // 街の壁と道に貼る、本物の写真（photo/ の c が色、n がでこぼこ）。Poly Haven の CC0（だれでも自由に使える）素材
 //   0 アスファルト、1 敷石、2 よごれたコンクリート、3 明るいコンクリート、4 白いタイル、5 赤茶のタイル、6 みかげ石、7 シャッター
-// 店先の写真（photo/shops.jpg、8軒）。Gemini で作った絵。at 切りぬく所、sign 看板、in ガラスの奥（どれも元の絵の x0, y0, x1, y1）
+// 店先の写真（photo/shops.jpg の8軒と、pic: 'shops2' の4軒）。Gemini で作った絵。at 切りぬく所、sign 看板（どちらも元の絵の x0, y0, x1, y1）
 const SHOPS = [
-  { at: [26, 50, 312, 336], sign: [85, 66, 253, 113], in: [84, 200, 237, 322], tone: [1, 0.72, 0.42] },
-  { at: [362, 50, 652, 340], sign: [417, 66, 593, 113], in: [505, 170, 576, 326], tone: [1, 0.55, 0.32] },
-  { at: [694, 45, 988, 336], sign: [751, 66, 930, 113], in: [718, 135, 962, 320], tone: [0.95, 1, 0.92] },
-  { at: [1032, 48, 1318, 338], sign: [1032, 57, 1306, 117], in: [1200, 160, 1291, 298], tone: [1, 0.68, 0.38] },
-  { at: [22, 424, 320, 724], sign: [59, 430, 277, 479], in: [48, 515, 290, 650], tone: [1, 0.88, 0.66] },
-  { at: [372, 424, 618, 712], sign: [416, 432, 592, 481], in: [484, 505, 555, 690], tone: [1, 0.80, 0.52] },
-  { at: [688, 424, 996, 732], sign: [738, 432, 942, 478], in: [725, 515, 962, 600], tone: [1, 0.86, 0.62] },
-  { at: [1038, 418, 1318, 714], sign: [1042, 425, 1312, 479], in: [1055, 520, 1300, 665], tone: [1, 0.84, 0.58] },
+  { at: [26, 50, 312, 336], sign: [85, 66, 253, 113], tone: [1, 0.72, 0.42] },
+  { at: [362, 50, 652, 340], sign: [417, 66, 593, 113], tone: [1, 0.55, 0.32] },
+  { at: [694, 45, 988, 336], sign: [751, 66, 930, 113], tone: [0.95, 1, 0.92] },
+  { at: [1032, 48, 1318, 338], sign: [1032, 57, 1306, 117], tone: [1, 0.68, 0.38] },
+  { at: [22, 424, 320, 724], sign: [59, 430, 277, 479], tone: [1, 0.88, 0.66] },
+  { at: [372, 424, 618, 712], sign: [416, 432, 592, 481], tone: [1, 0.80, 0.52] },
+  { at: [688, 424, 996, 732], sign: [738, 432, 942, 478], tone: [1, 0.86, 0.62] },
+  { at: [1038, 418, 1318, 714], sign: [1042, 425, 1312, 479], tone: [1, 0.84, 0.58] },
+  { pic: 'shops2', at: [56, 2, 538, 404], sign: [186, 28, 391, 95], tone: [1, 0.74, 0.44] },
+  { pic: 'shops2', at: [614, 20, 1114, 402], sign: [753, 41, 973, 92], tone: [1, 0.82, 0.55] },
+  { pic: 'shops2', at: [58, 474, 532, 828], sign: [62, 481, 515, 529], tone: [1, 0.84, 0.56] },
+  { pic: 'shops2', at: [624, 452, 1110, 836], sign: [732, 482, 997, 531], tone: [1, 0.78, 0.46] },
 ];
 const Photo = {
   on: false, going: null,
@@ -34,19 +38,19 @@ const Photo = {
   },
   // 店先の写真を1軒ずつ切り分けて、絵の束にする
   async shops() {
-    const gl = Render.gl, N = 512, im = new Image(); im.src = window.PHOTO_DATA ? 'data:image/jpeg;base64,' + PHOTO_DATA.shops : `photo/shops.jpg?v=${PHOTO_V.shops}`; await im.decode();
+    const gl = Render.gl, N = 512, ims = {}; await Promise.all(['shops', 'shops2'].map(async (k) => { const im = ims[k] = new Image(); im.src = window.PHOTO_DATA ? 'data:image/jpeg;base64,' + PHOTO_DATA[k] : `photo/${k}.jpg?v=${PHOTO_V[k]}`; await im.decode(); }));
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), t = gl.createTexture(), best = gl.getExtension('EXT_texture_filter_anisotropic'); c.width = c.height = N; g.imageSmoothingQuality = 'high';
     gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.SRGB8_ALPHA8, N, N, SHOPS.length); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    SHOPS.forEach(({ at: [a, b, x, y] }, i) => { g.drawImage(im, a, b, x - a, y - b, 0, 0, N, N); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); }); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    SHOPS.forEach(({ pic = 'shops', at: [a, b, x, y] }, i) => { g.drawImage(ims[pic], a, b, x - a, y - b, 0, 0, N, N); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); }); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (best) gl.texParameterf(gl.TEXTURE_2D_ARRAY, best.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.activeTexture(gl.TEXTURE0); this.s = t;
   },
   // 切りぬいた絵の中での割合（左、下、右、上）
   part(i, k) { const { at: [a, b, x, y] } = SHOPS[i], q = SHOPS[i][k]; return [(q[0] - a) / (x - a), (y - q[3]) / (y - b), (q[2] - a) / (x - a), (y - q[1]) / (y - b)]; },
-  use(u) { const gl = Render.gl; this.load(); gl.activeTexture(gl.TEXTURE0 + 8); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.c); gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.n); gl.activeTexture(gl.TEXTURE0); gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.s || null); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uShop, 10); gl.uniform1f(u.uShops, this.s ? 1 : 0); gl.uniform4fv(u.uIn || u['uIn[0]'], this.ins || (this.ins = new Float32Array(SHOPS.flatMap((_, i) => this.part(i, 'in'))))); gl.uniform1i(u.uPic, 8); gl.uniform1i(u.uDent, 9); gl.uniform1f(u.uPhoto, this.on ? 1 : 0); },
+  use(u) { const gl = Render.gl; this.load(); gl.activeTexture(gl.TEXTURE0 + 8); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.c); gl.activeTexture(gl.TEXTURE0 + 9); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.n); gl.activeTexture(gl.TEXTURE0); gl.activeTexture(gl.TEXTURE0 + 10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.s || null); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uShop, 10); gl.uniform1f(u.uShops, this.s ? 1 : 0); gl.uniform1i(u.uPic, 8); gl.uniform1i(u.uDent, 9); gl.uniform1f(u.uPhoto, this.on ? 1 : 0); },
 };
 const METRO_FS = COSMOS_HEAD + `in vec3 vO, vW, vN, vL, vC, vM; out vec4 o;
-uniform vec3 uEye, uHeadP, uHeadD, uBlastP, uBlastC; uniform float uObj, uGlow, uFlash, uMirror, uTime, uAlarm; uniform sampler2D uSign; uniform vec4 uTone, uCross; uniform vec2 uWide; uniform float uStar; uniform vec4 uShade[14]; uniform vec4 uLp[14]; uniform vec3 uLq[14]; uniform highp sampler2DArray uPic, uDent, uShop; uniform float uShops; uniform vec4 uIn[8]; uniform float uPhoto, uStone;
+uniform vec3 uEye, uHeadP, uHeadD, uBlastP, uBlastC; uniform float uObj, uGlow, uFlash, uMirror, uTime, uAlarm; uniform sampler2D uSign; uniform vec4 uTone, uCross; uniform vec2 uWide; uniform float uStar; uniform vec4 uShade[14]; uniform vec4 uLp[14]; uniform vec3 uLq[14]; uniform highp sampler2DArray uPic, uDent, uShop; uniform float uShops; uniform float uPhoto, uStone;
 vec3 mean(float L){ return textureLod(uPic,vec3(0.5,0.5,L),9.0).rgb; }` + COSMOS_GLSL + METRO_GLSL.replace('n3(vec3(p*0.021,1.0))', 'n2(p*0.021+17.3)').replace('n3(vec3(p*0.034,9.0))', 'n2(p*0.034+155.7)').replace('vec3 skyc', 'uniform sampler2D uNoise; float n2(vec2 p){ vec2 i = floor(p), f = p-i; f = f*f*(3.0-2.0*f); return textureLod(uNoise,(i+f+0.5)/256.0,0.0).r; }\nvec3 skyc') + `
 float glyph(vec2 p, float s){ vec2 c = floor(p), f = fract(p); if(f.x<0.12||f.x>0.88||f.y<0.10||f.y>0.90) return 0.0; vec2 g = floor((f-vec2(0.12,0.10))/vec2(0.76,0.80)*5.0); float r = h1(vec2(g.x+c.x*7.0+s*13.0,floor(g.y*0.5)*2.0+c.y*11.0)), q = h1(vec2(floor(g.x*0.5)*2.0+c.x*5.0+s,g.y+c.y*17.0)); return max(step(0.62,r)*step(0.5,mod(g.y,2.0)+0.01),step(0.58,q)*step(0.5,1.0-mod(g.x,2.0))); }
 // 窓の奥の部屋。p 窓の面での位置、S 部屋の大きさ、d 見る向き（右、上、奥）
@@ -101,9 +105,8 @@ void main(){
       float hole = length(vec2(fract(S/31.0)-0.5,0.0)*31.0+vec2(0.0,abs(u)-2.0)); alb = mix(alb,vec3(0.07)*(0.6+0.6*step(0.5,fract(u*9.0))*step(0.5,fract(S*9.0))),step(hole,0.34)*big);
       if(ed<wk){ vec2 t = vec2(S,u)*mix(2.5,1.7,big), q = fract(t); float j = (1.0-smoothstep(0.03,0.07,min(q.x,q.y)))*fine; vec3 sl = mix(vec3(0.060,0.059,0.058),vec3(0.078,0.068,0.060),h1(floor(t)))*(0.7+0.5*g)*(1.0-0.5*j); if(uPhoto>0.5){ sl = vec3(0.066,0.066,0.065)*(0.75+0.4*g)*pow(textureGrad(uPic,vec3(ps/1.8,1.0),psx/1.8,psy/1.8).rgb/mix(mean(1.0),vec3(dot(mean(1.0),vec3(0.33))),0.25),vec3(1.5)); dent = textureGrad(uDent,vec3(ps/1.8,1.0),psx/1.8,psy/1.8).xyz*2.0-1.0; } float y = 1.0-smoothstep(0.15,0.16+px,abs(ed-wk*0.62)); vec2 k = fract(vec2(S,u)*8.0)-0.5; sl = mix(sl,vec3(0.20,0.13,0.012)*(0.75+0.45*(1.0-smoothstep(0.02,0.10,dot(k,k)))*fine),y); alb = mix(sl,vec3(0.12,0.12,0.115)*(0.7+0.3*step(0.03,fract(S/0.9))),smoothstep(wk-0.22-px,wk-0.18,ed)); }
       alb *= 1.0-0.75*(1.0-smoothstep(0.0,0.5,ed)); e = alb*mix(vec3(dot(vC,vec3(0.33))),vC,0.55)*2.3; vec2 gp = vW.xz*31.0; if(uPhoto>0.5) n = normalize(n+vec3(dent.x,0.0,dent.y)*0.9); else n = normalize(n+vec3(n2(gp)-n2(gp+vec2(0.7,0.0)),0.0,n2(gp)-n2(gp+vec2(0.0,0.7)))*0.55*fine); }
-    else if(k>13.5){                                        // 店先の写真。ガラスの奥は、見る向きで少しずらして奥行きを出す
-      if(uShops<0.5) discard; vec2 uv = ps.yx; vec4 a = uIn[int(vC.x+0.5)]; vec2 m2 = smoothstep(vec2(0.0),vec2(0.012),min(uv-a.xy,a.zw-uv)); float in_ = m2.x*m2.y; vec3 R2 = vec3(n.z,0.0,-n.x); vec2 sh = clamp(vec2(dot(-v,R2),-v.y)/max(dot(v,n),0.12)*0.16,-0.075,0.075);
-      vec2 uz = mix(uv,clamp(uv+sh,a.xy+0.01,a.zw-0.01),in_*vC.z); vec3 q = textureGrad(uShop,vec3(uz,floor(vC.x+0.5)),psx.yx,psy.yx).rgb; float l = dot(q,vec3(0.30,0.59,0.11));
+    else if(k>13.5){                                        // 店先の写真
+      if(uShops<0.5) discard; vec2 uv = ps.yx; vec3 q = textureGrad(uShop,vec3(uv,floor(vC.x+0.5)),psx.yx,psy.yx).rgb; float l = dot(q,vec3(0.30,0.59,0.11));
       q *= 0.90+0.20*n2(vec2(dot(vW.xz,vec2(31.0,23.0)),vW.y*37.0)); alb = q*0.85; e = q*vC.y*(0.55+0.85*smoothstep(0.08,0.60,l)); ro = 0.85; }
     else if(k>12.5){                                        // 街路樹の葉。1枚の板に、小さな葉を何枚も
       vec2 g = vec2(vM.x,vM.z)*4.0, id = floor(g), f = fract(g)-0.5; float r = h1(id+s*91.0), a = r*6.283; f = mat2(cos(a),sin(a),-sin(a),cos(a))*(f+0.10*vec2(cos(a*3.0),sin(a*5.0))); float lf = length(f*vec2(1.0,2.0)); if(lf>0.50||r>0.93) discard; alb = vC*(0.9+1.2*fract(r*17.0))*(0.75+0.5*smoothstep(0.03,0.0,abs(f.y))); leaf = 1.0; ro = 0.7; }
