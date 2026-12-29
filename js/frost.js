@@ -10,12 +10,14 @@ const FROST_SLOPE = 0.2;
 }); }
 const frostSwap = (s, list) => { for (const [a, b] of list) { if (!s.includes(a)) throw new Error('雪山の描き方: 置きかえる所がない ' + a.slice(0, 50)); s = s.replace(a, b); } return s; };
 const FROST_GLSL = frostSwap(DUNE_GLSL, [
-  ['+1.6*smoothstep(W-7.0,W+1.0,abs(u)); }', '+1.6*smoothstep(W-7.0,W+1.0,abs(u))-0.2*d; }'],
+  // 坂の深さ。uSteep は激急斜面の始まり、終わり、足す傾き（js/chute.js の deeper と同じ形）
+  ['float cxAt(float d){', 'uniform vec3 uSteep; float slide(float x, float r){ float t = x/r; return x<=0.0?0.0:x<r?r*(t*t*t-t*t*t*t*0.5):x-r*0.5; } float downAt(float d){ return 0.2*d+(uSteep.z>0.0?uSteep.z*(slide(d-uSteep.x,34.0)-slide(d-uSteep.y,60.0)):0.0); }\nfloat cxAt(float d){'],
+  ['+1.6*smoothstep(W-7.0,W+1.0,abs(u)); }', '+1.6*smoothstep(W-7.0,W+1.0,abs(u))-downAt(d); }'],
   ['vec3(0.46,0.30,0.19),vec3(0.075,0.155,0.25)', 'vec3(0.44,0.53,0.64),vec3(0.045,0.13,0.31)'],
   ['vec3 SUNC = vec3(2.15,1.60,1.03)', 'vec3 SUNC = vec3(1.62,1.34,1.04)'],
-  ['*abyss(w.y)', '*abyss(w.y-0.2*w.z)'], ['smoothstep(-40.0,-2.0,w.y)', 'smoothstep(-40.0,-2.0,w.y-0.2*w.z)'],
+  ['*abyss(w.y)', '*abyss(w.y+downAt(-w.z))'], ['smoothstep(-40.0,-2.0,w.y)', 'smoothstep(-40.0,-2.0,w.y+downAt(-w.z))'],
   ['vec3(0.19,0.105,0.06),vec3(0.145,0.19,0.26)', 'vec3(0.17,0.21,0.28),vec3(0.17,0.27,0.44)'],
-  ['smoothstep(0.0,45.0,w.y)', 'smoothstep(0.0,45.0,w.y-0.2*w.z)'],
+  ['smoothstep(0.0,45.0,w.y)', 'smoothstep(0.0,45.0,w.y+downAt(-w.z))'],
   ['return c*(0.82+0.36*texture(uTex,u*0.31).b); }', 'c = vec3(dot(c,vec3(0.3,0.5,0.2)))*vec3(0.62,0.72,0.86); return c*(0.82+0.36*texture(uTex,u*0.31).b); }'],
 ]);
 const FROST_GROUND = COSMOS_HEAD + `in vec3 vW, vN, vK; out vec4 o;` + COSMOS_GLSL + FROST_GLSL + `

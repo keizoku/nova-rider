@@ -1,0 +1,63 @@
+'use strict';
+// 雪山の激急斜面。大渓谷の先で、道が崖のように落ちこむ。そりは一気に速くなり、氷の柱の間をすべり落ちる
+//   Gorge.steep = { a, b, … }。a から r1 かけて傾きが増し、b から r2 かけて、もとの坂にもどる。k は、ふつうの坂に足す傾き
+//   downAt（GLSL、js/frost.js）と Gorge.deeper は、同じ形
+const CHUTE = { k: 1.1, r1: 34, r2: 60, len: 175, after: 115, rest: 105, cruise: 74, boost: 88, slow: 48 };
+{ const part = (x, r) => { const t = x / r; return x <= 0 ? 0 : x < r ? r * (t * t * t - t * t * t * t / 2) : x - r / 2; };
+  const reset = Strider.reset, floor = Gorge.floor, things = Gorge.things, gap = Gorge.gap;
+  Object.assign(Gorge, {
+    steep: null,
+    // ふつうの坂より、どれだけ低いか
+    deeper(d) { const s = this.steep; return s ? CHUTE.k * (part(d - s.a, CHUTE.r1) - part(d - s.b, CHUTE.r2)) : 0; },
+    // その場所の下り坂の傾き。1 なら45度
+    fall(d) { const s = this.ice && this.steep; return FROST_SLOPE + (s ? CHUTE.k * (soft(0, CHUTE.r1, d - s.a) - soft(0, CHUTE.r2, d - s.b)) : 0); },
+    floor(d, u) { const y = floor.call(this, d, u); return this.ice && this.steep ? y - this.deeper(d) : y; },
+    gap(k) { const g = gap.call(this, k), s = this.ice && this.steep; return g && s && g.c > s.a - 110 && g.c < s.b + 130 ? null : g; },
+    things(k) {
+      const has = this.cells.has(k), L = things.call(this, k), s = this.ice && this.steep; if (has || !s) return L; const F = L.filter((o) => o.d < s.a - 70 || o.d > s.b + 130);
+      for (const o of s.posts) if (Math.floor(o.d / 16) === k) F.push(o); this.cells.set(k, F); return F;
+    },
+    // 大渓谷の向こうの、次の急カーブまでの間に置く。空きが足りなければ作らない
+    carve() {
+      this.steep = null; const r = this.rift; if (!r) return; let end = this.last.c - 45; Bend.near(r.b, 0, 1200, (b) => { if (b.s > r.b) end = Math.min(end, b.s); });
+      const a = r.b + CHUTE.after, b = Math.min(a + CHUTE.len, end - CHUTE.r2 - CHUTE.rest); if (b - a < 100) return;
+      const posts = []; let side = this.rnd(3, 811) < 0.5 ? -1 : 1; for (let d = a + 62, i = 0; d < b + 4; d += 37, i++, side = -side) posts.push({ d, u: side * (2.6 + this.rnd(i, 812) * 4), r: 1.5, h: 8 + this.rnd(i, 813) * 4, tall: true, a: this.rnd(i, 814) * 6, s: this.rnd(i, 815), id: 9e5 + i });
+      this.steep = { a, b, posts, told: 0, top: 0 }; this.cells.clear();
+    },
+  });
+  Strider.reset = function (keep) { Gorge.steep = null; reset.call(this, keep); };
+}
+
+{ const S0 = { step: Sled.step, tips: Sled.tips, reset: Sled.reset, route: Sled.route, goal: Sled.drawGoal };
+Object.assign(Sled, {
+  chute: 0,
+  reset(keep) { S0.reset.call(this, keep); Gorge.carve(); this.chute = 0; this.plungeK = 0; },
+  route() { const r = S0.route.call(this), s = Gorge.steep; if (s && this.d < s.b) r.marks.push({ d: (s.a + s.b) / 2, c: 'gap', r: 3 }); return r; },
+  // 斜面での速さの目安。斜面でなければ null
+  rate(c, fast) { return this.chute ? c.slow ? CHUTE.slow : fast ? CHUTE.boost : CHUTE.cruise : null; },
+  step(dt, c) {
+    const s = Gorge.steep, G = Game; if (!s || this.clear || G.dead) { this.chute = 0; return S0.step.call(this, dt, c); }
+    const was = this.d; if (was > s.a - 150 && was < s.b + 60) this.wait = Math.max(this.wait, 1.5);
+    if (!s.told && was > s.a - 95) { s.told = 1; G.sfx('激急斜面だ!!', 1.5); for (const w of [0, 150, 300]) setTimeout(() => Sound.tone(0.15, 784, 784, 0.11, 'square'), w); }
+    this.chute = was > s.a + 8 && was < s.b + CHUTE.r2 * 0.4 ? 1 : 0; S0.step.call(this, dt, c); if (this.drop) return;
+    // 追っ手も、斜面にそって下る
+    for (const e of this.foes) if (e.hp > 0 && !e.air && e.kind !== 'hawk' && e.d > s.a && e.d < s.b + CHUTE.r2) { e.h = Gorge.floor(e.d, e.u); e.p[1] = e.h; }
+    if (this.chute) {
+      s.top = Math.max(s.top, this.speed); if (!G.calm) G.shake = Math.max(G.shake, clamp((this.speed - 50) / 38, 0, 1) * 0.22);
+      if ((this.gust = (this.gust || 0) - dt) < 0) { this.gust = 0.18; Sound.burst(0.10 + this.speed * 0.0016, 700 + this.speed * 22, 420, 0.36); }
+      if (!this.air && Math.random() < dt * 60) this.puff(plus(Player.p, [(Math.random() - 0.5) * 2.2, 0.2, 1.2]), 1.7);
+    }
+    if (this.d > s.b + CHUTE.r2 * 0.6 && this.d < s.b + 175 && this.speed > 43) this.speed = damp(this.speed, 42, 1.3, dt);      // 次の急カーブまでに、ふつうの速さへもどる
+    const edge = s.a + CHUTE.r1 - 6, foot = s.b + CHUTE.r2 * 0.75;
+    if (was <= edge && this.d > edge && !this.air) { this.air = true; this.vh = -Gorge.fall(this.d) * this.pace + 6; Sound.whoosh(1); G.addShake(0.3); }      // 落ちこむ所で、ふわりと浮く
+    if (was <= foot && this.d > foot) { this.crouch = 0.8; G.addShake(0.7); Sound.thud(1); for (let i = 0; i < 24; i++) this.puff(plus(Player.p, [(Math.random() - 0.5) * 6, Math.random() * 1.5, (Math.random() - 0.3) * 5]), 2.3); G.score += 800; G.sfx(`すべり切った!! 最高 ${Math.round(s.top * 3.6)}km/h`, 1.4); G.heal(8); }
+  },
+  tips() {
+    const s = Gorge.steep, T = Touch.on; if (s && !this.drop && !(this.whirl > 0) && !Game.dead) { if (this.d > s.a - 95 && this.d < s.a + 10) return '<b>激急斜面だ！</b>まっさかさまに、すべり落ちるぞ'; if (this.chute) return `<b>氷の柱をよけろ！</b>${T ? 'スティックの左右' : '← →'}で曲がり、${T ? '下' : '↓'}でブレーキ`; } return S0.tips.call(this);
+  },
+  // 落ちこむふちに立つ、赤い灯りの旗
+  drawGoal(t) {
+    S0.goal.call(this, t); const s = Gorge.steep; if (!s || this.d < s.a - 330 || this.d > s.a + 40) return;
+    for (let i = 0; i < 4; i++) { const d = s.a + 4 - i * 20; for (const e of [-1, 1]) { const p = Gorge.at(d, e * 11), k = 0.4 + 0.9 * Math.max(0, Math.sin(t * 9 + i * 0.9)); Dune.put('flagpole', p, Q.yaw(Gorge.yaw(d)), [e, 1, 1], { lit: 1, glow: 0.7 }); Cosmos.light(plus(p, [0, 3.45, 0]), 1.3, [1.7 * k, 0.28 * k, 0.06 * k]); } }
+  },
+}); }
