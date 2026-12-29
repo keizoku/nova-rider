@@ -1,5 +1,5 @@
 'use strict';
-// 宇宙。翼が開く戦闘機で自由に飛び回り、敵の編隊を撃ち落とす。レベルの数字は「第何波」にあたる。
+// 宇宙。戦闘機で自由に飛び回り、敵の編隊を撃ち落とす。レベルの数字は「第何波」にあたる。
 //   機体はいつも前へ進む。向きはマウスか矢印キー、スマホは左のスティック
 //   狙いは、照準の近くにいる敵へ少しだけ自動で合い、動く先を読んで撃つ
 //   敵の後ろを取るのが基本。まっすぐ向かって来る敵は同時に少しだけで（Space.turns）、ほかの敵は前を横切り、追われると逃げる
@@ -25,14 +25,14 @@ const CHASE = { near: 270, cone: 0.88, back: 0.55, gap: 58, swing: 430 };      /
 const VIOLET = [0.52, 0.30, 0.74], CRIMSON = [0.82, 0.14, 0.20], ROCK_GRAY = [[0.56, 0.52, 0.58], [0.48, 0.45, 0.54], [0.62, 0.55, 0.52]];
 
 const Space = {
-    cockpit: false, yaw: 0, pitch: 0, roll: 0, spin: 0, speed: 60, open: 0, energy: 100, score: 0, dirs: null,
+    cockpit: false, yaw: 0, pitch: 0, roll: 0, spin: 0, speed: 60, energy: 100, score: 0, dirs: null,
   foes: [], bolts: [], bits: [], booms: [], rocks: [], dust: [],
 
   // ---- 始める ----
   reset() {
     const P = Player, R = Math.random, F = SPACE.field;
     Object.assign(P, { p: [0, 0, 0], v: [0, 0, -SPACE.cruise], yaw: 0, pitch: 0 });
-    Object.assign(this, { yaw: 0, pitch: 0, roll: 0, spin: 0, speed: SPACE.cruise, open: 0, energy: 100, cool: 0, side: 1, loopT: -9, loopCool: 0, burst: 0, target: null, wait: 1.2, tip: 0, cam: null, say: 0, foes: [], bolts: [], bits: [], booms: [], squad: 0, left: 0, combo: 0, comboT: 0, tail: null, alarm: 0, hunt: 22, six: null, sixT: 0, swing: null, waves: 0 });
+    Object.assign(this, { yaw: 0, pitch: 0, roll: 0, spin: 0, speed: SPACE.cruise, energy: 100, cool: 0, side: 1, loopT: -9, loopCool: 0, burst: 0, target: null, wait: 1.2, tip: 0, cam: null, say: 0, foes: [], bolts: [], bits: [], booms: [], squad: 0, left: 0, combo: 0, comboT: 0, tail: null, alarm: 0, hunt: 22, six: null, sixT: 0, swing: null, waves: 0 });
     this.rocks = Array.from({ length: SPACE.rocks }, () => this.rock([(R() - 0.5) * 2 * F, (R() - 0.5) * F * 1.2, (R() - 0.5) * 2 * F])).filter((r) => V.len(r.p) > 90);
     this.dust = Array.from({ length: 70 }, () => [(R() - 0.5) * 180, (R() - 0.5) * 180, (R() - 0.5) * 180]);
     this.begin();
@@ -98,7 +98,6 @@ const Space = {
     this.speed = damp(this.speed, fast ? S.boost : hold, fast ? 3.5 : 1.8, dt);
     const f = this.looping() ? this.dir(this.yaw, this.pitch + this.loopT / S.loop * Math.PI * 2) : this.dir();
     P.v = f.map((x) => x * this.speed); for (let i = 0; i < 3; i++) P.p[i] += P.v[i] * dt;
-    this.open = damp(this.open, fast || Game.dead ? 0 : 1, 5, dt);      // 翼は、加速すると閉じ、戦う時は開く
     // 撃つ
     this.aim(); this.cool -= dt; this.energy = Math.min(100, this.energy + (c.fire ? S.cool * 0.35 : S.regen) * dt);
     if (c.fire && this.cool <= 0 && !this.looping() && !Game.dead) { if (this.energy > S.heat) this.shoot(); else { this.cool = 0.5; Sound.empty(); } }
@@ -154,7 +153,7 @@ const Space = {
     const P = Player.p, S = SPACE, q = this.turnTo(this.yaw, this.pitch, this.roll), T = this.target; this.cool = S.fire; this.energy -= S.heat; this.side = -this.side;
     let to = this.dir(Player.yaw, Player.pitch).map((x, i) => P[i] + x * 400);
     if (T) { const t = V.len(T.p.map((x, i) => x - P[i])) / (S.bolt + this.speed); to = T.p.map((x, i) => x + T.f[i] * (T.sp || 0) * t); }
-    for (const h of [0.5, -0.9]) { const g = Q.rot(q, [this.side * (3.6 - Math.abs(h) * 0.3), h * 1.2, -2]), o = P.map((x, i) => x + g[i]), d = V.norm(to.map((x, i) => x - o[i])); this.bolts.push({ p: o, v: d.map((x) => x * (S.bolt + this.speed)), t: 0, life: S.range / S.bolt, mine: true }); }
+    for (const h of [2.05, 3.05]) { const g = Q.rot(q, [this.side * h, -0.4, -1]), o = P.map((x, i) => x + g[i]), d = V.norm(to.map((x, i) => x - o[i])); this.bolts.push({ p: o, v: d.map((x) => x * (S.bolt + this.speed)), t: 0, life: S.range / S.bolt, mine: true }); }
     Sound.tone(0.075, 1500, 260, 0.11, 'square'); Sound.burst(0.1, 3200, 900, 0.06);
   },
 
@@ -284,14 +283,13 @@ const Space = {
       if (near < best && b.t < 0.7) { best = near; Cosmos.blast = { p: b.p, c: [9, 4.6, 1.8].map((x) => x * (1 - b.t / 0.7) * b.r / 5) }; }
     }
   },
-  // 自分の戦闘機。扇のように3枚ずつ開く、鳥のつばさ
+  // 自分の戦闘機
   ship(t) {
-    const P = Player, pitch = this.pitch + (this.looping() ? this.loopT / SPACE.loop * Math.PI * 2 : 0), q = this.turnTo(this.yaw, pitch, this.roll + (Game.dead ? Game.deadT * 5 : 0)), o = { self: true, seed: 1.7, flash: Game.inv > 0 && Math.sin(t * 60) > 0 ? 0.25 : 0 }, k = this.open;
+    const P = Player, pitch = this.pitch + (this.looping() ? this.loopT / SPACE.loop * Math.PI * 2 : 0), q = this.turnTo(this.yaw, pitch, this.roll + (Game.dead ? Game.deadT * 5 : 0)), o = { self: true, seed: 1.7, flash: Game.inv > 0 && Math.sin(t * 60) > 0 ? 0.25 : 0 };
     const at = (v) => { const w = Q.rot(q, v); return P.p.map((x, i) => x + w[i]); }, back = Q.rot(q, [0, 0, 1]), glow = 0.85 + Math.sin(t * 43) * 0.08 + (this.fast ? 1.5 : 0);
     Cosmos.put('body', P.p, q, 1, { ...o, glow: 5 + glow * 5 });
     for (const s of [-1, 1]) {
-      for (let i = 0; i < 3; i++) { const a = s * (i - 1) * 0.42 * k, w = Q.mul([0, 0, Math.sin(a / 2), Math.cos(a / 2)], Q.yaw(-s * (0.28 + (1 - k) * 0.5))); Cosmos.put('wing' + i, at([0, (1 - i) * 0.03, 0.4]), Q.mul(q, w), [s, 1, 1], { ...o, seed: i * 3.1 + s }); }
-      const e = at([s * 0.92, -0.05, 3.0]), L = 0.4 + glow * 0.9; Cosmos.light(e, 0.6 + glow * 0.25, [0.25, 0.7, 1.5].map((x) => x * glow)); Cosmos.light(e.map((x, i) => x + back[i] * L * 0.85), 0.24, [0.35, 1.1, 2.6].map((x) => x * (0.4 + glow * 0.5)), 0, back.map((x) => x * L));
+      const e = at([s * JET[0], JET[1], JET[2]]), L = 0.4 + glow * 0.9; Cosmos.light(e, 0.6 + glow * 0.25, [0.25, 0.7, 1.5].map((x) => x * glow)); Cosmos.light(e.map((x, i) => x + back[i] * L * 0.85), 0.24, [0.35, 1.1, 2.6].map((x) => x * (0.4 + glow * 0.5)), 0, back.map((x) => x * L));
     }
   },
   foe(e, t) {

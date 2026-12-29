@@ -131,14 +131,14 @@ const Base = {
     if (party) for (const [x, zz, y] of [[-1.5, 4.0, -0.2], [2.9, 1.5, 1.0], [-3.3, 0.6, -1.2]]) man([x * (tall ? 0.75 : 1), 0, zz], y);
     // 窓の外。味方の艦隊と、行き交う戦闘機
     for (const [x, y, zz, s, w] of [[-46, 7, -120, 1.1, 0.5], [30, -9, -150, 1.2, 0.42], [92, 22, -240, 1.4, 0.55], [-120, -20, -300, 1.5, 0.45]]) { const p = [x, y + Math.sin(t * 0.2 + x) * 0.8, zz]; X.put('carrier', p, Q.yaw(w), s, { seed: 5 + s, r: 60 }); }
-    for (let i = 0; i < 3; i++) { const k = ((t * 0.055 + 0.1) % 1), p = [lerp(-90, 110, k) - i * 5, 4 + i * 3 + k * 9, -62 - i * 9 - k * 40], q = Space.turnTo(-Math.PI / 2 - 0.2, 0.05, 0.25); fighter(p, q, 0.3, 1.2, 2 + i, 0.8); }
+    for (let i = 0; i < 3; i++) { const k = ((t * 0.055 + 0.1) % 1), p = [lerp(-90, 110, k) - i * 5, 4 + i * 3 + k * 9, -62 - i * 9 - k * 40], q = Space.turnTo(-Math.PI / 2 - 0.2, 0.05, 0.25); fighter(p, q, 1.2, 2 + i, 0.8); }
     if (this.last?.id === 'op' && this.cheer > 0) for (let i = 0; i < 7; i++) { const k = (t * 0.42 + i * 0.29) % 1, n = Math.floor(t * 0.42 + i * 0.29) + i * 13, r = (m) => ((Math.sin(n * 91.7 + m * 37.3) * 43758.5) % 1 + 1) % 1, c = [(r(1) - 0.5) * 150, 6 + r(2) * 42, -95 - r(3) * 60], col = [[7, 3, 1], [1.2, 4, 7], [6, 1.4, 3], [2, 6, 2.4]][Math.floor(r(4) * 4)], g = 1 - Math.pow(1 - k, 3); if (k < 0.08) X.light(c, 12, col); for (let j = 0; j < 40; j++) { const y = 1 - 2 * (j + 0.5) / 40, u = Math.sqrt(1 - y * y), a = j * 2.4, d = [Math.cos(a) * u, y, Math.sin(a) * u]; X.light([c[0] + d[0] * g * 17, c[1] + d[1] * g * 17 - k * k * 6, c[2] + d[2] * g * 17], 0.25, col.map((x) => x * (1 - k) * (1 - k)), 0, d.map((x) => x * 1.1 * (1 - k))); } }
     X.frame({ p: eye, right, up, fwd, fov, focus: [0, 1, 0], near: 0.08, far: 6500 }, t); this.show(); for (const id of ['danger', 'lock', 'guide']) $(id).hidden = true; for (const el of $('behind').children) el.tagName === 'B' ? el.hidden = true : el.style.display = 'none';
   },
   // 星を1つ描く。暗いのは、まだ開いていない所。上の点は、クリアした難しさ
   star(m, i, t) {
     const X = Cosmos, { p, s, k } = this.spot(i), q = Q.mul([Math.sin(0.18), 0, 0, Math.cos(0.18)], Q.yaw(t * 0.25 + i)), r = Log.of(m.id);
-    if (m.id === 'space') { for (let j = 0; j < 3; j++) { const a = t * 0.5 + j * 2.094; fighter(plus(p, [Math.cos(a) * s * 0.62, Math.sin(a * 2 + j) * s * 0.14, Math.sin(a) * s * 0.62]), Space.turnTo(-a - Math.PI, 0.05, -0.5), 1, 0.5, 2 + j, s * 0.085); } }
+    if (m.id === 'space') { for (let j = 0; j < 3; j++) { const a = t * 0.5 + j * 2.094; fighter(plus(p, [Math.cos(a) * s * 0.62, Math.sin(a * 2 + j) * s * 0.14, Math.sin(a) * s * 0.62]), Space.turnTo(-a - Math.PI, 0.05, -0.5), 0.5, 2 + j, s * 0.085); } }
     else if (m.id === 'fort') { X.put('moon', p, q, s * 0.0092, { r: s, seed: 200, glow: 1.4 }); X.put('orbit', p, Q.mul(Q.yaw(0.5), [Math.sin(0.62), 0, 0, Math.cos(0.62)]), s * 0.0125, { r: s, seed: 101, glow: 0.9 }); }
     else if (m.id === 'sol') { const on = this.open(m) || this.story ? 1 : 0.25; X.put('moon', p, q, s * 0.0092, { r: s, seed: 200, glow: 3 * on }); X.light(p, s * 2.3, [1.0, 0.20, 0.04].map((x) => x * on)); X.light(p, s * 1.35, [1.9, 0.5, 0.1].map((x) => x * on)); }
     else { X.put('g_' + m.id, p, q, s, { r: s * 1.2, seed: -1 }); X.light(plus(p, V.norm(minus(p, G_EYE())), s * 1.1), s * 1.7, [0.05, 0.13, 0.19]); }

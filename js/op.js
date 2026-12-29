@@ -47,11 +47,11 @@ const Wing = {
   },
   draw(t) {
     if (!this.on || this.last !== Game.scene) return; const S = Game.scene, X = Cosmos;
-    for (const a of this.L) { const q = Space.turnTo(S.yaw, S.pitch, a.roll), g = 0.9 + Math.sin(t * 41 + a.t) * 0.08 + (S.fast ? 1.2 : 0); fighter(a.p, q, S.open, g, 4 + a.o[0]); }
+    for (const a of this.L) { const q = Space.turnTo(S.yaw, S.pitch, a.roll), g = 0.9 + Math.sin(t * 41 + a.t) * 0.08 + (S.fast ? 1.2 : 0); fighter(a.p, q, g, 4 + a.o[0]); }
   },
 };
 // 戦闘機を1機描く
-function fighter(p, q, open, glow, seed = 1, size = 1) {
+function fighter(p, q, glow, seed = 1, size = 1) {
   const X = Cosmos, at = (v) => plus(p, Q.rot(q, v.map((x) => x * size))), back = Q.rot(q, [0, 0, 1]); X.put('body', p, q, size, { seed, glow: 5 + glow * 5 });
-  for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) { const a = s * (i - 1) * 0.42 * open, w = Q.mul([0, 0, Math.sin(a / 2), Math.cos(a / 2)], Q.yaw(-s * (0.28 + (1 - open) * 0.5))); X.put('wing' + i, at([0, (1 - i) * 0.03, 0.4]), Q.mul(q, w), [s * size, size, size], { seed: seed + i * 3.1 }); } if (glow <= 0) continue; const e = at([s * 0.92, -0.05, 3.0]), L = (0.4 + glow * 0.9) * size; X.light(e, (0.6 + glow * 0.25) * size, [0.25, 0.7, 1.5].map((x) => x * glow)); X.light(plus(e, back, L * 0.85), 0.24 * size, [0.35, 1.1, 2.6].map((x) => x * (0.4 + glow * 0.5)), 0, back.map((x) => x * L)); }
+  for (const s of [-1, 1]) { if (glow <= 0) continue; const e = at([s * JET[0], JET[1], JET[2]]), L = (0.4 + glow * 0.9) * size; X.light(e, (0.6 + glow * 0.25) * size, [0.25, 0.7, 1.5].map((x) => x * glow)); X.light(plus(e, back, L * 0.85), 0.24 * size, [0.35, 1.1, 2.6].map((x) => x * (0.4 + glow * 0.5)), 0, back.map((x) => x * L)); }
 }

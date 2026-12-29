@@ -139,7 +139,7 @@ const Fortress = {
     P.yaw = clamp(P.yaw, -F.yaw, F.yaw); P.pitch = clamp(P.pitch, -F.pitch, F.pitch);
     const wy = this.pull ? 0 : P.yaw, wp = this.pull ? 1.0 : P.pitch - (this.K.round || this.K.open ? 0 : free * (z > 900 ? 0.12 : 0.2)), dy = (wy - this.yaw) * (1 - Math.exp(-7 * dt)); this.yaw += dy; this.pitch = damp(this.pitch, wp, this.pull ? 3.2 : 7, dt);
     this.spin = damp(this.spin, dy / dt, 8, dt); this.roll = damp(this.roll, clamp(this.yaw * 1.1 + this.spin * 0.45, -1.1, 1.1), 6, dt);
-    const fast = (c.boost || this.burst > 0) && !G.dead; this.fast = fast; this.speed = damp(this.speed, (fast ? F.boost : F.cruise) + (this.phase === 'flee' ? 26 : 0), fast ? 3.5 : 1.8, dt); this.open = damp(this.open, fast || G.dead ? 0 : 1, 5, dt);
+    const fast = (c.boost || this.burst > 0) && !G.dead; this.fast = fast; this.speed = damp(this.speed, (fast ? F.boost : F.cruise) + (this.phase === 'flee' ? 26 : 0), fast ? 3.5 : 1.8, dt);
     const f = this.dir(); this.rush = G.dead ? 0 : Math.max(0, z - 450) * F.rush; P.v = f.map((x) => x * (this.speed + this.rush)); for (let i = 0; i < 3; i++) { P.p[i] += P.v[i] * dt; if (this.cam) this.cam.p[i] += f[i] * this.rush * dt; }
     this.walls(free, dt);
     // 撃つ
@@ -271,7 +271,7 @@ const Fortress = {
   },
   // 上へ逃げ、外から爆発を眺める
   blow(dt) {
-    const P = Player, t = this.t, L = this.len, R = Math.random; this.open = damp(this.open, 0, 4, dt); this.fast = true;
+    const P = Player, t = this.t, L = this.len, R = Math.random; this.fast = true;
     if (!this.cut) {
       this.pitch = damp(this.pitch, 1.05, 3.4, dt); this.yaw = damp(this.yaw, 0, 4, dt); this.roll = damp(this.roll, 0, 4, dt); this.speed = damp(this.speed, 170, 2, dt); P.yaw = this.yaw; P.pitch = this.pitch; const f = this.dir(); P.v = f.map((x) => x * this.speed); for (let i = 0; i < 3; i++) P.p[i] += P.v[i] * dt;
       if (R() < dt * 22) this.boom([(R() - 0.5) * 60, -10 - R() * 20, P.p[2] - 60 + R() * 200], 6 + R() * 10); this.fade = clamp((t - 1.5) * 3.5, 0, 1);

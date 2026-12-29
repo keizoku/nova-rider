@@ -42,7 +42,7 @@ const Warp = {
     const x = clamp(k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + Touch.r, -1, 1), y = clamp(k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + Touch.f, -1, 1);
     G.time += dt; this.t += dt; this.tip += dt; G.inv = Math.max(G.inv, 0); G.stop = 0;
     if (input.jumpPressed) this.t = Math.max(this.t, this.leapt ? WARP.charge + WARP.tunnel : WARP.charge); input.jumpPressed = input.dashPressed = false;      // 先へ
-    P.yaw = this.yaw; P.pitch = this.pitch; this.pitch = damp(this.pitch, 0, 1.2, dt); this.open = damp(this.open, 0, 4, dt); this.fast = true; this.spin = 0;
+    P.yaw = this.yaw; P.pitch = this.pitch; this.pitch = damp(this.pitch, 0, 1.2, dt); this.fast = true; this.spin = 0;
     this.roll = damp(this.roll, this.leapt ? -x * -0.7 : 0, 4, dt); this.sway = [damp(this.sway[0], this.leapt ? x * 3.4 : 0, 3, dt), damp(this.sway[1], this.leapt ? y * 2 : 0, 3, dt)];
     const c = clamp(this.t / WARP.charge, 0, 1); this.speed = this.leapt ? 400 : lerp(this.speed, 90 + c * c * 240, 1 - Math.exp(-4 * dt)); const f = this.dir(); P.v = f.map((v) => v * this.speed); for (let i = 0; i < 3; i++) P.p[i] += P.v[i] * dt;
     if (!this.leapt && this.t >= WARP.charge) { this.leapt = true; this.rocks = []; this.dust = []; this.white = 0.8; this.lag = 55; Sound.leap(); G.addShake(0.8); }
