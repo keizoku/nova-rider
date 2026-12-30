@@ -28,7 +28,7 @@ Object.assign(Depot, {
 });
 const SpyOld = { reset: Spy.reset, tumble: Spy.tumble, rouse: Spy.rouse, shoot: Spy.shoot, hud: Spy.hud };
 Object.assign(Spy, {
-  words: { jump: '跳ぶ', eye: '目線', arrive: '敵の基地へ潜入。', unit: 'm', body: '体力', beam: '石', dash: '走る', still: true },
+  words: { jump: '跳ぶ', eye: '目線', arrive: '月の大要塞へ潜入。', unit: 'm', body: '体力', beam: '石', dash: '走る', still: true },
   reset(keep) { Object.assign(this, { box: null, nearBox: null, stones: HUSH.stones, stoneT: 0, pebbles: [], rings: [], shots: 0, armed: false, held: false, spotted: 0, dodged: 0, light: 1, guest: null }); SpyOld.reset.call(this, keep); },
   veiled() { return !!this.box || !!this.duct || !!this.lean || this.y > CLIMB.tall || this.hide || this.light < 1 - HUSH.dark && this.speed < 5; },
 

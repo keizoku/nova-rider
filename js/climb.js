@@ -15,7 +15,7 @@ Object.assign(Depot, {
   topAt(p) { return this.top(Math.floor(-p[2] / 2)); },
   // 足もとの高さが y の体を、それより高い物から押し出す
   slideAt(p, r, y) {
-    const [i, k] = this.cellOf(p); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { if (this.h(i + a, k + b) <= y + 0.32) continue; const c = this.at(i + a, k + b), x = p[0] - clamp(p[0], c[0] - 1, c[0] + 1), z = p[2] - clamp(p[2], c[2] - 1, c[2] + 1), l = Math.hypot(x, z); if (l >= r) continue; if (l > 1e-4) { p[0] += x / l * (r - l); p[2] += z / l * (r - l); } else { const X = p[0] - c[0], Z = p[2] - c[2]; if (Math.abs(X) > Math.abs(Z)) p[0] = c[0] + Math.sign(X || 1) * (1 + r); else p[2] = c[2] + Math.sign(Z || 1) * (1 + r); } }
+    const [i, k] = this.cellOf(p); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { { const q = this.h(i + a, k + b); if (q <= y + 0.32 && !(this.big && q === CITADEL.pit)) continue; } const c = this.at(i + a, k + b), x = p[0] - clamp(p[0], c[0] - 1, c[0] + 1), z = p[2] - clamp(p[2], c[2] - 1, c[2] + 1), l = Math.hypot(x, z); if (l >= r) continue; if (l > 1e-4) { p[0] += x / l * (r - l); p[2] += z / l * (r - l); } else { const X = p[0] - c[0], Z = p[2] - c[2]; if (Math.abs(X) > Math.abs(Z)) p[0] = c[0] + Math.sign(X || 1) * (1 + r); else p[2] = c[2] + Math.sign(Z || 1) * (1 + r); } }
   },
   // 足もとの面の高さ
   ground(p, y) { let m = 0; for (const [a, b] of [[0, 0], [0.24, 0], [-0.24, 0], [0, 0.24], [0, -0.24]]) { const h = this.over([p[0] + a, 0, p[2] + b]); if (h <= y + 0.33 && h > m) m = h; } return m; },
@@ -48,7 +48,7 @@ Object.assign(Spy, {
     const up = this.ledge(H, CLIMB.reach); if (up) return ['up', '登る', up]; const roll = !D.sky && (this.armed || D.beams.some((b) => b.live && Math.abs(D.at(b.i, b.k)[2] - P.p[2]) < 4.5 && Math.abs(D.at(b.i, b.k)[0] - P.p[0]) < 1.5)); return roll ? ['roll', '転がる'] : ['jump', '跳ぶ'];
   },
   // 目の前の、手の届く段
-  ledge(H, reach) { const p = Player.p, D = Depot; for (const s of [0.55, 0.85]) { const q = plus(p, H, s), c = D.cellOf(q), h = D.h(...c), dy = h - this.y; if (dy < 0.4) continue; if (dy > reach || h >= 9 && !D.inSpire(...c) || D.doorAt.has(c[1] * DEPOT.W + c[0]) || h === DEPOT.locker || D.top(c[1]) - h < 1.7 || D.drums.some((o) => !o.gone && o.i === c[0] && o.k === c[1])) return null; const m = D.at(...c), t = [clamp(q[0] + H[0] * 0.25, m[0] - 0.62, m[0] + 0.62), h, clamp(q[2] + H[2] * 0.25, m[2] - 0.62, m[2] + 0.62)]; return { to: t, h }; } return null; },
+  ledge(H, reach) { const p = Player.p, D = Depot; for (const s of [0.55, 0.85]) { const q = plus(p, H, s), c = D.cellOf(q), h = D.h(...c), dy = h - this.y; if (dy < 0.4 || D.big && h === CITADEL.pit) continue; if (dy > reach || h >= 9 && !D.inSpire(...c) || D.doorAt.has(c[1] * DEPOT.W + c[0]) || h === DEPOT.locker || D.top(c[1]) - h < 1.7 || D.drums.some((o) => !o.gone && o.i === c[0] && o.k === c[1])) return null; const m = D.at(...c), t = [clamp(q[0] + H[0] * 0.25, m[0] - 0.62, m[0] + 0.62), h, clamp(q[2] + H[2] * 0.25, m[2] - 0.62, m[2] + 0.62)]; return { to: t, h }; } return null; },
   tumble(c) {
     if (Game.dead) return; const [k, , o, e] = this.able(), P = Player; if (k === 'box' || k === 'out' || k === 'roll') { ClimbOld.tumble.call(this, c); return; }
     if (k === 'drop') { this.climb = null; this.air = true; this.vy = 0; return; }
