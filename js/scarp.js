@@ -2,7 +2,7 @@
 // 荒野の後半。崖のような超急斜面を駆け下りて、広い砂の盆地へ出る
 //   Gorge.scarp = { a, b, … }。a から r1 かけて急に落ちこみ、b から r2 かけて平らにもどる。Gorge.basin = { a, b } は、谷が大きく開ける所
 //   Gorge.ant = { d, u, r, deep } は、砂がすり鉢にくぼむ所（js/sting.js のアリ地獄）。どれも SAND_GLSL と同じ形
-const SCARP = { k: 1.5, r1: 26, r2: 62, len: 165, cruise: 35, boost: 42, slow: 27, after: 95, basin: 540, home: 165, wide: 72, flat: 0.45, brake: 62, hurt: 14 };
+const SCARP = { k: 1.5, r1: 26, r2: 62, len: 165, cruise: 35, boost: 42, slow: 27, after: 95, basin: 400, home: 165, wide: 72, flat: 0.45, brake: 62, hurt: 14 };
 const SAND_GLSL = frostSwap(DUNE_GLSL, [
   ['float cxAt(float d){', `uniform vec3 uScarp; uniform vec2 uBasin; uniform vec4 uAnt;
 float runOut(float x, float r){ float t = x/r; return x<=0.0?0.0:x<r?r*(t*t*t-t*t*t*t*0.5):x-r*0.5; }
@@ -110,3 +110,5 @@ Object.assign(Strider, {
   },
   hud() { S0.hud.call(this); const k = this === Strider ? Gorge.drop(this.d) : 0; if (k > 0.02) $('spd').textContent = Math.round(this.speed * Math.hypot(1, k) * 3.6); },
 }); }
+// 斜面とふもとには、大きな骨を置かない
+{ const sight = Dune.sight; Dune.sight = function (d) { const s = Gorge.sandy() && Gorge.scarp; return sight.call(this, d) || !!s && d > s.a - 45 && d < s.b + 110; }; }
