@@ -151,7 +151,7 @@ const City = {
     for (const b of this.bolts) { b.t += dt; if (b.mine) { const e = this.foes.find((e) => e.hp > 0 && close(b, this.mid(e), e.r)); if (e) { b.t = 99; e.hp--; e.flash = 0.08; this.spark(b.p, 5, 6); if (e.hp <= 0) this.down(e, 100); else Sound.clank(); } } else if (close(b, this.chest(), lerp(0.5, 0.36, this.duck))) { b.t = 99; this.hurt(b.damage, this.chest()); }
       b.p = plus(b.p, b.v, dt); if (b.t > 50) continue; const q = Metro.locate(b.p, this.at), g = Ways.frame(q.s); const fl = Ways.floor(q.s); if (b.p[1] < fl - 0.3 || b.p[1] < fl + 9 && (q.u < -g.L || q.u > g.R) || !b.mine && this.things.some((o) => o.hw && Math.abs(o.s - q.s) < 1.3 && Math.abs(o.u - q.u) < o.hw && b.p[1] < fl + 2.4)) { this.spark(b.p, 3, 5); b.t = 99; } } this.bolts = this.bolts.filter((b) => b.t <= b.life);
   },
-  land(dt) { if (this.clear < 2.7) this.shipY = damp(this.shipY, 70, 0.55, dt); if ((this.clear -= dt) > 0) return; this.clear = 0; this.on = false; Town.last = ''; Game.next(); },
+  land(dt) { if (this.clear < 2.7) this.shipY = damp(this.shipY, 70, 0.55, dt); if ((this.clear -= dt) > 0) return; this.clear = 0; this.on = false; Town.last = ''; Town.led = false; Game.next(); },
 
   // ---- 描く ----
   // 走る足。1めぐりの中の [前後, 高さ]。けり上げ、ひざを前へ出し、かかとから着く
@@ -172,8 +172,8 @@ const City = {
     const fov = ((tall ? 82 : 64) + c.fov * (G.calm ? 4 : 9)) * Math.PI / 180; G.cam = { eye, right, up, fwd, ty: Math.tan(fov / 2), tx: Math.tan(fov / 2) * wide };
     X.begin(); M.items.length = 0; const blink = G.inv > 0 && !G.dead && Math.sin(t * 50) > 0.3 ? 0.35 : 0, gone = this.clear && this.clear < 2.7, bank = clamp(-this.vu * 0.03 + this.spin * 0.12, -0.25, 0.25);
     if (!gone) {
-      if (G.dead) { const k = Math.min(1, G.deadT / 0.5), a = k * k, q = Q.mul(Q.yaw(this.yaw), Space.turnTo(0, -a * 1.45, 0)), pel = plus(P.p, [0, lerp(0.94, 0.17, a), 0]), at = (v) => plus(pel, Q.rot(q, v)); Swinger.figure('hero', pel, q, { to: M, size: 1 / VINE.size, L: at([-0.42, 0.75, -0.15]), R: at([0.45, 0.6, -0.12]), hintL: [-0.8, 0, 0.3], hintR: [0.8, 0, 0.3], legL: [-0.14, -0.88, 0.05], legR: [0.16, -0.84, -0.08] }, { glow: 1 }); }
-      else if (c.back > 0.35) this.runner('hero', P.p, this.yaw, this.stride, { k: this.duck, air: this.air, stag: this.stag, bank, gun: this.aimT > 0 ? this.aimDir() : null, kick: this.recoil, flash: blink });
+      if (G.dead) { const k = Math.min(1, G.deadT / 0.5), a = k * k, q = Q.mul(Q.yaw(this.yaw), Space.turnTo(0, -a * 1.45, 0)), pel = plus(P.p, [0, lerp(0.94, 0.17, a), 0]), at = (v) => plus(pel, Q.rot(q, v)); Swinger.figure(this.guise, pel, q, { to: M, size: 1 / VINE.size, L: at([-0.42, 0.75, -0.15]), R: at([0.45, 0.6, -0.12]), hintL: [-0.8, 0, 0.3], hintR: [0.8, 0, 0.3], legL: [-0.14, -0.88, 0.05], legR: [0.16, -0.84, -0.08] }, { glow: 1 }); }
+      else if (c.back > 0.35) this.runner(this.guise, P.p, this.yaw, this.stride, { k: this.duck, air: this.air, stag: this.stag, bank, gun: this.aimT > 0 ? this.aimDir() : null, kick: this.recoil, flash: blink });
       const n = this.trail[0] || { s: this.at, u: this.u, y: 0, d: 0, f: this.yaw }, ns = Math.min(n.s, this.at - (G.dead ? 1.2 : this.clear ? 1.7 : 0.8)), g = Ways.frame(ns), np = Ways.at(ns, clamp(n.u + this.sideN * 1.5, -g.L + 0.7, g.R - 0.7), n.y); this.ninaAt = [ns, clamp(n.u + this.sideN * 1.5, -g.L + 0.7, g.R - 0.7), n.y]; if (c.back > 0.35 && (!this.clear || true)) this.runner('nina', np, n.f, this.speed > 1 ? this.stride + 0.45 : 0.5, { size: 0.95, k: n.d, air: n.y > 0.12, bank });
     }
     for (const e of this.foes) {

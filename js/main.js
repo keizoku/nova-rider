@@ -74,7 +74,8 @@ const Game = {
 
   // stage 面から始める。keep なら得点と撃破数を引き継ぐ（やられた後のやりなおし）
   start(stage, keep = false) {
-    if (this.mode === 'town') Photo.load();      // 夜の町の終わりに走る街の、壁と道の写真を先に読んでおく
+    if (!keep) this.daybreak();
+    if (this.mode === 'town' || this.mode === 'op') Photo.load();      // 夜の町の終わりに走る街の、壁と道の写真を先に読んでおく
     this.stage = stage; this.homeward = false; this.tries = keep ? this.tries + 1 : 0; if (!keep) { this.clock = this.harm = this.told = 0; this.onward = false; }
     if (!keep) { this.score = this.kills = 0; Speeder.far = Strider.gone = Swinger.trek = Spy.gone = Rail.gone = Sled.gone = Diver.gone = Turret.held = Giant.gone = Mine.gone = Town.gone = City.gone = 0; }
     Object.assign(this, { hp: 100, inv: 0, dead: false, deadT: 0, trip: 0, shake: 0, stop: 0, intro: true }); Warp.out = Warp.white = 0;
@@ -83,9 +84,9 @@ const Game = {
     this.enter(keep);
   },
   enter(keep) {
-    this.scene = MODES[this.mode].scene(this.stage); if (!keep) City.on = false; if (this.scene === Town && City.on) this.scene = City; this.locked = null; this._guide = '';
+    this.scene = MODES[this.mode].scene(this.stage); if (!keep) City.on = false; if (this.scene === Town && City.on) this.scene = City; if (this.scene === Town && !Town.led) this.scene = Quarter; this.locked = null; this._guide = '';
     input.jumpPressed = input.dashPressed = false;
-    $('grip').hidden = true; document.body.classList.remove('gripping'); this.scene.reset(keep); labels();
+    $('grip').hidden = true; document.body.classList.remove('gripping'); this.scene.reset(keep); labels(); if (this.scene !== Quarter) { $('town').hidden = $('ask').hidden = true; document.body.classList.remove('asking'); }
   },
   // 面を終えた。作戦で場面が変わる時は true を返し、画面が白くなっている間に入れ替える
   next() {
@@ -102,8 +103,9 @@ const Game = {
     return true;
   },
   leap() { const from = this.scene; this.scene = Warp; this.locked = null; this._guide = ''; Warp.reset(from); labels(); },
+  daybreak() { City.on = Town.led = false; Quarter.case = null; },      // 夜の町は、昼の聞き込みから
   // 大作戦で、会話を終えて出撃する
-  sally() { this.told = this.stage; const to = MODES.op.scene(this.stage); this.jump = !to.ground; if (this.jump) this.leap(); else { this.enter(true); this.trip = 0.5; this.banner(this.label(), this.scene.words.arrive + this.news()); } },
+  sally() { this.daybreak(); this.told = this.stage; const to = MODES.op.scene(this.stage); this.jump = !to.ground; if (this.jump) this.leap(); else { this.enter(true); this.trip = 0.5; this.banner(this.label(), this.scene.words.arrive + this.news()); } },
   // 星図から出撃する。id はミッション、lv は難しさ（0〜2）
   launch(id, lv) {
     this.sortie = { id, lv }; this.mode = 'base'; this.stage = LEVELS[lv].wave; Object.assign(this, { score: 0, kills: 0, harm: 0, clock: 0, tries: 0, hp: 100, dead: false, shake: 0 });
@@ -121,7 +123,8 @@ const Game = {
     if (this.scene === Speeder) return n === 1 ? '森を駆け抜けろ！ めざすは、森の出口' : '追っ手をかわして、森の出口へ';
     if (this.scene === Strider) return n % 3 === 0 ? (n % 6 ? '途中で砲車が来る！ 谷の向こうの通信塔へ' : '途中で大型が来る！ 谷の向こうの通信塔へ') : n === 1 ? '鳥を駆って谷を抜けろ！ めざすは通信塔' : '追っ手をかわして、谷の向こうの通信塔へ';
     if (this.scene === Swinger) return n % 3 === 0 ? '川に大蛇がいる！ 木の上の隠れ家へ' : n === 1 ? 'つるから枝へ飛び移り、木の上の隠れ家へ' : '兵をかわして、木の上の隠れ家へ';
-    if (this.scene === Town) return n === 1 ? '人質が、市場の牢にとらわれている。助け出して、いっしょに町を脱出しろ' : '見回りと探照灯が増えている。屋根と影を使え';
+    if (this.scene === Quarter) return n === 1 ? '町の人になりすまして話を聞き、ニナのいる牢をさがせ' : '見回りが増えている。話を聞いて、ニナのいる牢をさがせ';
+    if (this.scene === Town) return 'ニナといっしょに、屋根づたいに町を脱出しろ';
     if (this.scene === City) return `ニナと走りぬけろ。${City.pl.goal}に、迎えの船が降りる`;
     if (this.scene === Mine) return n === 1 ? '頭の灯りをたよりに奥へ。トロッコを見つけて逃げろ' : '地底人が増えている。トロッコで逃げきれ';
     if (this.scene === Giant) return n === 1 ? '光る関節を2つこわし、倒れたら登って動力を撃て' : 'さらに頑丈な巨大兵器だ。関節をこわして登れ';
@@ -178,7 +181,7 @@ let everPlayed = false, freeLook = false, everLocked = false, drag = false, last
 function labels() {
   document.body.classList.toggle('ducks', !!Game.scene.words.duck); $('reticle').style.opacity = ''; Rear.label(); document.querySelector('#touch .jump').textContent = Game.scene.words.jump; document.querySelector('#touch .dash').textContent = Game.scene.words.dash || '加速';
   $('read').firstElementChild.style.display = Game.scene.words.still ? 'none' : '';
-  $('eye').textContent = Game.scene.cockpit ? 'うしろ' : Game.scene.words.eye; $('body').textContent = Game.scene.words.body || '機体'; $('beam').textContent = Game.scene.words.beam || 'ビーム'; if (Game.scene !== Spy && Game.scene !== Town) $('veil').hidden = true;
+  $('eye').textContent = Game.scene.cockpit ? 'うしろ' : Game.scene.words.eye; $('body').textContent = Game.scene.words.body || '機体'; $('beam').textContent = Game.scene.words.beam || 'ビーム'; if (Game.scene !== Spy && Game.scene !== Town && Game.scene !== Quarter) $('veil').hidden = true;
 }
 function play() {
   if (Game.dead) Game.start(Game.stage, true); else if (!everPlayed) Game.start(Game.stage);
@@ -241,7 +244,7 @@ function choose(mode) {
   Game.sortie = null; Game.mode = mode; store.set('mode', mode); store.set('menu', '2'); if (mode !== 'op') store.set('solo', mode); everPlayed = false;
   if (mode === 'op' && !Saga.get().n) Saga.fresh(1); Game.start(mode === 'op' ? Saga.get().n : 1); menuText();
 }
-const kind = (scene) => scene === Fortress ? 'fort' : scene === Space ? 'space' : scene === Strider ? 'bird' : scene === Swinger ? 'vine' : scene === Spy ? 'spy' : scene === Rail ? 'rail' : scene === Sled ? 'sled' : scene === Diver ? 'diver' : scene === Turret ? 'turret' : scene === Giant ? 'giant' : scene === Mine ? 'mine' : scene === Town || scene === City ? 'town' : 'forest';
+const kind = (scene) => scene === Fortress ? 'fort' : scene === Space ? 'space' : scene === Strider ? 'bird' : scene === Swinger ? 'vine' : scene === Spy ? 'spy' : scene === Rail ? 'rail' : scene === Sled ? 'sled' : scene === Diver ? 'diver' : scene === Turret ? 'turret' : scene === Giant ? 'giant' : scene === Mine ? 'mine' : scene === Town || scene === Quarter || scene === City ? 'town' : 'forest';
 function lookBy(dx, dy, k) {
   Player.yaw -= dx * k * Game.sens;
   Player.pitch = clamp(Player.pitch - dy * k * Game.sens, -1.55, 1.55);
@@ -290,7 +293,7 @@ function loop(now) {
 
 function boot() {
   const was = store.get('menu', '') === '2' ? store.get('mode', '') : '';      // 初めて開いた時は、大作戦から
-  City.cockpit = store.get('runner', '0') === '1'; Town.cockpit = store.get('eyes', '0') === '1'; Mine.cockpit = store.get('miner', '0') === '1'; Space.cockpit = store.get('cockpit', '0') === '1'; Speeder.cockpit = store.get('handle', '0') === '1'; Strider.cockpit = store.get('saddle', '0') === '1'; Swinger.cockpit = store.get('climber', '0') === '1'; Spy.cockpit = store.get('eyes', '0') === '1'; Rail.cockpit = store.get('roof', '0') === '1'; Sled.cockpit = store.get('sled', '0') === '1'; Diver.cockpit = store.get('diver', '0') === '1'; Turret.cockpit = store.get('turret', '0') === '1'; Giant.cockpit = store.get('giant', '0') === '1';
+  City.cockpit = store.get('runner', '0') === '1'; Town.cockpit = Quarter.cockpit = store.get('eyes', '0') === '1'; Mine.cockpit = store.get('miner', '0') === '1'; Space.cockpit = store.get('cockpit', '0') === '1'; Speeder.cockpit = store.get('handle', '0') === '1'; Strider.cockpit = store.get('saddle', '0') === '1'; Swinger.cockpit = store.get('climber', '0') === '1'; Spy.cockpit = store.get('eyes', '0') === '1'; Rail.cockpit = store.get('roof', '0') === '1'; Sled.cockpit = store.get('sled', '0') === '1'; Diver.cockpit = store.get('diver', '0') === '1'; Turret.cockpit = store.get('turret', '0') === '1'; Giant.cockpit = store.get('giant', '0') === '1';
   choose($('modes').querySelector(`[data-m="${/^\w+$/.test(was) ? was : 'op'}"]`) ? was : 'op');
   try { if (!Render.init($('view'))) throw new Error('WebGL2 を使えません'); }
   catch (e) { console.error(e); $('note').textContent = 'このブラウザでは3D表示を使えません。最新の Chrome か Safari で開いてください。'; $('go').disabled = true; return; }

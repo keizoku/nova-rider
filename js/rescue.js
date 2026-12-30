@@ -81,7 +81,7 @@ Object.assign(Town, {
   },
   drawTown(t, spots, eye) {
     HostOld.drawTown.call(this, t, spots, eye); const D = Depot, C = D.cage, X = Cosmos, N = this.nina; if (!C || !N || this.run !== null || this.come !== null) return;
-    if (Math.abs(C.p[2] - eye[2]) < 60) {
+    if (!C.off && Math.abs(C.p[2] - eye[2]) < 60) {
       const g = Q.yaw(C.yaw), side = Q.rot(g, [-0.92, 0, -0.92]); D.put('cageBox', C.p, g, 1); D.put('cageDoor', plus(C.p, side), Q.yaw(C.yaw + smooth(0, 1, C.open) * 2.0), 1); if (this.sunk < 1) for (const [i, k] of D.fence) { const p = D.at(i, k); D.put('fenceT', [p[0], -3.3 * this.sunk * this.sunk, p[2] + 0.5], [0, 0, 0, 1], 1); }
       if (!this.freed) { const k = 0.6 + 0.4 * Math.sin(t * 4); X.light([C.p[0], 8.5, C.p[2]], 0.13, [1.5 * k, 0.85 * k, 0.12 * k], 0, [0, 5.6, 0]); X.light(plus(plus(C.p, [0, 1.4, 0]), C.f, 1.05), 0.5 + 0.2 * k, [0.16, 0.09, 0.015]); }
     }

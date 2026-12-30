@@ -1,7 +1,7 @@
 'use strict';
-// 大作戦。7つの章で1本の物語。章の前とあとに、旗艦の艦橋で仲間と話す（Tale）。戦う場面は、これまでのミッションを短くして使う（Game.short）
+// 大作戦。8つの章で1本の物語。章の前とあとに、旗艦の艦橋で仲間と話す（Tale）。戦う場面は、これまでのミッションを短くして使う（Game.short）
 //   章の順番と会話は CHAPTERS、進みぐあいの記録は Saga。最後の要塞「黒い太陽」は js/op.js
-const WHO = { cmd: 'ハルカ司令', kai: 'カイ', pico: 'ピコ', mio: 'ミオ博士', volg: 'ヴォルグ総帥' };
+const WHO = { cmd: 'ハルカ司令', kai: 'カイ', pico: 'ピコ', mio: 'ミオ博士', volg: 'ヴォルグ総帥', nina: 'ニナ' };
 const CHAPTERS = [
   { id: 'space', title: '封鎖線を破れ', scene: () => Space, wave: 2, say: '敵の編隊を撃ち落とせ。カイたちが左右につく',
     pre: [['cmd', '目を覚ませ、新人。敵の艦隊が、この星の空をふさいだ。'], ['cmd', '町の人たちを逃がす船が出られない。戦闘機で道を開けてくれ。'], ['kai', 'おれはカイ。となりを飛ぶよ。初めての出撃でも、心配いらない！']],
@@ -11,13 +11,16 @@ const CHAPTERS = [
     post: [['kai', '助かった……来てくれると思ってたよ。'], ['kai', '敵の通信機を拾ったんだ。月の基地で、何かとんでもない物を動かす気らしい。']] },
   { id: 'spy', title: '月の大要塞へ忍びこめ', scene: () => Spy, wave: 1, say: 'まず、案内の端末で計画のありかを調べろ',
     pre: [['cmd', '敵の計画は、月の地下に広がる大要塞のどこかにある。発着場の端末で、まず場所を調べるんだ。'], ['cmd', '大きな部隊では気づかれる。きみひとりで行ってもらう。銃は最後の手段だ。'], ['pico', '物かげ、暗がり、ロッカー。隠れてやり過ごせば、だいじょうぶ。たぶん、ですけど。']],
-    post: [['pico', 'データを読みます……「黒い太陽」。星の光を吸いつくす、巨大な要塞です！'], ['volg', '見たな、NOVA 隊。ならば教えてやろう。次に消えるのは、おまえたちの太陽だ。'], ['cmd', 'ヴォルグ総帥……！ 急ごう。要塞の炉心へ運ぶ燃料が、列車で動いている。']] },
-  { id: 'rail', title: '暴走列車を止めろ', scene: () => Rail, wave: 1, say: '屋根を走って先頭へ。燃料の列車を止めろ',
-    pre: [['cmd', '列車が着けば、「黒い太陽」はすぐに動き出す。止めれば時間がかせげる。'], ['kai', '最後尾の屋根に降ろすよ。先頭の機関車まで走れ！'], ['pico', '鉄の門が来たら、伏せてください！']],
-    post: [['kai', '止まった！ すごいぞ！'], ['pico', 'でも、迎えの船が撃たれました！ 荒野に不時着します、つかまって！']] },
+    post: [['pico', 'データを読みます……「黒い太陽」。星の光を吸いつくす、巨大な要塞です！'], ['volg', '見たな、NOVA 隊。ならば教えてやろう。次に消えるのは、おまえたちの太陽だ。'], ['cmd', 'ヴォルグ総帥……！ 急ごう。要塞の設計図が、列車で運ばれている。']] },
+  { id: 'rail', title: '列車の中の設計図', scene: () => Rail, wave: 1, say: '屋根を走って先頭へ。「黒い太陽」の設計図を奪え',
+    pre: [['cmd', '設計図があれば、「黒い太陽」の弱い所が分かる。積んであるのは、先頭の車両だ。'], ['kai', '最後尾の屋根に降ろすよ。先頭の機関車まで走れ！'], ['pico', '鉄の門が来たら、伏せてください！']],
+    post: [['kai', '間に合った……。あの列車、橋の先へ落ちていったぞ。'], ['pico', '設計図は手に入りました。でも、暗号です。わたしでは読めません。'], ['cmd', '読めるのは、通信士のニナだけだ。だが、ニナは町で敵につかまっている。']] },
+  { id: 'town', title: '町のどこかに', scene: () => Town, wave: 1, say: '町の人になりすまし、ニナのいる牢をさがせ',
+    pre: [['cmd', '町には「潜入者に気をつけろ」という通達が出ている。その服では、すぐに見つかる。'], ['kai', '町の人の服と、かばんを用意したよ。おお、似合うじゃないか。'], ['pico', '人の兵隊は、うまく答えればごまかせます。でも、ロボットは顔を覚えています。近づかないで！'], ['cmd', '昼のうちに話を聞いて、牢の場所をつきとめろ。助け出すのは、夜だ。']],
+    post: [['nina', '来てくれて、ありがとう。設計図を見せて。……うん、読めるわ。'], ['nina', '「黒い太陽」の弱い所は、中心の炉心。くわしいことは、設計したミオ博士が知っているはず。'], ['pico', 'うわっ、船が撃たれました！ 荒野に不時着します、つかまって！']] },
   { id: 'bird', title: '荒野の騎鳥', scene: () => Strider, wave: 2, say: '鳥を駆って、谷の向こうの通信塔をめざせ',
     pre: [['pico', '船は動きません。通信塔は谷の向こう。歩いたら3日かかります。'], ['kai', '谷の人たちが、鳥を貸してくれるって。……でかいな。乗れるか？'], ['cmd', '……こえるか……谷には敵の機械が……気をつけ……']],
-    post: [['cmd', '通信が戻った。ぶじでよかった。'], ['cmd', '朗報だ。「黒い太陽」を設計したミオ博士が、敵から逃げて、氷の星の研究所に隠れている。']] },
+    post: [['cmd', '通信が戻った。ぶじでよかった。'], ['cmd', '朗報だ。ニナが、ミオ博士の居場所をつきとめた。敵から逃げて、氷の星の研究所に隠れている。']] },
   { id: 'sled', title: '雪崩より速く', scene: () => Sled, wave: 2, say: 'ミサイルをそりに積んだ。雪崩より速く、ふもとの格納庫へ',
     pre: [['mio', 'わたしを探していたのは、あなたね。ありがとう。'], ['mio', 'あの要塞は、星を温める機械になるはずだった。ヴォルグが兵器に変えてしまったの。'], ['mio', '止める方法は1つ。この研究所に隠した、炉心を撃ちぬくミサイルよ。……待って、今の音は？'], ['pico', '雪崩です！ 山が全部、落ちてきます！'], ['kai', 'そりに積んで滑り降りろ！ ふもとで待ってる！']],
     post: [['kai', 'ふう……雪はもう、しばらく見たくない。'], ['mio', 'ミサイルは、戦闘機に積んだわ。いつでも飛べる！'], ['cmd', '準備はそろった。全機、発進！ めざすは「黒い太陽」だ。']] },
@@ -31,8 +34,9 @@ const OP = CHAPTERS;
 LANG.deep(WHO); LANG.deep(CHAPTERS.map((c) => [c, c.pre, c.post]));      // 英語の時は、せりふを先に英語にする
 const Saga = {
   d: null,
-  get() { if (!this.d) { let s = null; try { s = JSON.parse(store.get('saga', 'null')); } catch {} const k = (v, m = 1e9) => clamp(+v || 0, 0, m); s = s && typeof s === 'object' ? s : {}; if (s.v !== 2) { const to = [0, 1, 2, 3, 4, 5, 6, 6, 7, 7, 7, 7]; s.n = to[s.n | 0] || 0; s.top = to[s.top | 0] || 0; }      // 全11章だったころの記録は、新しい章の番号に直す
-    this.d = { n: Math.floor(k(s.n, OP.length)), top: Math.max(1, Math.floor(k(s.top, OP.length))), whole: !!s.whole, harm: k(s.harm), clock: k(s.clock), kills: k(s.kills), score: k(s.score), tries: k(s.tries), done: !!s.done, v: 2 }; } return this.d; },
+  get() { if (!this.d) { let s = null; try { s = JSON.parse(store.get('saga', 'null')); } catch {} const k = (v, m = 1e9) => clamp(+v || 0, 0, m); s = s && typeof s === 'object' ? s : {}; const raw = s.v; if (raw !== 2 && raw !== 3) { const to = [0, 1, 2, 3, 4, 5, 6, 6, 7, 7, 7, 7]; s.n = to[s.n | 0] || 0; s.top = to[s.top | 0] || 0; s.v = 2; } if (raw !== 3) for (const q of ['n', 'top']) if (s[q] >= 5) s[q]++;      // 第5章に、町の章が入った
+      // 全11章だったころの記録は、新しい章の番号に直す
+    this.d = { n: Math.floor(k(s.n, OP.length)), top: Math.max(1, Math.floor(k(s.top, OP.length))), whole: !!s.whole, harm: k(s.harm), clock: k(s.clock), kills: k(s.kills), score: k(s.score), tries: k(s.tries), done: !!s.done, v: 3 }; } return this.d; },
   put(o) { Object.assign(this.get(), o); store.set('saga', JSON.stringify(this.d)); },
   // いまの Game の数字を、この章の記録として残す
   keep() { const G = Game; this.put({ n: G.stage, top: Math.max(this.get().top, G.stage), harm: G.harm, clock: G.clock, kills: G.kills, score: G.score, tries: G.tries }); },
@@ -50,6 +54,7 @@ const FACES = (() => {
     kai: face('#5a3a1e', `<path d="M10 100C12 82 32 78 50 78S88 82 90 100Z" fill="#c8752a"/><path d="M38 78l12 10 12-10 4 6-16 16-16-16z" fill="#eee3d0"/>${head('#c98f63', '#a56f47')}<path d="M24 46C18 16 44 10 54 14C76 12 82 32 76 47C73 40 70 36 66 33C60 38 46 38 38 32C32 36 27 40 24 46Z" fill="#33201a"/><path d="M36 17l-6-7 12 4 4-8 6 8 10-5-3 9z" fill="#33201a"/>${eyes('#5a3014', 50, '#33201a')}<path d="M41 63q9 9 18 0z" fill="#fff" stroke="#83402c" stroke-width="1.8" stroke-linejoin="round"/><path d="M24 48q-2 16 14 21" stroke="#20262e" stroke-width="2.6" fill="none"/><rect x="20" y="42" width="8" height="14" rx="4" fill="#20262e"/><circle cx="39" cy="69" r="3" fill="#20262e"/>`),
     pico: face('#17464c', `<path d="M50 20V9" stroke="#8a98a2" stroke-width="3"/><circle cx="50" cy="8" r="4.5" fill="#ff9d3c"/><path d="M28 100C28 84 38 80 50 80S72 84 72 100Z" fill="#c9d2d6"/><rect x="17" y="21" width="66" height="54" rx="25" fill="#e9eef0"/><rect x="25" y="32" width="50" height="32" rx="15" fill="#0e1f29"/><ellipse cx="39" cy="47" rx="5" ry="7" fill="#6ff0ff"/><ellipse cx="61" cy="47" rx="5" ry="7" fill="#6ff0ff"/><path d="M45 56q5 4 10 0" stroke="#6ff0ff" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="14" cy="48" r="7" fill="#ff9d3c"/><circle cx="86" cy="48" r="7" fill="#ff9d3c"/>`),
     mio: face('#38305c', `<path d="M10 100C12 82 32 78 50 78S88 82 90 100Z" fill="#eef0f4"/><path d="M42 78l8 12 8-12v22H42z" fill="#4f7f78"/><circle cx="60" cy="15" r="11" fill="#5a2f22"/><path d="M23 62C14 18 86 18 77 62L72 70 28 70Z" fill="#4c271c"/>${head('#f0c8a8', '#d29f7e')}<path d="M24 50C16 14 84 12 76 50C70 43 60 38 53 31C46 38 32 43 24 50Z" fill="#5a2f22"/>${eyes('#2f6a4e', 51, '#4c271c')}<g fill="none" stroke="#e8b85a" stroke-width="2"><circle cx="38" cy="51" r="9"/><circle cx="62" cy="51" r="9"/><path d="M47 51h6"/></g><path d="M43 66q7 5 14 0" stroke="#b4584c" stroke-width="2.4" fill="none" stroke-linecap="round"/>`),
+    nina: face('#1f4a4a', `<path d="M10 100C12 82 32 78 50 78S88 82 90 100Z" fill="#2f9a94"/><path d="M40 78l10 9 10-9 3 5-13 13-13-13z" fill="#1d5f63"/><path d="M72 30C94 34 92 66 80 84C82 66 78 52 68 44Z" fill="#8a3a1c"/><path d="M24 58C18 16 82 16 76 58L72 64 28 64Z" fill="#93401f"/>${head('#eec3a2', '#cd9674')}<path d="M25 50C18 14 82 12 75 50C70 40 64 36 60 30C50 40 36 40 25 50Z" fill="#a84c25"/>${eyes('#2d5f7a', 51, '#6d2f17')}<path d="M43 65q7 6 14 0" stroke="#b4584c" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M23 48q0 14 13 20" stroke="#20262e" stroke-width="2.4" fill="none"/><rect x="19" y="42" width="8" height="13" rx="4" fill="#f2b04e"/><circle cx="37" cy="68" r="2.6" fill="#20262e"/>`),
     volg: face('#2a0a0c', `<path d="M4 100C8 78 28 72 50 72S92 78 96 100Z" fill="#17090c"/><path d="M50 4C84 6 86 50 78 84L50 96 22 84C14 50 16 6 50 4Z" fill="#241015"/><path d="M50 18C70 20 72 48 67 68L50 84 33 68C28 48 30 20 50 18Z" fill="#070406"/><path d="M50 26L64 40 61 64 50 76 39 64 36 40Z" fill="#5b5f68"/><path d="M50 26V76L39 64 36 40Z" fill="#757a84"/><path d="M38 46l10 5-9 2zM62 46l-10 5 9 2z" fill="#ff3a1e"/><path d="M46 62h8M46 66h8M47 70h6" stroke="#1a1416" stroke-width="1.6"/>`),
   };
 })();
@@ -81,7 +86,7 @@ const Tale = {
   update(dt) {
     const G = Game; dt = Math.min(dt, 0.1); G.time += dt; this.t += dt; this.fade = Math.max(0, this.fade - dt * 1.6); G.shake = Math.max(0, G.shake - dt); input.jumpPressed = input.dashPressed = false; this.pos = damp(this.pos, this.pos0, 5, dt); this.show(); Sound.update(0, 0); Music.step();
     if (this.end && (this.boomT -= dt) <= 0) { this.boomT = 0.6 + Math.random() * 0.8; Sound.explode(0.08); }
-    const l = this.line; if (l && !l.title && G.trip <= 0.5 && this.n < l[1].length) { const was = Math.floor(this.n); this.n = Math.min(l[1].length, this.n + dt * 42); if (!G.effects) this.n = l[1].length; if (Math.floor(this.n) !== was) { this.write(); if ((this.blip -= 1) <= 0) { this.blip = 2; const f = { cmd: 420, kai: 330, pico: 880, mio: 560, volg: 110 }[l[0]]; Sound.tone(0.025, f, f * 1.06, 0.04, l[0] === 'volg' ? 'sawtooth' : 'triangle'); } } }
+    const l = this.line; if (l && !l.title && G.trip <= 0.5 && this.n < l[1].length) { const was = Math.floor(this.n); this.n = Math.min(l[1].length, this.n + dt * 42); if (!G.effects) this.n = l[1].length; if (Math.floor(this.n) !== was) { this.write(); if ((this.blip -= 1) <= 0) { this.blip = 2; const f = { cmd: 420, kai: 330, pico: 880, mio: 560, volg: 110, nina: 610 }[l[0]]; Sound.tone(0.025, f, f * 1.06, 0.04, l[0] === 'volg' ? 'sawtooth' : 'triangle'); } } }
     if (this.go >= 0 && G.trip <= 0) { this.go += dt; this.zoom = soft(0, 0.9, this.go); if (this.go > 0.95 && this.go < 5) { this.go = 9; $('talk').hidden = true; document.body.classList.remove('atbase'); G.sally(); } }
   },
   init() {
