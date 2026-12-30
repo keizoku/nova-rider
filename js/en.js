@@ -1421,4 +1421,5 @@ WebGL2 を使えません => WebGL2 is not available
 来てくれて、ありがとう。設計図を見せて。……うん、読めるわ。 => Thank you for coming. Show me the plans. …Yes, I can read them.
 「黒い太陽」の弱い所は、中心の炉心。くわしいことは、設計したミオ博士が知っているはず。 => The Black Sun's weak spot is the core at its center. Dr. Mio, who designed it, should know the details.
 うわっ、船が撃たれました！ 荒野に不時着します、つかまって！ => Aah, the ship's been hit! We're coming down in the badlands. Hold on!
+第{}章「{}」 => Chapter $1: $2
 `);
