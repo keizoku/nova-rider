@@ -2,11 +2,12 @@
 // 荒野の後半。崖のような超急斜面を駆け下りて、広い砂の盆地へ出る
 //   Gorge.scarp = { a, b, … }。a から r1 かけて急に落ちこみ、b から r2 かけて平らにもどる。Gorge.basin = { a, b } は、谷が大きく開ける所
 //   Gorge.ant = { d, u, r, deep } は、砂がすり鉢にくぼむ所（js/pit.js）。どれも SAND_GLSL と同じ形
-const SCARP = { k: 1.5, r1: 26, r2: 62, len: 165, cruise: 35, boost: 42, slow: 27, after: 95, basin: 560, home: 165, wide: 72, flat: 0.45, brake: 62, hurt: 14 };
+const SCARP = { k: 1.5, r1: 26, r2: 62, len: 165, cruise: 35, boost: 42, slow: 27, after: 95, basin: 720, home: 165, wide: 72, flat: 0.45, brake: 62, hurt: 14 };
 const SAND_GLSL = frostSwap(DUNE_GLSL, [
-  ['float cxAt(float d){', `uniform vec3 uScarp; uniform vec2 uBasin; uniform vec4 uAnt;
+  ['float cxAt(float d){', `uniform vec3 uScarp, uDive[12]; uniform vec2 uBasin; uniform vec4 uAnt;
 float runOut(float x, float r){ float t = x/r; return x<=0.0?0.0:x<r?r*(t*t*t-t*t*t*t*0.5):x-r*0.5; }
-float scarpAt(float d){ return uScarp.y>0.0 ? uScarp.z*(runOut(d-uScarp.x,${SCARP.r1.toFixed(1)})-runOut(d-uScarp.y,${SCARP.r2.toFixed(1)})) : 0.0; }
+float diveAt(float d){ float y = 0.0; for(int i=0;i<12;i++){ vec3 v = uDive[i]; if(v.y<=0.0||d<=v.x) break; y += v.z*(runOut(d-v.x,36.0)-runOut(d-v.y,36.0)); } return y; }      // 列車の、地下へ落ちるトンネル（js/plunge.js）
+float scarpAt(float d){ return uScarp.y>0.0 ? uScarp.z*(runOut(d-uScarp.x,${SCARP.r1.toFixed(1)})-runOut(d-uScarp.y,${SCARP.r2.toFixed(1)})) : uDive[0].y>0.0 ? diveAt(d) : 0.0; }
 float basinAt(float d){ return uBasin.y>0.0 ? smoothstep(uBasin.x,uBasin.x+70.0,d)*(1.0-smoothstep(uBasin.y-110.0,uBasin.y,d)) : 0.0; }
 float antAt(float d, float u){ if(uAnt.z<=0.0) return 0.0; float l = length(vec2(d-uAnt.x,u-uAnt.y)), q = clamp(1.0-l/uAnt.z,0.0,1.0); return uAnt.w*q*q*(1.9-0.9*q); }
 float cxAt(float d){`],
@@ -30,7 +31,7 @@ float cxAt(float d){`],
   .replace('float u = a<0.0?c*W:s*(W+a), d', 'float bk = uAnt.z>0.0?basinAt(r):0.0, cw = mix(c*W,c*W*(0.35+0.65*c*c)+uAnt.y*(1.0-c*c),bk); float u = a<0.0?cw:s*(W+a), d').replace('u = a<0.0?c*W:s*(W+a+notchAt(d,s));', 'u = a<0.0?mix(c*W,c*W*(0.35+0.65*c*c)+uAnt.y*(1.0-c*c),bk):s*(W+a+notchAt(d,s));');
   Dune.init = function () { const P = Render.program; Render.program = function (v, f, ...r) { return P.call(this, swap(v), swap(f), ...r); }; try { return init.call(this); } finally { Render.program = P; } };
   const frame = Dune.frame; Dune.frame = function (...a) {
-    const S = Gorge.sandy() ? Gorge.scarp : null, B = S && Gorge.basin, A = B && Gorge.ant, gl = Render.gl; if (this.worn === undefined || this.worn === 'sand') for (const p of [this.gorge, this.plant, this.cast, this.beast, this.beastCast, this.sky, this.air]) if (p) { const u = p.u; gl.useProgram(p.p); if (u.uScarp) gl.uniform3f(u.uScarp, S ? S.a : 0, S ? S.b : 0, S ? SCARP.k : 0); if (u.uBasin) gl.uniform2f(u.uBasin, B ? B.a : 0, B ? B.b : 0); if (u.uAnt) gl.uniform4f(u.uAnt, A ? A.d : 0, A ? A.u : 0, A ? A.r : 0, A ? A.deep : 0); }
+    const S = Gorge.sandy() ? Gorge.scarp : null, B = S && Gorge.basin, A = B && Gorge.ant, gl = Render.gl; if (this.worn === undefined || this.worn === 'sand') for (const p of [this.gorge, this.plant, this.cast, this.beast, this.beastCast, this.sky, this.air]) if (p) { const u = p.u; gl.useProgram(p.p); if (u.uScarp) gl.uniform3f(u.uScarp, S ? S.a : 0, S ? S.b : 0, S ? SCARP.k : 0); if (u.uDive) { const f = new Float32Array(36); if (Gorge.rails) (Gorge.dives || []).slice(0, 12).forEach((v, i) => f.set(v, i * 3)); gl.uniform3fv(u.uDive, f); } if (u.uBasin) gl.uniform2f(u.uBasin, B ? B.a : 0, B ? B.b : 0); if (u.uAnt) gl.uniform4f(u.uAnt, A ? A.d : 0, A ? A.u : 0, A ? A.r : 0, A ? A.deep : 0); }
     return frame.apply(this, a);
   };
 }

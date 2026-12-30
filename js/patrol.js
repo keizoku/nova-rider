@@ -49,7 +49,7 @@ Object.assign(Town, {
   search(e) { e.mode = 'search'; e.t = EYE.seek + Math.min(4, Game.wave * 0.4); e.turnT = 0; e.goal = e.last.slice(); },
   robots(dt) {
     const P = Player, G = Game, n = G.wave;
-    this.due = this.due.map((t) => t - dt).filter((t) => { if (t > 0) return true; let p = null; for (let q = 0; q < 24; q++) { const a = Math.random() * 6.283, r = 17 + Math.random() * 6, c = [P.p[0] + Math.cos(a) * r, 0, P.p[2] + Math.sin(a) * r]; p = [clamp(c[0], -14, 14), 9, clamp(c[2], -2 * (Depot.L - 3), -4)]; if (Math.hypot(p[0] - P.p[0], p[2] - P.p[2]) > 15) break; } const e = { ...this.drone(p), slot: this.built }; this.search(e); this.eyes.push(e); return false; });
+    this.due = this.due.map((t) => t - dt).filter((t) => { if (t > 0) return true; let p = null; for (let q = 0; q < 24; q++) { const a = Math.random() * 6.283, r = 17 + Math.random() * 6, c = [P.p[0] + Math.cos(a) * r, 0, P.p[2] + Math.sin(a) * r]; p = [clamp(c[0], -Depot.side, Depot.side), 9, clamp(c[2], -2 * (Depot.L - 3), -4)]; if (Math.hypot(p[0] - P.p[0], p[2] - P.p[2]) > 15) break; } const e = { ...this.drone(p), slot: this.built }; this.search(e); this.eyes.push(e); return false; });
     // 飛んでくる間は、兵が見ている所へまっすぐ向かう
     const told = this.foes.some((e) => e.state === 'fight' && e.lostT < 1 && !(e.hold > 0));
     let hum = 0; for (const e of this.eyes) {
@@ -67,7 +67,7 @@ Object.assign(Town, {
         if ((e.tellT -= dt) <= 0 && sees) { e.tellT = EYE.tell; this.tell(e); }
       } else if (e.mode === 'search') {
         e.note = sees ? Math.min(1, e.note + dt * (dark ? 0.9 : 1.7)) : Math.max(0, e.note - dt * 0.6); if (e.note >= 1) { e.mode = 'lock'; e.lostT = e.tellT = 0; e.last = P.p.slice(); this.hot = Math.max(this.hot, 3.5); const h = this.heard(e.p); Sound.tone(0.05 + h.near * 0.08, 330, 495, 0.22, 'triangle'); Sound.tone(0.04 + h.near * 0.05, 165, 248, 0.26, 'triangle'); }
-        else { if (!(e.note > 0.2)) e.t -= dt; if ((e.turnT -= dt) <= 0 || Math.hypot(e.goal[0] - e.p[0], e.goal[2] - e.p[2]) < 1.5 && e.t < EYE.seek - 2) { e.turnT = 2.4; const a = Math.random() * 6.283, r = 5 + Math.random() * 6; if (e.near) e.goal = [clamp(e.last[0] + Math.cos(a) * r, -14, 14), 0, clamp(e.last[2] + Math.sin(a) * r, -2 * (Depot.L - 3), -4)]; } if (Math.hypot(e.last[0] - e.p[0], e.last[2] - e.p[2]) < 7) e.near = true; if (!e.near) { e.goal = e.last; e.t = Math.max(e.t, EYE.seek - 1); } if (e.t <= 0) { e.mode = 'patrol'; e.note = 0; e.near = false; e.post = undefined; e.goal = e.p.slice(); } }
+        else { if (!(e.note > 0.2)) e.t -= dt; if ((e.turnT -= dt) <= 0 || Math.hypot(e.goal[0] - e.p[0], e.goal[2] - e.p[2]) < 1.5 && e.t < EYE.seek - 2) { e.turnT = 2.4; const a = Math.random() * 6.283, r = 5 + Math.random() * 6; if (e.near) e.goal = [clamp(e.last[0] + Math.cos(a) * r, -Depot.side, Depot.side), 0, clamp(e.last[2] + Math.sin(a) * r, -2 * (Depot.L - 3), -4)]; } if (Math.hypot(e.last[0] - e.p[0], e.last[2] - e.p[2]) < 7) e.near = true; if (!e.near) { e.goal = e.last; e.t = Math.max(e.t, EYE.seek - 1); } if (e.t <= 0) { e.mode = 'patrol'; e.note = 0; e.near = false; e.post = undefined; e.goal = e.p.slice(); } }
       }
       if (G.dead || this.clear) e.mode = 'home';
       // 飛ぶ。行く手の屋根より高く上がってから越える
@@ -97,7 +97,10 @@ Object.assign(Town, {
     Game.score += 250; Game.kills++; this.boom(e.p.slice(), 1.1); this.spark(e.p, 24, 8); this.flare = { p: e.p.slice(), t: Game.time }; Sound.explode(0.45); Game.addShake(0.25); Game.sfx('撃ち落とした!!', 1.4);
   },
   drawTown(t, spots, eye) {
-    EyeOld.drawTown.call(this, t, spots, eye); const X = Cosmos, P = Player; this.eyes.forEach((e, i) => {
+    EyeOld.drawTown.call(this, t, spots, eye); this.drawEyes(t, spots, eye);
+  },
+  drawEyes(t, spots, eye) {
+    const X = Cosmos, P = Player; this.eyes.forEach((e, i) => {
       if (V.len(minus(e.p, eye)) > 60) return; const hot = e.mode === 'lock', c = hot ? [1, 0.22, 0.10] : e.note > 0.1 ? [1, 0.62, 0.15] : [0.55, 0.80, 1], down = hot && e.sees ? Math.atan2(e.p[1] - this.y - 1, Math.max(1, Math.hypot(P.p[0] - e.p[0], P.p[2] - e.p[2]))) : 0.62, q = Space.turnTo(e.yaw, -down * 0.45, clamp(e.v[0] * Math.cos(e.yaw) - e.v[2] * Math.sin(e.yaw), -5, 5) * -0.05), d = Q.rot(Space.turnTo(e.yaw, -down, 0), [0, 0, -1]), tip = plus(e.p, Q.rot(q, [0, -0.06, -0.56]));
       Depot.put('eyeBot', e.p, q, 1.25, { glow: 1, flash: e.flash > 0 ? 0.6 : 0 }); X.light(tip, 0.34, c.map((x) => x * 2.4)); let L = 1; while (L < 13 && Depot.over(plus(tip, d, L)) < tip[1] + d[1] * L) L += 0.5; if (i < 3) spots.push({ p: tip, r: 17, c: c.map((x) => x * 26), dir: d, cut: 0.90 }); for (let k = 1; k < 9; k++) { const s = L * k / 9; X.light(plus(tip, d, s), 0.22 + s * 0.17, c.map((x) => x * 0.030 * (1.15 - k / 9)), 0, d.map((x) => x * L / 9)); }
       for (let k = 0; k < 3; k++) { const a = k * 2.094 + 1.047; X.light(plus(e.p, Q.rot(q, [Math.sin(a) * 0.875, 0.04, -Math.cos(a) * 0.875])), 0.13, [0.25, 0.65, 1.1]); }

@@ -13,7 +13,7 @@ const Bend = {
   patch(vs) { const n = vs.replace(/uVP\*vec4\((\w+),1\.0\)/g, 'uVP*vec4(bendAt($1),1.0)'); if (n === vs) return vs; const i = n.includes('vec3 pos(float r') ? n.indexOf('float cut(') : n.indexOf('void main('); return n.slice(0, i) + BEND_GLSL + n.slice(i); },
   // j 番目の急カーブ。s 始まり、L 長さ、k 曲がり（右が正）、a 軸の横位置
   get(j) {
-    const T = Gorge.turns; if (!T || j < 0) return null; const s = T.first + j * T.every + Gorge.rnd(j, 901) * T.every * 0.22, L = T.R * Math.PI / 2, last = Gorge.ice && Gorge.last; if (T.wild) return this.wild(j, T); if (last && s + L > last.c - 190) return null;
+    const T = Gorge.turns; if (!T || j < 0) return null; if (T.plan) return T.plan[j] || null; const s = T.first + j * T.every + Gorge.rnd(j, 901) * T.every * 0.22, L = T.R * Math.PI / 2, last = Gorge.ice && Gorge.last; if (T.wild) return this.wild(j, T); if (last && s + L > last.c - 190) return null;
     return { s, L, k: this.side(j) / T.R, a: Gorge.cx(s + L / 2), j };
   },
   // 荒野の曲がりくねった道。ゆるい曲がりから、ヘアピンに近い曲がりまで混ざる
@@ -22,10 +22,10 @@ const Bend = {
   weave(j) { let H = 0, s = 1; for (let i = 0; i <= j; i++) { if (i < j && !Gorge.rails && Gorge.rope?.skip === i) continue; const r = Gorge.rnd(i, 903), h = r < 0.3 ? 0.8 + r : r < 0.75 ? Math.PI / 2 : 1.75 + (r - 0.75); s = Gorge.rnd(i, 902) < 0.5 ? -1 : 1; if (Math.abs(H + s * h) > 1.9) s = -s; H += s * h; } return s; },
   // 同じ向きは2回まで
   side(j) { const r = (i) => Gorge.rnd(i, 902) < 0.5 ? -1 : 1; return j > 1 && r(j - 1) === r(j - 2) && r(j) === r(j - 1) ? -r(j) : r(j); },
-  near(d, back, ahead, fn) { const T = Gorge.turns; if (!T) return; for (let j = Math.max(0, Math.floor((d - back - T.first) / T.every) - 2); T.first + j * T.every < d + ahead; j++) { const b = this.get(j); if (b && b.s + b.L > d - back) fn(b); } },
+  near(d, back, ahead, fn) { const T = Gorge.turns; if (!T) return; if (T.plan) { for (const b of T.plan) if (b.s < d + ahead && b.s + b.L > d - back) fn(b); return; } for (let j = Math.max(0, Math.floor((d - back - T.first) / T.every) - 2); T.first + j * T.every < d + ahead; j++) { const b = this.get(j); if (b && b.s + b.L > d - back) fn(b); } },
   // カメラの場所を決める。毎回、描く前に呼ぶ
   look(eye) {
-    this.eye = eye; this.L = []; this.head = 0; if (!Gorge.turns) return; const d = -eye[2]; let was = null, next = null, then = null; for (let j = 0; ; j++) { if (Gorge.turns.first + j * Gorge.turns.every > d + 700) break; const b = this.get(j); if (!b) continue; if (b.s <= d) { was = b; this.head += clamp(d - b.s, 0, b.L) * b.k; } else if (!next) next = b; else { then = b; break; } } this.L = [was, next, then];
+    this.eye = eye; this.L = []; this.head = 0; if (!Gorge.turns) return; const d = -eye[2]; let was = null, next = null, then = null; const plan = Gorge.turns.plan; for (let j = 0; ; j++) { if (plan ? j >= plan.length || plan[j].s > d + 900 : Gorge.turns.first + j * Gorge.turns.every > d + 700) break; const b = this.get(j); if (!b) continue; if (b.s <= d) { was = b; this.head += clamp(d - b.s, 0, b.L) * b.k; } else if (!next) next = b; else { then = b; break; } } this.L = [was, next, then];
   },
   load(on) {
     if (!on && !this.on) return; this.on = on; const gl = Render.gl, a = new Float32Array(12); if (on) this.L.forEach((b, i) => { if (b) a.set([b.s, b.L, b.k, b.a], i * 4); }); for (const p of Render.bent) { if (p.flat) continue; gl.useProgram(p.p); gl.uniform4fv(p.u.uBend, a); gl.uniform3fv(p.u.uBendE, this.eye); }
@@ -68,7 +68,7 @@ const Bend = {
   },
   warn(S) { return S.whirl > 0 ? '<b>スピン！</b>' + (S.ice ? '立て直すまで、雪崩に注意' : '足がすべった') : S.skid > 0.2 ? `<b>すべる！</b>加速をやめて、立て直せ` : ''; },
   // 外側のがけぎわに立つ、光る矢印
-  signs(d) { this.near(d, 30, 260, (b) => { const s = -Math.sign(b.k), n = Gorge.sea ? 5 : 7; for (let i = 0; i < n; i++) { const q = b.s + b.L * (0.02 + i / (n - 1) * 0.9), u = s * (Gorge.wide(q, s) - 1.6), p = Gorge.at(q, u); Dune.put('turnSign', plus(p, [0, -0.3, 0]), Q.mul(Q.yaw(Gorge.yaw(q)), Q.yaw(-s * 0.55)), [-s * 2.1, 1.9, 1.9], { lit: 1, glow: 0.35 + 1.5 * Math.max(0, Math.sin(Game.time * 7 - i * 0.9)) }); } }); },
+  signs(d) { this.near(d, 30, 260, (b) => { if (b.inner) return; const s = -Math.sign(b.k), n = Gorge.sea ? 5 : 7; for (let i = 0; i < n; i++) { const q = b.s + b.L * (0.02 + i / (n - 1) * 0.9), u = s * (Gorge.wide(q, s) - 1.6), p = Gorge.at(q, u); Dune.put('turnSign', plus(p, [0, -0.3, 0]), Q.mul(Q.yaw(Gorge.yaw(q)), Q.yaw(-s * 0.55)), [-s * 2.1, 1.9, 1.9], { lit: 1, glow: 0.35 + 1.5 * Math.max(0, Math.sin(Game.time * 7 - i * 0.9)) }); } }); },
 };
 Object.assign(BEASTS, {
   // 矢印の標識。右向きに作り、左の時は裏返す

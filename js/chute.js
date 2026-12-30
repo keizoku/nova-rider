@@ -2,7 +2,7 @@
 // 雪山の激急斜面。大渓谷の先で、道が崖のように落ちこむ。そりは一気に速くなり、氷の柱の間をすべり落ちる
 //   Gorge.steep = { a, b, … }。a から r1 かけて傾きが増し、b から r2 かけて、もとの坂にもどる。k は、ふつうの坂に足す傾き
 //   downAt（GLSL、js/frost.js）と Gorge.deeper は、同じ形
-const CHUTE = { k: 1.1, r1: 34, r2: 60, len: 175, after: 115, rest: 105, cruise: 74, boost: 88, slow: 48 };
+const CHUTE = { k: 1.1, r1: 34, r2: 60, len: 175, after: 115, rest: 105, cruise: 74, boost: 88, slow: 48, high: 6 };
 { const part = (x, r) => { const t = x / r; return x <= 0 ? 0 : x < r ? r * (t * t * t - t * t * t * t / 2) : x - r / 2; };
   const reset = Strider.reset, floor = Gorge.floor, things = Gorge.things, gap = Gorge.gap;
   Object.assign(Gorge, {
@@ -39,7 +39,7 @@ Object.assign(Sled, {
     const s = Gorge.steep, G = Game; if (!s || this.clear || G.dead) { this.chute = 0; return S0.step.call(this, dt, c); }
     const was = this.d; if (was > s.a - 150 && was < s.b + 60) this.wait = Math.max(this.wait, 1.5);
     if (!s.told && was > s.a - 95) { s.told = 1; G.sfx('激急斜面だ!!', 1.5); for (const w of [0, 150, 300]) setTimeout(() => Sound.tone(0.15, 784, 784, 0.11, 'square'), w); }
-    this.chute = was > s.a + 8 && was < s.b + CHUTE.r2 * 0.4 ? 1 : 0; S0.step.call(this, dt, c); if (this.drop) return;
+    this.chute = was > s.a + 8 && was < s.b + CHUTE.r2 * 0.4 ? 1 : 0; S0.step.call(this, dt, c); if (this.drop) return; if (this.d > s.a - 5 && this.d < s.b + CHUTE.r2 + 90) this.hug(dt);
     // 追っ手も、斜面にそって下る
     for (const e of this.foes) if (e.hp > 0 && !e.air && e.kind !== 'hawk' && e.d > s.a && e.d < s.b + CHUTE.r2) { e.h = Gorge.floor(e.d, e.u); e.p[1] = e.h; }
     if (this.chute) {
@@ -52,6 +52,8 @@ Object.assign(Sled, {
     if (was <= edge && this.d > edge && !this.air) { this.air = true; this.vh = -Gorge.fall(this.d) * this.pace + 6; Sound.whoosh(1); G.addShake(0.3); }      // 落ちこむ所で、ふわりと浮く
     if (was <= foot && this.d > foot) { this.crouch = 0.8; G.addShake(0.7); Sound.thud(1); for (let i = 0; i < 24; i++) this.puff(plus(Player.p, [(Math.random() - 0.5) * 6, Math.random() * 1.5, (Math.random() - 0.3) * 5]), 2.3); G.score += 800; G.sfx(`すべり切った!! 最高 ${Math.round(s.top * 3.6)}km/h`, 1.4); G.heal(8); }
   },
+  // 急な下りで跳んだ時は、空へ放り出されず、斜面にそって飛ぶ
+  hug(dt) { if (!this.air || this.flying) return; const over = this.h - Gorge.floor(this.d, this.u) - CHUTE.high; if (over <= 0) return; const v = -Gorge.fall(this.d) * this.pace - Math.min(over * 2.5, 14); if (this.vh > v) this.vh = damp(this.vh, v, 7, dt); },
   tips() {
     const s = Gorge.steep, T = Touch.on; if (s && !this.drop && !(this.whirl > 0) && !Game.dead) { if (this.d > s.a - 95 && this.d < s.a + 10) return '<b>激急斜面だ！</b>まっさかさまに、すべり落ちるぞ'; if (this.chute) return `<b>氷の柱をよけろ！</b>${T ? 'スティックの左右' : '← →'}で曲がり、${T ? '下' : '↓'}でブレーキ`; } return S0.tips.call(this);
   },

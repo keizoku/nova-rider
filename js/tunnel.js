@@ -19,7 +19,7 @@ Object.assign(Gorge, {
   // カメラに近い1つだけを、画面に描く
   shown(d) { return this.rails ? this.tuns.find((t) => d < t[1] + 70) || null : null; },
   bore() { this.tuns = []; for (let j = 0; j < 14; j++) { if (j % 2) continue;      // 奇数番は鉄橋（js/bridge.js）
-    const b = Bend.get(j), n = Bend.get(j + 1), a = b.s + b.L + 45, z = Math.min(a + 228, n.s - 35); this.tuns.push([a, a + Math.floor((z - a) / TUNNEL.seg) * TUNNEL.seg]); } },
+    const b = this.mains[j], n = this.mains[j + 1], a = b.s + b.L + 45, z = Math.min(a + (PLUNGE.at.includes(j) ? PLUNGE.len : 228), n.s - 35); this.tuns.push([a, a + Math.floor((z - a) / TUNNEL.seg) * TUNNEL.seg]); } },
 });
 Object.assign(Rail, {
   // 0 外、1 まっ暗。入口と出口の近くは、外の光が差す
@@ -35,7 +35,7 @@ Object.assign(Rail, {
   drawTunnel(near) {
     const T = TUNNEL, X = Cosmos, at = (d, h = 0) => [Gorge.cx(d), this.track(d) + h, -d], q = (d) => Q.yaw(Gorge.yaw(d)); const t = Gorge.shown(this.base + this.s); if (!t) return; const [a, z] = t;
     for (const [d, r] of [[a, 0], [z, Math.PI]]) { const p = at(d); if (near(p, 330)) Dune.put('tunMouth', p, Q.mul(q(d), Q.yaw(r + Math.PI)), 1, { lit: Gorge.lit(plus(p, [0, 6, r ? -4 : 4])), glow: 1 }); }
-    for (let d = a; d < z - 0.1; d += T.seg) { const A = at(d), B = at(d + T.seg), w = minus(B, A), m = plus(A, w, 0.5); if (!near(m, 190)) continue; Dune.put('tunWall', m, Space.turnTo(Math.atan2(-w[0], -w[2]), Math.atan2(w[1], Math.hypot(w[0], w[2])), 0), [1, 1, V.len(w) / T.seg], { lit: 0 }); }
+    for (let d = a; d < z - 0.1; d += T.seg) { const A = at(d), B = at(d + T.seg), w = minus(B, A), m = plus(A, w, 0.5); if (!near(m, 190)) continue; Dune.put('tunWall', m, Space.turnTo(Math.atan2(-w[0], -w[2]), Math.atan2(w[1], Math.hypot(w[0], w[2])), 0), [1, 1, V.len(w) / T.seg + 0.02 + 3.2 * Math.abs(Gorge.sheerAt(d + 8) - Gorge.sheerAt(d - 2))], { lit: 0 }); }      // 傾きが変わる所は長めにして、天井のすき間をふさぐ
     for (let d = a + T.lamp / 2; d < z; d += T.lamp) { const p = at(d, T.top - 0.05); if (!near(p, 170)) continue; Dune.put('tunLamp', p, q(d), 1, { lit: 0, glow: 1 }); X.light(plus(p, [0, -0.35, 0]), 1.1, [0.75, 0.40, 0.15]); }
   },
 });
