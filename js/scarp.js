@@ -1,14 +1,14 @@
 'use strict';
 // 荒野の後半。崖のような超急斜面を駆け下りて、広い砂の盆地へ出る
 //   Gorge.scarp = { a, b, … }。a から r1 かけて急に落ちこみ、b から r2 かけて平らにもどる。Gorge.basin = { a, b } は、谷が大きく開ける所
-//   Gorge.ant = { d, u, r, deep } は、砂がすり鉢にくぼむ所（js/sting.js のアリ地獄）。どれも SAND_GLSL と同じ形
-const SCARP = { k: 1.5, r1: 26, r2: 62, len: 165, cruise: 35, boost: 42, slow: 27, after: 95, basin: 400, home: 165, wide: 72, flat: 0.45, brake: 62, hurt: 14 };
+//   Gorge.ant = { d, u, r, deep } は、砂がすり鉢にくぼむ所（js/pit.js）。どれも SAND_GLSL と同じ形
+const SCARP = { k: 1.5, r1: 26, r2: 62, len: 165, cruise: 35, boost: 42, slow: 27, after: 95, basin: 560, home: 165, wide: 72, flat: 0.45, brake: 62, hurt: 14 };
 const SAND_GLSL = frostSwap(DUNE_GLSL, [
   ['float cxAt(float d){', `uniform vec3 uScarp; uniform vec2 uBasin; uniform vec4 uAnt;
 float runOut(float x, float r){ float t = x/r; return x<=0.0?0.0:x<r?r*(t*t*t-t*t*t*t*0.5):x-r*0.5; }
 float scarpAt(float d){ return uScarp.y>0.0 ? uScarp.z*(runOut(d-uScarp.x,${SCARP.r1.toFixed(1)})-runOut(d-uScarp.y,${SCARP.r2.toFixed(1)})) : 0.0; }
 float basinAt(float d){ return uBasin.y>0.0 ? smoothstep(uBasin.x,uBasin.x+70.0,d)*(1.0-smoothstep(uBasin.y-110.0,uBasin.y,d)) : 0.0; }
-float antAt(float d, float u){ if(uAnt.z<=0.0) return 0.0; float l = length(vec2(d-uAnt.x,u-uAnt.y)), q = clamp(1.0-l/uAnt.z,0.0,1.0), e = (l-uAnt.z)/3.5; return uAnt.w*(q*(0.62+0.38*q)-0.13*exp(-e*e)); }
+float antAt(float d, float u){ if(uAnt.z<=0.0) return 0.0; float l = length(vec2(d-uAnt.x,u-uAnt.y)), q = clamp(1.0-l/uAnt.z,0.0,1.0); return uAnt.w*q*q*(1.9-0.9*q); }
 float cxAt(float d){`],
   ['+2.2*sin(d*0.041+s*5.0); }', `+2.2*sin(d*0.041+s*5.0)+${SCARP.wide.toFixed(1)}*basinAt(d); }`],
   ['+1.6*smoothstep(W-7.0,W+1.0,abs(u)); }', '+1.6*smoothstep(W-7.0,W+1.0,abs(u))+basinAt(d)*0.9*sin(d*0.045+u*0.07)*sin(u*0.05+1.0)-scarpAt(d)-antAt(d,u); }'],
@@ -23,12 +23,9 @@ float cxAt(float d){`],
   // 地平線の下は、かすんだ砂の大地にする
   .replace('o = vec4(c,900.0); }', 'if(uScarp.y>0.0) c = mix(c,vec3(0.56,0.415,0.275)*(0.86+0.28*texture(uTex,d.xz/max(-d.y,0.03)*0.05).r),smoothstep(0.0,-0.16,d.y)*0.85); o = vec4(c,900.0); }')
   // すり鉢の中は、しめった濃い色の砂。輪の形にくずれる
-  .replace('alb = mix(rc,sc,sand);', 'if(uAnt.z>0.0){ vec2 aq = vec2(-vW.z-uAnt.x,vW.x-cxAt(-vW.z)-uAnt.y); float al = length(aq)/uAnt.z; if(al<1.25){ float ins = smoothstep(1.06,0.86,al); sc *= mix(1.0,0.50+0.22*sin(al*34.0-uTime*3.2+f*7.0)*ins+0.10*al,ins); } } alb = mix(rc,sc,sand);')
+  .replace('alb = mix(rc,sc,sand);', 'if(uAnt.z>0.0){ vec2 aq = vec2(-vW.z-uAnt.x,vW.x-cxAt(-vW.z)-uAnt.y); float al = length(aq)/uAnt.z; if(al<0.75){ float ins = smoothstep(0.70,0.30,al); sc *= mix(1.0,0.66+0.13*sin(al*70.0+uTime*4.0+f*5.0),ins)*mix(1.0,0.22,smoothstep(0.10,0.03,al)); } } alb = mix(rc,sc,sand);')
   // 急な砂の坂も、岩ではなく砂として描く
   .replace('smoothstep(0.80,0.90,n0.y+(f-0.5)*0.22)', 'smoothstep(0.80,0.90,n0.y+(f-0.5)*0.22+(uScarp.y>0.0?0.75*(1.0-smoothstep(0.4,2.6,vW.y-vK.z)):0.0))')
-  // 虫の殻。黒みのあるつやと、まだらな濃さ
-  .replace('else alb *= 0.75+0.5*n3(vO*42.0);', 'else if(abs(ro-0.623)<0.002){ alb *= 0.62+0.55*d+0.30*n3(vO*vec3(26.0)); alb = mix(alb,alb*vec3(2.3,1.55,1.0),smoothstep(0.52,0.78,n3(vO*5.0+uSeed))*0.55); ro = 0.34+0.25*n3(vO*17.0); chit = 1.0; } else alb *= 0.75+0.5*n3(vO*42.0);')
-  .replace('float ro = vM.x, metal', 'float chit = 0.0, ro = vM.x, metal').replace('vec3(0.44,0.27,0.15),dust*0.45', 'vec3(0.44,0.27,0.15),dust*mix(0.45,0.16,chit)').replace('ro = mix(ro,0.95,dust*0.7)', 'ro = mix(ro,0.95,dust*mix(0.7,0.35,chit))')
   // 広い所では、すり鉢のまわりの面を細かくする
   .replace('float u = a<0.0?c*W:s*(W+a), d', 'float bk = uAnt.z>0.0?basinAt(r):0.0, cw = mix(c*W,c*W*(0.35+0.65*c*c)+uAnt.y*(1.0-c*c),bk); float u = a<0.0?cw:s*(W+a), d').replace('u = a<0.0?c*W:s*(W+a+notchAt(d,s));', 'u = a<0.0?mix(c*W,c*W*(0.35+0.65*c*c)+uAnt.y*(1.0-c*c),bk):s*(W+a+notchAt(d,s));');
   Dune.init = function () { const P = Render.program; Render.program = function (v, f, ...r) { return P.call(this, swap(v), swap(f), ...r); }; try { return init.call(this); } finally { Render.program = P; } };
@@ -46,7 +43,7 @@ float cxAt(float d){`],
     // その場所の下り坂の傾き
     drop(d) { const s = this.sandy() && this.scarp; return s ? SCARP.k * (soft(0, SCARP.r1, d - s.a) - soft(0, SCARP.r2, d - s.b)) : 0; },
     vast(d) { const b = this.basin; return b && this.sandy() ? soft(b.a, b.a + 70, d) * (1 - soft(b.b - 110, b.b, d)) : 0; },
-    funnel(d, u) { const a = this.ant; if (!a) return 0; const l = Math.hypot(d - a.d, u - a.u), q = clamp(1 - l / a.r, 0, 1), e = (l - a.r) / 3.5; return a.deep * (q * (0.62 + 0.38 * q) - 0.13 * Math.exp(-e * e)); },
+    funnel(d, u) { const a = this.ant; if (!a) return 0; const l = Math.hypot(d - a.d, u - a.u), q = clamp(1 - l / a.r, 0, 1); return a.deep * q * q * (1.9 - 0.9 * q); },
     wide(d, s) { return wide.call(Gorge, d, s) + (Gorge.basin ? SCARP.wide * Gorge.vast(d) : 0); },
     floor(d, u) { const y = floor.call(this, d, u); if (!this.scarp || !this.sandy()) return y; const k = this.vast(d); return y - this.sheer(d) + (k ? k * 0.9 * Math.sin(d * 0.045 + u * 0.07) * Math.sin(u * 0.05 + 1) : 0) - (this.basin ? this.funnel(d, u) : 0); },
     wall(d, u) { const y = wall.call(this, d, u); return y && this.basin ? y * (1 - SCARP.flat * this.vast(d)) : y; },
@@ -55,7 +52,7 @@ float cxAt(float d){`],
       const has = this.cells.has(k), L = things.call(this, k), s = this.sandy() && this.scarp; if (has || !s) return L; const b = this.basin; let F = L.filter((o) => o.d < s.a - 60 || o.d > s.b + SCARP.r2 + 70);
       for (const o of s.posts) if (Math.floor(o.d / 16) === k) F.push(o);
       // 盆地には、まん中を広くあけて、岩をまばらに置く
-      if (b && k * 16 > b.a && k * 16 < b.b) { F = F.filter((o) => Math.abs(o.u) > 34); for (let i = 0; i < 4; i++) { const r = (n) => this.rnd(k, 860 + i * 6 + n), d = (k + r(0)) * 16, u = (r(1) * 2 - 1) * 84, W = this.wide(d, u < 0 ? -1 : 1) - 5; if (r(2) > 0.45 || Math.abs(u) > W || Math.abs(u) < 22 || this.ant && Math.hypot(d - this.ant.d, u - this.ant.u) < this.ant.r + 8 || F.some((o) => Math.hypot(o.d - d, o.u - u) < 8)) continue; F.push({ d, u, r: 1.6 + r(3) * 2.6, h: 6 + r(4) * 13, tall: true, a: r(5) * 6, s: r(4), id: 8e6 + k * 8 + i }); } }
+      if (b && k * 16 > b.a && k * 16 < b.b) { F = F.filter((o) => Math.abs(o.u) > 34); for (let i = 0; i < 4; i++) { const r = (n) => this.rnd(k, 860 + i * 6 + n), d = (k + r(0)) * 16, u = (r(1) * 2 - 1) * 84, W = this.wide(d, u < 0 ? -1 : 1) - 5; if (r(2) > 0.45 || Math.abs(u) > W || Math.abs(u) < 22 || this.ant && Math.hypot(d - this.ant.d, u - this.ant.u) < this.ant.r * 0.8 || F.some((o) => Math.hypot(o.d - d, o.u - u) < 8)) continue; F.push({ d, u, r: 1.6 + r(3) * 2.6, h: 6 + r(4) * 13, tall: true, a: r(5) * 6, s: r(4), id: 8e6 + k * 8 + i }); } }
       this.cells.set(k, F); return F;
     },
     // 吊り橋のあとの、急カーブの先に置く。短いコースには、盆地を作らない
@@ -111,4 +108,4 @@ Object.assign(Strider, {
   hud() { S0.hud.call(this); const k = this === Strider ? Gorge.drop(this.d) : 0; if (k > 0.02) $('spd').textContent = Math.round(this.speed * Math.hypot(1, k) * 3.6); },
 }); }
 // 斜面とふもとには、大きな骨を置かない
-{ const sight = Dune.sight; Dune.sight = function (d) { const s = Gorge.sandy() && Gorge.scarp; return sight.call(this, d) || !!s && d > s.a - 45 && d < s.b + 110; }; }
+{ const sight = Dune.sight; Dune.sight = function (d) { const s = Gorge.sandy() && Gorge.scarp; return sight.call(this, d) || !!s && d > s.a - 45 && d < (Gorge.ant ? Gorge.ant.d + 120 : s.b + 110); }; }

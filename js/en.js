@@ -1145,4 +1145,15 @@ WebGL2 を使えません => WebGL2 is not available
 白熊を跳び越えた!! => OVER THE BEAR!!
 白熊がひるんだ!! => THE BEAR FLINCHED!!
 白熊にはね飛ばされた!! => SENT FLYING BY THE BEAR!!
+しまった、すり鉢だ!! => Oh no, it's a sand pit!!
+のみこまれて、投げ飛ばされた! => Swallowed and thrown clear!
+すり鉢から抜け出した => You climbed out of the pit
+すり鉢を回りきった!! => You rounded the pit!!
+すり鉢に落ちた!! => It fell into the pit!!
+<b>もう少しだ！</b>スティックの上で、のぼりきれ => <b>Almost out!</b>Push the stick up and climb
+<b>もう少しだ！</b>↑で、のぼりきれ => <b>Almost out!</b>Climb with ↑
+<b>すり鉢だ！ 底へ流される</b>スティックを右上へ倒して、ふちを回れ => <b>Sand pit! It's dragging you down</b>Push the stick up-right and circle the rim
+<b>すり鉢だ！ 底へ流される</b>スティックを左上へ倒して、ふちを回れ => <b>Sand pit! It's dragging you down</b>Push the stick up-left and circle the rim
+<b>すり鉢だ！ 底へ流される</b>→ と ↑ で、ふちを回れ => <b>Sand pit! It's dragging you down</b>Hold → and ↑ to circle the rim
+<b>すり鉢だ！ 底へ流される</b>← と ↑ で、ふちを回れ => <b>Sand pit! It's dragging you down</b>Hold ← and ↑ to circle the rim
 `);
