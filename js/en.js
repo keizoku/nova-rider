@@ -1156,4 +1156,9 @@ WebGL2 を使えません => WebGL2 is not available
 <b>すり鉢だ！ 底へ流される</b>スティックを左上へ倒して、ふちを回れ => <b>Sand pit! It's dragging you down</b>Push the stick up-left and circle the rim
 <b>すり鉢だ！ 底へ流される</b>→ と ↑ で、ふちを回れ => <b>Sand pit! It's dragging you down</b>Hold → and ↑ to circle the rim
 <b>すり鉢だ！ 底へ流される</b>← と ↑ で、ふちを回れ => <b>Sand pit! It's dragging you down</b>Hold ← and ↑ to circle the rim
+小惑星の空間だ!! => Asteroid field!!
+小惑星の空間を抜けた!! => You're through the asteroids!!
+抜けるまで<b>{}</b>m => <b>$1</b>m to clear
+<b>小惑星の空間</b>岩の間を抜けろ。じゃまな岩は、ビームで砕ける => <b>Asteroid field</b>Weave between the rocks. Your beam can break the ones in your way
+第{}波 撃破!! => Wave $1 cleared!!
 `);
