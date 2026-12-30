@@ -1138,4 +1138,11 @@ WebGL2 を使えません => WebGL2 is not available
 <b>岩の柱をよけろ！</b>スティックの左右で曲がる => <b>Dodge the rock pillars!</b>Steer with the stick
 <b>岩の柱をよけろ！</b>← →で曲がる => <b>Dodge the rock pillars!</b>Steer with ← →
 <b>スピン！</b>足がすべった => <b>Spin out!</b> Lost your footing
+<b>巨大な白熊だ！</b>前を横切る。うしろ側へよけろ => <b>A giant polar bear!</b> It is crossing. Pass behind it
+<b>白熊が突進してくる！</b>ぎりぎりまで引きつけて、横へよけろ => <b>The bear is charging!</b> Wait until the last moment, then dodge aside
+白熊の一撃!! => BEAR STRIKE!!
+白熊をかわした!! => BEAR DODGED!!
+白熊を跳び越えた!! => OVER THE BEAR!!
+白熊がひるんだ!! => THE BEAR FLINCHED!!
+白熊にはね飛ばされた!! => SENT FLYING BY THE BEAR!!
 `);
