@@ -1126,11 +1126,4 @@ WebGL2 を使えません => WebGL2 is not available
 昇降機へ => To the lift
 降りていく…… => Going down...
 いちばん奥に、よろいの隊長がいる！ まず、案内の端末をさがせ => An armored captain waits at the very end! First, find the directory terminal
-<b>巨大な白熊だ！</b>前を横切る。うしろ側へよけろ => <b>A giant polar bear!</b> It is crossing. Pass behind it
-<b>白熊が突進してくる！</b>ぎりぎりまで引きつけて、横へよけろ => <b>The bear is charging!</b> Wait until the last moment, then dodge aside
-白熊の一撃!! => BEAR STRIKE!!
-白熊をかわした!! => BEAR DODGED!!
-白熊を跳び越えた!! => OVER THE BEAR!!
-白熊がひるんだ!! => THE BEAR FLINCHED!!
-白熊にはね飛ばされた!! => SENT FLYING BY THE BEAR!!
 `);
