@@ -1,7 +1,7 @@
 'use strict';
 // 凍った湖の爆撃。敵の爆撃機が、うしろから低く飛びこえながら爆弾を落とし、氷をふき飛ばす。最初の爆撃で、湖全体が割れはじめる（js/lake.js の shatter）
 //   落ちる所には、先に赤い輪が出る。爆発のあとは大きな穴があき、まわりの氷は板に割れ（Gorge.lake.blows、GLSL は js/frost.js の blowAt）、氷の板が空へ飛び散る
-const RAID = { first: 18, every: 5.2, up: 15, T: 1.35, ahead: 34, step: 21, wide: 27, slabs: 70 };
+const RAID = { first: 18, every: 5.2, up: 15, T: 1.35, ahead: 34, step: 21, wide: 27, slabs: 110 };
 Object.assign(BEASTS, {
   // 爆撃機。前が -Z、はば約19m
   bomber() {
@@ -31,10 +31,10 @@ Object.assign(Sled, {
   step(dt, c) { const l = Gorge.lake; if (l && !l.warm && this.d > l.a - 260) { const k = ['bomber', 'bomb', 'floe'].find((k) => !Cosmos.mesh[k]); k ? Route.mesh(k) : l.warm = true; } S0.step.call(this, dt, c); if (this.slabs.length) this.toss(dt); },
   shatter(l, dt) {
     const G = Game; if (l.next === undefined) { l.next = l.A + RAID.first; l.blows = []; l.wait = 0; l.runs = 0; }
-    l.wait -= dt; if (!this.raid && !G.dead) { if (l.runs ? l.wait <= 0 && this.d < l.B - 175 : this.d > l.next) this.scramble(l); }
+    l.wait -= dt; if (!this.raid && !G.dead) { if (l.runs ? l.wait <= 0 && this.d < l.B - 150 : this.d > l.next) this.scramble(l); }
     if (this.raid) this.bombing(l, this.raid, dt); S0.shatter.call(this, l, dt); const c = l.crack; if (!c || c.end || G.dead) return;
     // 走る所のわきで、氷がつぎつぎにはじけ飛ぶ
-    if ((l.pop = (l.pop ?? 0.4) - dt) < 0) { l.pop = 0.38 + R() * 0.45; const d = this.d + 16 + R() * 42, s = R() < 0.5 ? -1 : 1, u = this.u + s * (9 + R() * 16); if (Gorge.icy(d, u) > 0.6 && !l.posts.some((h) => Math.hypot(h.d - d, h.u - u) < 5)) { this.heave(d, u, 5, 0.75); this.split(0.8); Sound.burst(0.5, 260, 60, 0.5, 'lowpass'); G.addShake(0.14); if (d < l.B - 20) this.hole(l, d, u, 2.2 + R() * 1.6); } }
+    if ((l.pop = (l.pop ?? 0.4) - dt) < 0) { const last = this.d > l.B - LAKE.end; l.pop = (0.34 + R() * 0.42) * (last ? 0.6 : 1); const d = this.d + 16 + R() * 42, s = R() < 0.5 ? -1 : 1, u = this.u + s * (9 + R() * 16); if (Gorge.icy(d, u) > 0.6 && !l.posts.some((h) => Math.hypot(h.d - d, h.u - u) < 5)) { this.heave(d, u, 6, 0.85); this.plume(d, u, 0.42 + R() * 0.25); this.split(0.8); Sound.burst(0.5, 260, 60, 0.5, 'lowpass'); G.addShake(0.14); if (d < l.B - 20) this.hole(l, d, u, 2.2 + R() * 1.6); } }
   },
   // 爆撃機を呼ぶ。1回目は両わきへ、2回目からは行く手へ落とす
   scramble(l) {
@@ -52,10 +52,10 @@ Object.assign(Sled, {
   sow(dt) { const L = this.mines.filter((m) => m.ice); S0.sow.call(this, dt); const l = Gorge.lake; if (l) for (const m of L) if (m.done) this.blow(l, m); },
   // 氷の上の爆発
   blow(l, m) {
-    const G = Game, p = m.to, far = Math.hypot(m.d - this.d, m.u - this.u), k = clamp(1.25 - far / 110, 0.25, 1); l.blown = true; this.boom([p[0], p[1] + 1.6, p[2]], 4.6); this.spark([p[0], p[1] + 1, p[2]], 34, 26); this.heave(m.d, m.u, 13, 1.5);
+    const G = Game, p = m.to, far = Math.hypot(m.d - this.d, m.u - this.u), k = clamp(1.25 - far / 110, 0.25, 1); l.blown = true; this.boom([p[0], p[1] + 1.8, p[2]], 4.4); this.spark([p[0], p[1] + 1, p[2]], 60, 38); this.heave(m.d, m.u, 22, 2.0); this.plume(m.d, m.u, 1.55 + R() * 0.35); for (const s of [-1, 1]) this.plume(m.d + (R() - 0.5) * 6, m.u + s * (4 + R() * 2), 0.6 + R() * 0.25); this.jolt(m, far);
     // 水と雪の柱
     for (let i = 0; i < 20; i++) { const a = R() * 6.283, q = R() * 2.2, up = 7 + R() * 17; this.dust.push({ p: [p[0] + Math.cos(a) * q, p[1] + R() * 2, p[2] + Math.sin(a) * q], v: [Math.cos(a) * (1.5 + R() * 3), up, Math.sin(a) * (1.5 + R() * 3)], r: 2.0 + R() * 2.0, t: 0, life: 0.7 + R() * 0.6, s: R() }); }
-    this.hole(l, m.d, m.u, 4.6 + R() * 1.4); l.blows.push({ d: m.d, u: m.u, r: RAID.wide }); l.blows.sort((a, b) => a.d - b.d); Sound.explode(1.0 * k); Sound.splash(0.9 * k); this.split(1.2); Sound.burst(0.9 * k, 120, 34, 1.5, 'lowpass'); G.addShake(0.85 * k);
+    this.hole(l, m.d, m.u, 4.6 + R() * 1.4); l.blows.push({ d: m.d, u: m.u, r: RAID.wide }); l.blows.sort((a, b) => a.d - b.d); Sound.explode(1.0 * k); Sound.splash(0.9 * k); this.split(1.2); Sound.burst(0.9 * k, 120, 34, 1.5, 'lowpass'); G.addShake(1.35 * k); setTimeout(() => Sound.splash(0.8 * k), 900); Sound.tone(0.4 * k, 46, 22, 1.4);
     for (const e of this.foes) if (e.hp > 0 && Math.hypot(e.d - m.d, e.u - m.u) < 6 && Math.abs(e.p[1] - p[1]) < 5) { G.sfx('敵の爆弾で、敵がふき飛んだ!!', 1.2); this.harm(e, 99, [0, 8, 0]); }
   },
   hole(l, d, u, r) { if (l.pools.some((h) => Math.hypot(h.d - d, h.u - u) < (h.to || h.r) + r * 0.6)) return; l.pools.push({ d, u, r: 0.5, to: r }); l.pools.sort((a, b) => a.d - b.d); },

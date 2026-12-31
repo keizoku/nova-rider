@@ -2,7 +2,7 @@
 // 雪山の、凍った湖。坂がいったん平らになり、広い氷の上を渡る。氷はすべるので、向きを変えても、体はしばらく前の向きへ流れる
 //   Gorge.lake = { a, b, A, B, pools }。a〜b で谷が開け、A〜B が平らな氷。iceAt、flatAt（GLSL、js/frost.js）と Gorge.icy、Gorge.flat は同じ形
 //   pools は氷が割れた穴 { d, u, r }。落ちると冷たい水で体力が減る。まわりに氷のかけらを立てて、遠くからも見えるようにする
-const LAKE = { len: 780, in: 50, out: 120, r: 40, grip: 1.05, hurt: 14, gap: 50, chase: 36.8, swamp: 20, row: 38, step: 27, first: 95 };
+const LAKE = { len: 780, in: 50, out: 120, r: 40, grip: 1.05, hurt: 14, gap: 44, far: 38, chase: 42.6, end: 210, brink: 10.5, swamp: 35, row: 38, step: 27, first: 95 };
 { const part = (x, r) => { const t = x / r; return x <= 0 ? 0 : x < r ? r * (t * t * t - t * t * t * t / 2) : x - r / 2; };
   const floor = Gorge.floor, fall = Gorge.fall, things = Gorge.things, open = Gorge.open, reset = Strider.reset, R = LAKE.r;
   Object.assign(Gorge, {
@@ -72,17 +72,20 @@ Object.assign(Sled, {
     if (c.end) return; c.t += dt; c.snap -= dt; c.boom -= dt; c.hole -= dt; const near = this.d - c.x, k = clamp(1 - near / 55, 0, 1);
     if (this.d > l.B + 8) { c.end = 1; this.split(1.2); G.addShake(0.6); if (!c.hit) { G.score += 400; G.sfx('割れる氷から逃げきった!!', 1.4); } return; }
     this.rend(l, c, dt);
-    c.x += (L.chase + Math.min(4, G.wave * 0.5)) * Math.min(1, c.t) * dt; c.x = Math.max(c.x, this.d - 58);
+    // 前かがみの全速なら、少しずつ引き離せる。ゆるめれば、すぐ追いつかれる。岸の手前では、全速でも、すぐうしろまで迫る
+    const lean = Math.hypot(1, FROST_SLOPE); let v = (L.chase + Math.min(0.8, G.wave * 0.1) - 3 * (l.sunk || 0)) * lean; if (this.d > l.B - L.end) { v = Math.max(v, Math.min((SLED.boost + 3) * lean, this.pace + (near - L.brink - 6 * (l.sunk || 0)) * 0.7)); if (!c.last) { c.last = 1; G.sfx('岸まで、あと少し!!', 1.5); G.addShake(0.6); } }
+    c.x += v * Math.min(1, c.t / 1.6) * dt; c.x = Math.max(c.x, this.d - (c.t < 2 ? L.gap : L.far));
+    if (near < 17 && !G.dead && (c.bell = (c.bell || 0) - dt) < 0) { c.bell = lerp(0.16, 0.42, clamp((near - 4) / 13, 0, 1)); Sound.tone(0.13, 1400, 900, 0.09, 'square'); }
     if (c.snap < 0) { c.snap = 0.12 + Math.random() * lerp(0.75, 0.25, k); this.split(0.35 + 0.5 * k + Math.random() * 0.3); const d = this.d + 6 + Math.random() * 34, u = this.u + (Math.random() - 0.5) * 30; if (Gorge.icy(d, u) > 0.5) { const p = Gorge.at(d, u); for (let i = 0; i < 6; i++) this.puff(plus(p, [(Math.random() - 0.5) * 2.4, 0.3 + Math.random() * 1.4, (Math.random() - 0.5) * 2.4]), 1.0); this.chips(plus(p, [0, 0.3, 0]), 7); } }
     if (c.boom < 0) { c.boom = lerp(1.5, 0.7, k) + Math.random() * 0.5; Sound.burst(0.75, 150, 48, 1.3, 'lowpass'); Sound.tone(0.34, 62, 34, 1.0); G.addShake(0.16 + 0.24 * k); } if (!G.calm) G.shake = Math.max(G.shake, 0.08 + 0.22 * k);
     // 前の氷が、とつぜんぬける
     if (c.hole < 0 && this.d < l.B - 95) { c.hole = Math.max(2.4, 3.6 - G.wave * 0.12) + Math.random() * 0.6; const d = this.d + 62, u = clamp(this.u + (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 7), -55, 55); if (!l.pools.some((h) => Math.hypot(h.d - d, h.u - u) < 9) && !l.posts.some((h) => Math.hypot(h.d - d, h.u - u) < 6)) { l.pools.push({ d, u, r: 0.5, to: 3.4 + Math.random() * 1.6 }); l.pools.sort((a, b) => a.d - b.d); this.gush(Gorge.at(d, u), 0.7); this.split(1); } }
     for (const h of l.pools) if (h.to) h.r = damp(h.r, h.to, 5, dt); for (const e of this.foes) if (e.hp > 0 && e.kind !== 'hawk' && e.d < c.x) { this.gush(Gorge.at(e.d, e.u), 0.8); this.harm(e, 99, [0, 2, 0]); }
-    if (near < 3 && !G.dead) { c.hit = 1; c.x = this.d - 62; this.gush(Player.p, 1); G.inv = 0; this.hurt(L.swamp, Player.p); this.air = true; this.vh = 11; this.speed = 45; this.dip = 1.6; if (!G.dead) G.sfx('割れ目にのまれた!', 1.3); G.addShake(0.8); }
+    if (near < 2.5 && !G.dead) this.founder(l);      // のまれて、湖に沈む（js/plume.js）
   },
   // 割れ目を走らせる
   rend(l, c, dt) {
-    const G = Game, n = G.wave, R = Math.random, live = !G.dead && this.d < l.B - 100; c.rift = (c.rift ?? RIFT.first) - dt; c.pari = (c.pari || 0) - dt;
+    const G = Game, n = G.wave, R = Math.random, live = !G.dead && this.d < l.B - 84; c.rift = (c.rift ?? RIFT.first) - dt; c.pari = (c.pari || 0) - dt;
     if (c.pari < 0) { c.pari = 0.05 + R() * 0.13; Sound.burst(0.07 + R() * 0.10, 6500 + R() * 2500, 2600, 0.035); if (R() < 0.3) Sound.tone(0.05, 2600 + R() * 1400, 900, 0.07); }
     // うしろの氷が割れて、かけらがとび散る
     if (this.d - c.x < 34 && R() < dt * 16) { const p = Gorge.at(this.d - 1 + R() * 5, this.u + (R() < 0.5 ? -1 : 1) * (2.5 + R() * 5)); this.chips(plus(p, [0, 0.3, 0]), 5); this.puff(plus(p, [0, 0.6, 0]), 1.0); }
@@ -110,7 +113,7 @@ Object.assign(Sled, {
   // 氷が裂ける音。するどい破裂と、遠くへ走る高い響き
   split(k) { k = Math.min(1.2, k); Sound.burst(0.55 * k, 5200, 700, 0.09); Sound.burst(0.35 * k, 1500, 160, 0.28); Sound.tone(0.15 * k, 1900 + Math.random() * 900, 140 + Math.random() * 80, 0.42); if (k > 0.6) setTimeout(() => Sound.burst(0.4 * k, 3600, 500, 0.12), 70 + Math.random() * 60); },
   gush(p, k) { Sound.splash(k); for (let i = 0; i < 26; i++) this.puff(plus(p, [(Math.random() - 0.5) * 4, Math.random() * 3, (Math.random() - 0.5) * 4]), 1.6); this.chips(plus(p, [0, 0.6, 0]), 26); },
-  tips() { const l = Gorge.lake, T = Touch.on; if (l && !this.drop && !Game.dead && !this.clear && this.d > l.A - 25 && this.d < l.B) return l.crack ? l.rifts.some((r) => r.side && r.d0 > this.d && r.d0 < this.d + 75) ? `<b>割れ目が横切る！</b>${T ? '「ジャンプ」' : 'スペース'}で跳び越えろ` : `<b>氷が割れる！ 急げ！</b>${T ? 'スティックを上へ倒して' : '↑ で'}加速しながら、黒い水をよけろ` : this.d < l.A + 90 ? `<b>凍った湖だ！</b>氷はすべる。${T ? 'スティックを' : '← → を'}早めに、小さく動かせ` : '<b>氷の穴に気をつけろ！</b>黒い水をよけて渡れ。ジャンプでも越えられる'; return S0.tips.call(this); },
+  tips() { const l = Gorge.lake, T = Touch.on; if (l && !this.drop && !Game.dead && !this.clear && this.d > l.A - 25 && this.d < l.B) return l.crack ? l.rifts.some((r) => r.side && r.d0 > this.d && r.d0 < this.d + 75) ? `<b>割れ目が横切る！</b>${T ? '「ジャンプ」' : 'スペース'}で跳び越えろ` : this.d - l.crack.x < 15 && this.d < l.B - LAKE.end ? `<b>のまれる！ 速く！</b>${T ? 'スティックを上へ倒せ' : '↑ を押し続けろ'}。遅いと、湖に沈む` : `<b>氷が割れる！ 止まるな！</b>${T ? 'スティックを上へ倒して' : '↑ を押して'}全速で走れ。ゆるめると、湖に沈む` : this.d < l.A + 90 ? `<b>凍った湖だ！</b>氷はすべる。${T ? 'スティックを' : '← → を'}早めに、小さく動かせ` : '<b>氷の穴に気をつけろ！</b>黒い水をよけて渡れ。ジャンプでも越えられる'; return S0.tips.call(this); },
   // 穴から上がる、白い湯気
   blasts() {
     const l = Gorge.lake, C = Game.cam; if (l && C && this.d > l.a - 60 && this.d < l.b) { const t = Game.time; for (const h of l.pools) { if (h.d < this.d - 8 || h.d > this.d + 170) continue; for (let i = 0; i < 3; i++) { const r = (n) => ((Math.sin(h.d * 3.1 + i * 17.9 + n * 63.2) * 43758.5) % 1 + 1) % 1, a = (t * 0.22 + r(1)) % 1; Cosmos.light(plus(Gorge.at(h.d, h.u), [(r(2) - 0.5) * h.r * 1.3 + a * 1.5, 0.4 + a * 3.2, (r(3) - 0.5) * h.r]), 1.0 + a * 1.9, [0.42, 0.47, 0.54], 5, null, 0.45 + a * 0.55, r(4)); } } }
