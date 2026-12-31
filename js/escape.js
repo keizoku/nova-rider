@@ -14,6 +14,7 @@ const Deck = {
 const ALLEYS = {
   tile: '下町の屋根づたい', attic: '屋根裏ぬけ', ridge: '大瓦の棟づたい', rope: '洗濯物の綱わたり', tin: '崩れ長屋', mix: '寄せ集めの町',
   awn: '日よけ跳ね', chute: '大屋根すべり', balloon: '気球の空中逃走',
+  bar: '旗ざおの大車輪', tower: '時計塔の大落下', stunt: '曲芸の大逃走',
 };
 Object.assign(Depot, {
   way: null,      // 試す時に、道を決める
@@ -43,17 +44,25 @@ Object.assign(Depot, {
     const chute = (n) => { while (h() < 8.2) roof(h() + S, 3); say('大屋根をすべり降りろ!!', st.k - 2); rope('chute', n, 4.125); const r = Z.ropes[Z.ropes.length - 1]; r.ride = 'chute'; r.ob = []; let s = half() ? 1 : -1; for (let q = 6.5; q < n * 2 - 1.5; q += 3.6) { r.ob.push({ s: q, x: s * R() * 1.5, hit: false }); s = -s; } roof(4.125, 4); };
     // 広告の気球で、大通りを飛び越える
     const balloon = (n) => { if (h() < 6.8) up(); say('気球につかまれ!!', st.k - 2); const to = lim(h()); rope('balloon', n, to); Z.ropes[Z.ropes.length - 1].ride = 'balloon'; roof(to, 4); };
+    // 曲芸（js/stunt.js）。旗ざおの大車輪、倒れるはしご、三角跳びと大落下
+    const ride = (kind, n, to) => { rope(kind, n, to); const r = Z.ropes[Z.ropes.length - 1]; r.ride = kind; return r; };
+    const bars = (n = 8) => { if (h() < 6.8) up(); say('旗ざおに飛びつけ!!', st.k - 2); const to = lim(h()); ride('bar', n, to); roof(to, 3); };
+    const ladder = (n = 4) => { say('はしごを使え!!', st.k - 2); const to = h(); ride('ladder', n, to); roof(to, 3); };
+    const tower = () => { while (h() < 6.8) roof(h() + S, 3); const y = h(), t = 13.75, k = st.k; say('時計塔だ! 壁をけって登れ!!', k - 2); ride('kick', 3, t).clock = true; for (const s of [-1, 1]) set(k, k + 2, st.m + (s < 0 ? -2 : 1), st.m + (s < 0 ? -1 : 2), t); roof(t, 3, 1, { high: true }); say('飛び降りろ!!', st.k - 2); ride('drop', 5, 4.125); roof(4.125, 4); };
     const mixed = (L) => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } for (const f of L) f(); };
     const id = this.alley = this.way || Deck.pick('alley', Object.keys(ALLEYS));
     if (id === 'tile') { gap(1); turn(1); roof(5.5, 4); gap(1); turn(1); roof(6.875, 4); roof(8.25, 4); if (half()) { gable(6); gap(1); roof(6.875, 3); } else bounce(2); tin(6); gap(1); turn(1); roof(6.875, 4); plank(5); }
     if (id === 'attic') { hop(); attic(half() ? [4, 3] : [3, 4]); if (half()) { ridge(5); attic([2, 3, 3], 1); } else { attic([3, 2, 2], 2); ridge(5); } gap(1); roof(lim(h()), 3); plank(4); }
     if (id === 'ridge') { up(); up(); ridge(7); gap(1); turn(1); roof(h(), 3); mixed([() => { gable(6); gap(1); roof(lim(h() + S), 3); }, () => { ridge(5); gap(1); roof(h(), 3); }]); chute(7); }
-    if (id === 'rope') { up(); up(); slide(6); hand(); up(); slide(half() ? 5 : 4); hop(3); hand(); }
+    if (id === 'rope') { up(); up(); slide(6); hand(); up(); slide(half() ? 5 : 4); half() ? hop(3) : ladder(); hand(); }
     if (id === 'tin') { tin(6); hop(3); tin(5); attic([3, 3], 1); gap(1); roof(lim(h()), 3); tin(5); hop(3); plank(5); }
     if (id === 'awn') { hop(3); bounce(3); half() ? tin(4) : gable(4); gap(1); roof(lim(h()), 3); bounce(2); }
     if (id === 'chute') { chute(9); half() ? tin(5) : bounce(1); gap(1); roof(6.875, 3); chute(8); }
-    if (id === 'balloon') { up(2); balloon(12); half() ? ridge(5) : gable(5); gap(1); roof(lim(h()), 3); plank(4); half() ? bounce(2) : balloon(10); }
-    if (id === 'mix') { hop(3); mixed([() => ridge(6), () => attic([3, 3]), () => { gap(1); roof(lim(h()), 3); half() ? bounce(1) : plank(4); }, () => { gap(1); roof(lim(h()), 3); tin(5); }]); if (st.k < o.k0 + 48) gable(5); gap(1); roof(lim(h()), 3); }
+    if (id === 'balloon') { up(2); balloon(12); half() ? ridge(5) : gable(5); gap(1); roof(lim(h()), 3); half() ? plank(4) : ladder(); half() ? bounce(2) : balloon(10); }
+    if (id === 'mix') { hop(3); const L = [() => ridge(6), () => attic([3, 3]), () => { gap(1); roof(lim(h()), 3); half() ? bounce(1) : plank(4); }, () => { gap(1); roof(lim(h()), 3); tin(5); }], q = [() => { gap(1); roof(lim(h()), 3); ladder(); }, () => { gap(1); roof(lim(h()), 3); bars(6); }]; L.splice(Math.floor(R() * 4), 1, q[Math.floor(R() * 2)]); mixed(L); if (st.k < o.k0 + 48) gable(5); gap(1); roof(lim(h()), 3); }
+    if (id === 'bar') { hop(3); bars(9); half() ? plank(4) : gable(4); gap(1); roof(lim(h()), 3); bars(7); }
+    if (id === 'tower') { hop(3); half() ? ladder() : plank(4); up(); tower(); half() ? tin(4) : bounce(1); gap(1); roof(lim(h()), 3); }
+    if (id === 'stunt') { ladder(); half() ? bars(7) : ladder(5); tower(); half() ? bars(6) : bounce(1); }
     if (h() < 6.8 || st.prev.tin || st.prev.slope || st.prev.attic) { if (st.prev.tin || st.prev.slope || st.prev.attic) gap(1); roof(lim(h() + (h() < 6.8 ? S : 0)), 3); }
   },
   // 坂の屋根の、その点での高さ
