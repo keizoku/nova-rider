@@ -9,7 +9,7 @@
 const PIT = { at: 235, r: 96, deep: 42, wake: 0.74, bite: 24, near: 9.5, hits: 8, daze: 3.2,
   rim: 56, slow: 15, fast: 54, rise: 0.42, drag: 0.45, pull: [31, 62], kick: [10, 4], turns: 1.6,
   mire: { push: 0.085, back: 0.16, sink: 1.15, slide: [2.3, 0.7], again: 0.8 },
-  fall: { t: 2.7, r: 19, show: 0.70, stare: 1.5, spit: 34 } };      // 底へ落ちる時間、止まる半径、植物が出る時、にらみ合う時間、吐き出される半径
+  fall: { t: 2.7, r: 22, show: 0.70, stare: 1.5, spit: 34 } };      // 底へ落ちる時間、止まる半径、植物が出る時、にらみ合う時間、吐き出される半径
 //      // 砂にはまる。1回もがいた時の進み、もどり、沈む深さ、底へ流される速さ、もう一度はまる周回      // 飛び出せる半径、速さ、速さのつき方と落ち方、引く力（ふち、底）、ジャンプの足し、必要な周回
 { const hew = Gorge.hew; Gorge.hew = function (short) { const end = hew.call(this, short), b = this.basin; if (b) { this.ant = { d: b.a + PIT.at, u: (this.rnd(2, 841) * 2 - 1) * 2, r: PIT.r, deep: PIT.deep }; this.cells.clear(); } return end; }; }
 const Pit = {
@@ -24,7 +24,7 @@ const Pit = {
   },
   root: (A) => [Gorge.cx(A.d) + A.u, Gorge.floor(A.d, A.u), -A.d],
   // ---- 絵。1枚の写真（photo/plant.jpg。上が色、下が形）に奥行きをつけ、葉、触手、口を動かす ----
-  pic: undefined, grid: [72, 56], size: 0.036, tilt: 0.60,
+  pic: undefined, grid: [72, 56], size: 0.030, tilt: 0.60,
   init() {
     if (this.pic !== undefined) return; this.pic = null; const gl = Render.gl, [N, M] = this.grid, W = 1032, H = 788, S = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, idx = [], c = Math.cos(this.tilt), n = Math.sin(this.tilt); this.pts = [];
     for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {
@@ -99,7 +99,7 @@ void main(){ vec2 q = clamp(vU,vec2(0.002),vec2(0.998)); float a = smoothstep(0.
     // 体を置く
     const T = [-Math.sin(o.a) * o.w, Math.cos(o.a) * o.w], I = [-Math.cos(o.a), -Math.sin(o.a)], y0 = Math.atan2(-T[0], -T[1]), i = Math.sign(-Math.cos(y0) * I[0] + Math.sin(y0) * I[1]) || 1, old = P.p, x = m[0] + Math.cos(o.a) * o.R, z = m[2] + Math.sin(o.a) * o.R; S.d = -z; S.u = x - Gorge.cx(S.d); const g = Gorge.floor(S.d, S.u); S.h = g + o.z - o.sank; P.p = [x, S.h, z]; P.v = P.p.map((q, n) => (q - old[n]) / dt); P.pitch = 0;
     const was = S.yaw; S.yaw += wrap(y0 + i * o.b - S.yaw) * (1 - Math.exp(-10 * dt)); const look = S.yaw + wrap(Math.atan2(-I[0], -I[1]) - S.yaw) * lerp(0.27, 0.94, o.gaze || 0); S.py += wrap(look - S.py) * (1 - Math.exp(-5 * dt)); P.yaw = S.py; S.spin = (S.yaw - was) / dt; S.speed = o.v; S.air = o.z > 0.15; S.vh = o.vz; S.gliding = false; if (S.cam) { S.cam.u = S.u; S.cam.yaw = S.py + wrap(S.cam.yaw - S.py); }
-    S.roll = damp(S.roll, i * clamp(0.16 + o.v * 0.007, 0, 0.5), 5, dt); if (o.fall && o.fall.t < C.fall.t) S.roll += Math.sin(o.fall.t * 9) * 2.4 * dt; S.lift = damp(S.lift || 0, 0, 5, dt); S.camUp = damp(S.camUp || 0, lerp(-0.13, -0.20, o.gaze || 0), 3, dt); S.camFar = damp(S.camFar || 0, lerp(2.4, 4.5, o.gaze || 0), 3, dt); S.camRise = damp(S.camRise || 0, lerp(1.6, 5.6, o.gaze || 0), 3, dt); if (o.mire) { S.roll += o.mire.jolt * o.mire.way * 6 * dt; S.wingK = damp(S.wingK, 0.35 + o.mire.jolt * 0.65, 16, dt); } S.crouch = damp(S.crouch, o.mire ? 0.35 : 0, 6, dt); if (!o.mire) S.wingK = damp(S.wingK, S.air ? 0.9 : clamp((o.v - 12) / 60, 0, 0.6), 9, dt);
+    S.roll = damp(S.roll, i * clamp(0.16 + o.v * 0.007, 0, 0.5), 5, dt); if (o.fall && o.fall.t < C.fall.t) S.roll += Math.sin(o.fall.t * 9) * 2.4 * dt; S.lift = damp(S.lift || 0, 0, 5, dt); S.camUp = damp(S.camUp || 0, lerp(-0.13, -0.10, o.gaze || 0), 3, dt); S.camFar = damp(S.camFar || 0, lerp(2.4, 5.5, o.gaze || 0), 3, dt); S.camRise = damp(S.camRise || 0, lerp(1.6, 3.4, o.gaze || 0), 3, dt); if (o.mire) { S.roll += o.mire.jolt * o.mire.way * 6 * dt; S.wingK = damp(S.wingK, 0.35 + o.mire.jolt * 0.65, 16, dt); } S.crouch = damp(S.crouch, o.mire ? 0.35 : 0, 6, dt); if (!o.mire) S.wingK = damp(S.wingK, S.air ? 0.9 : clamp((o.v - 12) / 60, 0, 0.6), 9, dt);
     if (!S.air) { S.phase += dt * (o.fall ? 2.6 : o.mire ? 1.1 + o.mire.jolt * 2.4 : GAIT.of(o.v, BIRD.size).cad); const n = Math.floor(S.phase * 2); if (n !== S.step0) { S.step0 = n; Sound.step(clamp(o.v / 30, 0.4, 1.2)); S.puff(plus(P.p, [-T[0] * 0.8, 0.2, -T[1] * 0.8]), 1.3); } if (Math.random() < dt * o.v) { S.puff(plus(P.p, [-I[0] * 1.2, 0.3, -I[1] * 1.2]), 1.1); const w = S.dust[S.dust.length - 1]; if (w) w.v = [-I[0] * o.v * 0.3 - T[0] * 4, 3.5, -I[1] * o.v * 0.3 - T[1] * 4]; } }
     if ((s.sand -= dt) < 0) { s.sand = 0.22; Sound.burst(0.22 + k * 0.32, 700 + o.v * 14, 300, 0.3, 'lowpass'); } if (!G.calm) G.shake = Math.max(G.shake, 0.06 + k * 0.30);
     // のまれる
