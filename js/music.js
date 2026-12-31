@@ -12,7 +12,7 @@ const Music = {
   want() {
     const S = Game.scene, busy = S.tense || S.foes.length > 0 ? 1 : 0; if (Game.dead) return ['', 0]; if (S === Quarter) return S.quiet ? S.hour < 18.6 && !S.found ? ['home', 1] : ['spy', 1] : ['chase', 1]; if (S === Town) return S.quiet ? ['spy', 1] : ['chase', 1]; if (S === Spy) return S.quiet ? ['dark', 1] : ['war', 1]; if (S.quiet && S !== Mine) return ['home', 1];
     if (S === Fortress || S === Turret || S === Giant) return ['war', 1]; if (S === Swinger || S === Diver) return S.lord ? ['war', 1] : ['dark', busy];
-    if (S === Mine) return S.ride ? ['ride', 1] : ['dark', S.foes.length ? 1 : 0]; if (S === Strider) return ['ride', busy]; if (S === Sled) return ['snow', 1]; if (S === City) return ['chase', 1]; if (S === Speeder) return ['wood', busy]; if (S === Rail) return ['chase', 1]; return ['war', busy];      // 宇宙は、重い戦いの曲。ステージごとに、曲の組み合わせを変えてある
+    if (S === Skim) return S.phase === 'open' ? ['war', busy] : ['chase', 1]; if (S === Mine) return S.ride ? ['ride', 1] : ['dark', S.foes.length ? 1 : 0]; if (S === Strider) return ['ride', busy]; if (S === Sled) return ['snow', 1]; if (S === City) return ['chase', 1]; if (S === Speeder) return ['wood', busy]; if (S === Rail) return ['chase', 1]; return ['war', busy];      // 宇宙は、重い戦いの曲。ステージごとに、曲の組み合わせを変えてある
   },
   // 曲を読みこむ。スマホの記憶を使いすぎないように、最近の3曲だけ残す
   load(id) {

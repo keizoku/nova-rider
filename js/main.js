@@ -15,8 +15,9 @@ const MODES = {
   base: { name: '星図', scene: () => Game.sortie ? MODES[Game.sortie.id].scene(Game.sortie.id === 'space' ? 1 : Game.stage) : Base, wave: () => Game.sortie ? LEVELS[Game.sortie.lv].wave : 1 },
   op: { name: '大作戦', scene: (n) => Game.told === n ? OP[clamp(n, 1, OP.length) - 1].scene() : Tale, wave: (n) => OP[clamp(n, 1, OP.length) - 1].wave },
   sol: { name: '黒い太陽', scene: () => Fortress, wave: (n) => n },
-  story: { name: '勝ち抜き', scene: (n) => isFort(n) ? Fortress : (n - Math.floor(n / FORT)) % 2 ? Space : [Speeder, Strider, Spy, Rail, Sled, Mine, Town][((n - Math.floor(n / FORT)) / 2 - 1) % 7], wave: (n) => isFort(n) ? n / FORT : Math.ceil((n - Math.floor(n / FORT)) / 2) },
+  story: { name: '勝ち抜き', scene: (n) => isFort(n) ? Fortress : (n - Math.floor(n / FORT)) % 2 ? ((n - Math.floor(n / FORT) + 1) / 2 % 2 ? Space : Skim) : [Speeder, Strider, Spy, Rail, Sled, Mine, Town][((n - Math.floor(n / FORT)) / 2 - 1) % 7], wave: (n) => isFort(n) ? n / FORT : Math.ceil((n - Math.floor(n / FORT)) / 2) },
   space: { name: '宇宙', scene: (n) => isFort(n) ? Fortress : Space, wave: (n) => isFort(n) ? n / FORT : n },
+  sky: { name: '惑星', scene: () => Skim, wave: (n) => n },
   fort: { name: '要塞', scene: () => Fortress, wave: (n) => n },
   forest: { name: '森', scene: () => Speeder, wave: (n) => n },
   bird: { name: '荒野', scene: () => Strider, wave: (n) => n },
@@ -120,6 +121,7 @@ const Game = {
   news() {
     const n = this.wave; if (this.mode === 'op') return OP[this.stage - 1].say; if (this.scene === Base) return '行き先を選べ';
     if (this.scene === Fortress) { const K = Fortress.K; return `${K.name}：${K.brief}`; }
+    if (this.scene === Skim) return Skim.brief();
     if (this.scene === Speeder) return n === 1 ? '森を駆け抜けろ！ めざすは、森の出口' : '追っ手をかわして、森の出口へ';
     if (this.scene === Strider) return n % 3 === 0 ? (n % 6 ? '途中で砲車が来る！ 谷の向こうの通信塔へ' : '途中で大型が来る！ 谷の向こうの通信塔へ') : n === 1 ? '鳥を駆って谷を抜けろ！ めざすは通信塔' : '追っ手をかわして、谷の向こうの通信塔へ';
     if (this.scene === Swinger) return n % 3 === 0 ? '川に大蛇がいる！ 木の上の隠れ家へ' : n === 1 ? 'つるから枝へ飛び移り、木の上の隠れ家へ' : '兵をかわして、木の上の隠れ家へ';
@@ -233,7 +235,7 @@ function menuText() {
   $('levels').replaceChildren(...Array.from({ length: top }, (_, k) => {
     const n = k + 1, b = document.createElement('button');
     b.textContent = op ? `${n}　${OP[k].title}` : n; b.className = kind(op ? OP[k].scene() : MODES[G.mode].scene(n));
-    if (!op) b.setAttribute('aria-label', `${n} から始める（${{ space: '宇宙', forest: '森', bird: '荒野', vine: '密林', spy: '基地', rail: '列車', sled: '雪山', diver: '深海', turret: '砦', giant: '巨大兵器', mine: '廃坑', town: '夜の町', fort: '巨大要塞' }[b.className]}）`);
+    if (!op) b.setAttribute('aria-label', `${n} から始める（${{ space: '宇宙', sky: '惑星', forest: '森', bird: '荒野', vine: '密林', spy: '基地', rail: '列車', sled: '雪山', diver: '深海', turret: '砦', giant: '巨大兵器', mine: '廃坑', town: '夜の町', fort: '巨大要塞' }[b.className]}）`);
     if (n === (op && !everPlayed ? S.n : G.stage)) b.setAttribute('aria-current', 'true');
     b.addEventListener('click', () => { if (op) Saga.fresh(n); G.start(n); everPlayed = true; play(); });
     return b;
@@ -244,7 +246,7 @@ function choose(mode) {
   Game.sortie = null; Game.mode = mode; store.set('mode', mode); store.set('menu', '2'); if (mode !== 'op') store.set('solo', mode); everPlayed = false;
   if (mode === 'op' && !Saga.get().n) Saga.fresh(1); Game.start(mode === 'op' ? Saga.get().n : 1); menuText();
 }
-const kind = (scene) => scene === Fortress ? 'fort' : scene === Space ? 'space' : scene === Strider ? 'bird' : scene === Swinger ? 'vine' : scene === Spy ? 'spy' : scene === Rail ? 'rail' : scene === Sled ? 'sled' : scene === Diver ? 'diver' : scene === Turret ? 'turret' : scene === Giant ? 'giant' : scene === Mine ? 'mine' : scene === Town || scene === Quarter || scene === City ? 'town' : 'forest';
+const kind = (scene) => scene === Fortress ? 'fort' : scene === Space ? 'space' : scene === Skim ? 'sky' : scene === Strider ? 'bird' : scene === Swinger ? 'vine' : scene === Spy ? 'spy' : scene === Rail ? 'rail' : scene === Sled ? 'sled' : scene === Diver ? 'diver' : scene === Turret ? 'turret' : scene === Giant ? 'giant' : scene === Mine ? 'mine' : scene === Town || scene === Quarter || scene === City ? 'town' : 'forest';
 function lookBy(dx, dy, k) {
   Player.yaw -= dx * k * Game.sens;
   Player.pitch = clamp(Player.pitch - dy * k * Game.sens, -1.55, 1.55);
