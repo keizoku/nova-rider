@@ -32,6 +32,11 @@ Object.assign(Rail, {
     if (t && (this.echo = (this.echo || 0) - dt) < 0) { this.echo = 0.29; Sound.burst(0.13, 420, 110, 0.34, 'lowpass'); }
     for (const e of this.foes) if (e.kind === 'bike' && e.hp > 0 && !e.gone && Gorge.under(this.base + e.s)) { Game.sfx('壁に激突!', 1.2); this.down(e, 60); }      // 横を走る敵は、入口の岩にぶつかる
   },
+  // カメラが、トンネルの壁や天井の外へ出ないようにする。直した場所を返す（そのままでよければ null）。入口の手前から、少しずつ下げる
+  hold(eye) {
+    const T = TUNNEL, d = -eye[2], t = Gorge.tuns.find((t) => d > t[0] - 16 && d < t[1] + 0.5); if (!t || this.base + this.s < t[0] - 6) return null; const out = Math.max(0, t[0] - d), x = eye[0] - Gorge.cx(d), y = eye[1] - this.track(d), lim = T.half - 0.75 + out * 0.4, a = clamp(x, -lim, lim), top = T.spring + (T.top - T.spring) * Math.sqrt(Math.max(0, 1 - (a / (T.half + out * 0.5)) ** 2)) - 0.55 + out * 0.3, b = Math.min(y, Math.max(top, 5.0));
+    return a === x && b === y ? null : [Gorge.cx(d) + a, this.track(d) + b, eye[2]];
+  },
   drawTunnel(near) {
     const T = TUNNEL, X = Cosmos, at = (d, h = 0) => [Gorge.cx(d), this.track(d) + h, -d], q = (d) => Q.yaw(Gorge.yaw(d)); const t = Gorge.shown(this.base + this.s); if (!t) return; const [a, z] = t;
     for (const [d, r] of [[a, 0], [z, Math.PI]]) { const p = at(d); if (near(p, 330)) Dune.put('tunMouth', p, Q.mul(q(d), Q.yaw(r + Math.PI)), 1, { lit: Gorge.lit(plus(p, [0, 6, r ? -4 : 4])), glow: 1 }); }
