@@ -25,11 +25,11 @@ Object.assign(SHAPES, (() => {
 Object.assign(Depot, {
   roofs: null,
   inRoofs(k) { return !!this.roofs && k >= this.roofs.k0 && k <= this.roofs.k1; },
-  roofRows: 68,
+  roofRows: 73,
   // 屋根の区間。k0 から roofRows 行。hs は、道になる屋根の並び
   roofing(R, wave) {
     const W = DEPOT.W, H = this.H, k0 = this.market.k1 + 1, k1 = k0 + this.roofRows - 1, at = (i, k) => k * W + i, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), last = this.market.street[MARKET.n - 1];
-    const Z = this.roofs = { k0, k1, foot: null, bits: [], ropes: [], tins: [], lines: [], zips: [], low: new Float32Array(this.L).fill(0), mid: new Float32Array(this.L), dry: [] };
+    const Z = this.roofs = { k0, k1, foot: null, bits: [], ropes: [], tins: [], lines: [], zips: [], calls: [], attics: [], pitch: new Map(), again: 0, low: new Float32Array(this.L).fill(0), mid: new Float32Array(this.L), dry: [] };
     // まず一面を家で埋める。道より低い屋根か、そびえる壁
     for (let k = k0; k <= k1;) { const d = Math.min(ri(3, 5), k1 - k + 1); for (let x = 1; x < W - 1;) { let w = Math.min(ri(3, 4), W - 1 - x); if (W - 1 - x - w === 1) w++; const edge = x < 3 || x + w > W - 3, h = edge && R() < 0.62 ? [9.625, 11, 12.375, 13.75][ri(0, 3)] : 2.75; this.houses.push({ i0: x, i1: x + w - 1, k0: k, k1: k + d - 1, h, hue: 5 + ri(0, 3), n: this.houses.length, bz: true, old: true }); for (let b = k; b < k + d; b++) for (let i = x; i < x + w; i++) H[at(i, b)] = h; x += w; } k += d; }
     let m = clamp(last.m, 4, 12), k = k0, prev = null; const wide = wave > 6 ? 1 : 2, turn = (n) => { const s = R() < 0.5 ? -1 : 1; m = clamp(m + s * n, 4, 12); if (m === 4 || m === 12) m = clamp(m - s, 4, 12); };
@@ -42,20 +42,22 @@ Object.assign(Depot, {
     const rope = (kind, d, h) => { const p = prev, a0 = this.at(m, p.k1), y0 = p.h; gap(d); const b0 = this.at(m, k); Z.low.fill(Math.min(h, y0), k - d, k); Z.ropes.push({ kind, a: [a0[0], y0, a0[2] - 0.7], b: [b0[0], h, b0[2] + 0.55], cut: false, k0: k - d, k1: k - 1 }); };
     // 登り口。箱を3段
     Z.foot = [m, k0 - 1]; for (const i of [m - 1, m, m + 1]) { H[at(i, k0 - 1)] = 0; this.stalls.delete(at(i, k0 - 1)); } for (const [n, h] of [[0, 1.375], [1, 2.75], [2, 4.125]]) { set(k, k, m - 1, m + 1, h); row(k, k, 0); k++; }
-    roof(5.5, 6); gap(1); turn(1); roof(5.5, 4); gap(1); turn(1); roof(6.875, 4); roof(8.25, 4, wide, { high: true });
-    rope('slide', 6, 5.5); roof(5.5, 4); gap(1); turn(1); { const b = roof(5.5, 6, 1, { tin: true }); for (let y = b.k0; y <= b.k1; y++) for (let x = b.m - 1; x <= b.m + 1; x++) { Z.tins.push({ i: x, k: y, h: b.h, t: -1, gone: false, v: 0, y: 0, s: R() * 6 }); } }
-    gap(1); roof(6.875, 4); rope('hand', 5, 6.875); roof(6.875, 4); gap(3); roof(5.5, 4); set(k, k, m - 1, m + 1, 2.75); row(k, k, 0); Z.bits.push({ k0: k, k1: k, m, w: 1, h: 2.75, tent: true }); k++;
+    // 間の道は、毎回ちがう（js/escape.js）
+    roof(5.5, 5); this.pave(Z, R, { roof, gap, turn, rope, set, row, k0, st: { get k() { return k; }, set k(v) { k = v; }, get m() { return m; }, get prev() { return prev; } } }, wave);
+    gap(3); roof(5.5, 4); set(k, k, m - 1, m + 1, 2.75); row(k, k, 0); Z.bits.push({ k0: k, k1: k, m, w: 1, h: 2.75, tent: true }); k++;
     for (; k <= k1; k++) { set(k, k, 1, W - 2, 0); row(k, k, 0); } for (const o of this.houses) if (o.old && o.k0 > prev.k1) o.h = 0;
     // 目印と灯り。窓からもれる、暖かい光
-    for (const b of Z.bits) { if (b.tent) continue; const p = this.at(b.m, b.k0), e = this.at(b.m, b.k1), s = R() < 0.5 ? -1 : 1; this.lamps.push({ p: [p[0] + s * (b.w * 2 + 0.6), b.h + 2.2, (p[2] + e[2]) / 2], wall: null, c: [4.4, 2.4, 0.95], r: 11, s: R() * 9, small: true, flick: R() < 0.1 }); }
+    for (const b of Z.bits) { if (b.tent) continue; const p = this.at(b.m, b.k0), e = this.at(b.m, b.k1), s = R() < 0.5 ? -1 : 1; if (b.attic) { this.lamps.push({ p: [p[0] + s * 1.2, b.h + 2.7, (p[2] + e[2]) / 2], wall: null, c: [3.0, 1.5, 0.55], r: 8, s: R() * 9, small: true, flick: R() < 0.3 }); continue; } this.lamps.push({ p: [p[0] + s * (b.w * 2 + 0.6), b.h + 2.2, (p[2] + e[2]) / 2], wall: null, c: [4.4, 2.4, 0.95], r: 11, s: R() * 9, small: true, flick: R() < 0.1 }); }
     { const p = this.at(...Z.foot); this.lamps.push({ p: [p[0], 2.6, p[2] - 0.6], wall: null, c: [0.9, 3.4, 1.7], r: 7, s: 1, small: true }); }
     // 道の上を横切る、敵のロープ。わきの壁か柱から、反対がわへ下がる
-    for (const n of wave > 2 ? [1, 5, 8] : [1, 5]) {
-      const b = Z.bits[n], sd = R() < 0.5 ? -1 : 1, c = (b.k0 + b.k1) >> 1, end = (q, y, h) => { let i = b.m; while (i + q > 0 && i + q < W - 1 && H[at(i, y)] < h - 2.3) i += q; const e = this.at(i, y); return { p: [e[0], h - SPIRE.hang, e[2]], base: H[at(i, y)] < h ? H[at(i, y)] : null }; };
+    const open = Z.bits.filter((b, n) => n && !b.tent && !b.attic && !Z.attics.some((a) => a.k0 <= b.k1 + 3 && a.k1 >= b.k0 - 3)), pick = [0.1, 0.55, 0.85].slice(0, wave > 2 ? 3 : 2).map((u) => open[Math.floor(u * open.length)]);
+    { const S = Z.bits.filter((b) => !b.tent && !b.tin && !b.slope && !b.attic), b = S[Math.max(1, Math.round(S.length * 0.6))] || S[S.length - 1]; Z.again = b.k0 - 1; }
+    for (const b of new Set(pick)) {
+      if (!b) continue; const sd = R() < 0.5 ? -1 : 1, c = (b.k0 + b.k1) >> 1, end = (q, y, h) => { let i = b.m; while (i + q > 0 && i + q < W - 1 && H[at(i, y)] < h - 2.3) i += q; const e = this.at(i, y); return { p: [e[0], h - SPIRE.hang, e[2]], base: H[at(i, y)] < h ? H[at(i, y)] : null }; };
       const a = end(sd, c + 2, b.h + 6.6), z = end(-sd, c - 1, b.h + 4.6), d = minus(z.p, a.p), l = Math.hypot(d[0], d[2]); Z.zips.push({ kind: 'slide', a: a.p, b: z.p, L: V.len(d), f: [d[0] / l, 0, d[2] / l], yaw: Math.atan2(-d[0], -d[2]), posts: [a, z], k: c, x: this.at(b.m, 0)[0], done: false });
     }
     // 高い所に渡した、かざりの洗たく物
-    for (let y = k0 + 1; y < prev.k0; y += ri(3, 5)) { if (Z.ropes.some((r) => y >= r.k0 - 1 && y <= r.k1 + 1) || Z.zips.some((z) => Math.abs(z.k - y) < 4)) continue; const a = this.at(1, y), b = this.at(W - 2, y), h = Math.max(Z.low[y], 4) + 4.6 + R() * 1.4; Z.lines.push({ a: [a[0], h, a[2]], b: [b[0], h + (R() - 0.5), b[2]], n: ri(9, 13), s: ri(0, 9) }); }
+    for (let y = k0 + 1; y < prev.k0; y += ri(3, 5)) { if (Z.ropes.some((r) => y >= r.k0 - 1 && y <= r.k1 + 1) || Z.zips.some((z) => Math.abs(z.k - y) < 4) || Z.attics.some((a) => y >= a.k0 - 1 && y <= a.k1 + 1)) continue; const a = this.at(1, y), b = this.at(W - 2, y), h = Math.max(Z.low[y], 4) + (Z.bits.some((b) => b.slope && y >= b.k0 && y <= b.k1) ? 6.6 : 4.6) + R() * 1.4; Z.lines.push({ a: [a[0], h, a[2]], b: [b[0], h + (R() - 0.5), b[2]], n: ri(9, 13), s: ri(0, 9) }); }
     // 逃走用のロープに干した物
     Z.ropes.forEach((r, n) => { const L = V.len(minus(r.b, r.a)); r.L = L; r.n = n; const d = minus(r.b, r.a), l = Math.hypot(d[0], d[2]); r.f = [d[0] / l, 0, d[2] / l]; r.yaw = Math.atan2(-d[0], -d[2]); for (let s = 1.7, i = 0; s < L - 1.2; s += 1.25, i++) Z.dry.push({ r, s, k: (i * 3 + n) % 4, off: false, p: null, v: null, t: 0, z: R() * 6 }); });
   },
@@ -69,9 +71,10 @@ Object.assign(Depot, {
   // 瓦、ふちの目印、ロープの柱、煙突、鉢植え、天幕
   tileWork(S) {
     const Z = this.roofs, R = makeRng(this.seed + 57), W = DEPOT.W, M = [0.9, 0, 0], T = [0.34, 0.12, 0.06], Y = [0.85, 0.55, 0.05], IRON = [0.10, 0.10, 0.11];
-    for (let k = Z.k0; k <= Z.k1; k++) for (let i = 1; i < W - 1; i++) { const h = this.H[k * W + i]; if (h < 2 || Z.tins.some((c) => c.i === i && c.k === k)) continue; const c = this.at(i, k); if (Z.bits.some((b) => b.tent && k === b.k0 && Math.abs(i - b.m) <= 1)) continue; if (k < Z.k0 + 3 && Math.abs(i - Z.bits[0].m) <= 1) { S.slab(c[0], h - 0.04, c[2], 0.99, 0.045, 0.99, [0.20, 0.12, 0.06], M); continue; } const g = 0.75 + R() * 0.4; for (let j = 0; j < 5; j++) S.slab(c[0] - 0.8 + j * 0.4, h + 0.005, c[2], 0.165, 0.022, 0.99, T.map((x) => x * g * (0.85 + R() * 0.3)), M); }
+    for (let k = Z.k0; k <= Z.k1; k++) for (let i = 1; i < W - 1; i++) { const h = this.H[k * W + i]; if (h < 2 || Z.tins.some((c) => c.i === i && c.k === k)) continue; const c = this.at(i, k); if (Z.bits.some((b) => b.tent && k === b.k0 && Math.abs(i - b.m) <= 1)) continue; if (Z.pitch.has(k * W + i)) continue; { const a = Z.attics.find((a) => k >= a.k0 && k <= a.k1 && Math.abs(i - a.m) <= a.w + 1); if (a) { if (Math.abs(i - a.m) <= a.w) for (let j = 0; j < 4; j++) S.slab(c[0] - 0.75 + j * 0.5, h - 0.01, c[2], 0.235, 0.022, 0.99, [0.21, 0.13, 0.075].map((x, n, A) => x * (A.g = A.g || 0.65 + R() * 0.5)), M); continue; } } if (k < Z.k0 + 3 && Math.abs(i - Z.bits[0].m) <= 1) { S.slab(c[0], h - 0.04, c[2], 0.99, 0.045, 0.99, [0.20, 0.12, 0.06], M); continue; } const g = 0.75 + R() * 0.4; for (let j = 0; j < 5; j++) S.slab(c[0] - 0.8 + j * 0.4, h + 0.005, c[2], 0.165, 0.022, 0.99, T.map((x) => x * g * (0.85 + R() * 0.3)), M); }
     // 走る先の屋根のふち
-    for (const b of Z.bits) { if (b.tent) continue; const a = this.at(b.m, b.k0), e = this.at(b.m, b.k1), w = b.w * 2 + 1; for (const z of [a[2] + 0.94, e[2] - 0.94]) for (let j = 0; j < w; j++) if (j % 2 === 0) S.slab(a[0] - w + 1 + j * 2, b.h + 0.035, z, 0.62, 0.02, 0.055, Y, [0.6, 0, 0.35]); if (b.tin) continue;
+    this.tileSlopes(S, R);
+    for (const b of Z.bits) { if (b.tent || b.slope) continue; const a = this.at(b.m, b.k0), e = this.at(b.m, b.k1), w = b.w * 2 + 1; for (const z of [a[2] + 0.94, e[2] - 0.94]) for (let j = 0; j < w; j++) if (j % 2 === 0) S.slab(a[0] - w + 1 + j * 2, b.h + 0.035, z, 0.62, 0.02, 0.055, Y, [0.6, 0, 0.35]); if (b.tin || b.attic) continue;
       // 煙突と鉢植え。道のわき
       const s = R() < 0.5 ? -1 : 1, x = a[0] + s * (b.w * 2 + 0.72), z = lerp(a[2], e[2], 0.35 + R() * 0.3); S.slab(x, b.h + 0.55, z, 0.24, 0.55, 0.30, [0.25, 0.15, 0.10], M); S.slab(x, b.h + 1.14, z, 0.30, 0.05, 0.36, [0.15, 0.09, 0.06], M); for (let j = 0; j < 3; j++) { const q = [a[0] - s * (b.w * 2 + 0.72), z + 0.9 - j * 0.6]; S.tower(q[0], q[1], [[b.h, 0.11], [b.h + 0.24, 0.16]], T, M, 8); S.tower(q[0], q[1], [[b.h + 0.22, 0.08], [b.h + 0.42, 0.22], [b.h + 0.62, 0.05]], j % 2 ? [0.40, 0.05, 0.06] : [0.07, 0.16, 0.05], M, 7); } }
     for (const r of Z.ropes) for (const [p, s] of [[r.a, 1], [r.b, -1]]) { const q = plus(p, r.f, s * -0.25), g = [-r.f[2], 0, r.f[0]]; for (const e of [-1, 1]) S.tube(plus(plus(q, g, e * 0.75), [0, 0, 0]), plus(q, [0, SPIRE.hang + 0.04, 0]), 0.05, 0.05, IRON, [0.5, 0.45, 0.012], 7); S.slab(q[0], q[1] + SPIRE.hang + 0.08, q[2], 0.16, 0.10, 0.16, Y, [0.6, 0, 0.5]); }
@@ -125,9 +128,11 @@ Object.assign(Town, {
       if (this.speed < 4.6 && old) { p[0] = old[0]; p[2] = old[1]; if (D.ground(p, y0) > y0 - 0.1) { this.air = false; this.vy = 0; this.y = p[1] = y0; } } else this.late = TILE.late; }
     const [i, k] = D.cellOf(p); if (!this.air && !this.busy()) {
       this.rim = [p[0], p[2]]; const t = Z.tins.find((t) => t.i === i && t.k === k && !t.gone); if (t && t.t < 0) { t.t = 0; Sound.burst(0.14, 1500, 600, 0.12); if (!this.cracked) { this.cracked = true; Game.sfx('屋根が崩れる! 止まるな!!', 1.3); } }
-      if (!t && Z.low[k] > 0 && Math.abs(this.y - Z.low[k]) < 0.3) this.safe = { p: [p[0], this.y, p[2]], n: this.crumbL, k };
+      if (!t && Z.low[k] > 0 && Math.abs(this.y - Z.low[k]) < (Z.pitch.has(k * DEPOT.W + i) ? 4 : 0.3)) this.safe = { p: [p[0], this.y, p[2]], n: this.crumbL, k };
       if (Z.bits.some((b) => b.tent && b.k0 === k) && Math.abs(this.y - 2.75) < 0.1) { this.air = true; this.vy = 5.2; this.fell = this.y; Sound.tone(0.12, 130, 260, 0.2, 'triangle'); Game.sfx('ぼよん!', 1.1); }
     }
+    // 棟の坂では、少しずつ下へすべる
+    if (!this.air && !this.busy()) { const b = Z.pitch.get(k * DEPOT.W + i); if (b && b.slope === 'x') { const d = p[0] - D.at(b.m, 0)[0]; if (Math.abs(d) > 0.5) p[0] += Math.sign(d) * EAVE.slip * dt; } }
     // 道より低い所へ落ちた
     if (this.safe && !Game.dead && this.y < Z.low[k] - TILE.deep && !this.climb && !this.mant) this.plunge();
   },
@@ -141,11 +146,12 @@ Object.assign(Town, {
     const P = Player, k = -P.p[2] / 2, up = this.aloft && this.y > 1;
     for (const d of Z.dry) if (d.off && d.t < 6) { d.t += dt; d.v = [damp(d.v[0], Math.sin(d.t * 3 + d.z) * 0.8, 1.5, dt), damp(d.v[1], -1.5, 2, dt), damp(d.v[2], 0, 1.2, dt)]; d.p = plus(d.p, d.v, dt); }
     for (const t of Z.tins) { if (t.t < 0) continue; t.t += dt; if (!t.gone && t.t > TILE.crack) { t.gone = true; Depot.clearCell(t.i, t.k); Sound.burst(0.3, 900, 160, 0.35, 'lowpass'); Sound.thud(0.25); } if (t.gone && t.y > -14) { t.v += 15 * dt; t.y -= t.v * dt; } }
-    if (this.clear || Game.dead) return; if (!this.top3 && k > Z.k0 - 5) { this.top3 = 1; if (!this.flight) this.hunted(); Game.sfx('行き止まりだ! 屋根へ上がれ!!', 1.5); }
+    if (this.clear || Game.dead) return; if (!this.top3 && k > Z.k0 - 5) { this.top3 = 1; Deck.mark('alley', Depot.alley); if (!this.flight) this.hunted(); Game.sfx('行き止まりだ! 屋根へ上がれ!!', 1.5); }
     if (this.aloft && (up || this.crumb.length)) this.trail4(); if (this.top3 === 1 && k > Z.k0 + 5) { this.top3 = 2; this.muster(2 + (Game.wave > 5 ? 1 : 0), 0); Game.sfx('屋根まで追ってきた!!', 1.4); }
     if (up) { this.raid = true; this.pipT = 5; this.blower = null; this.flight = Math.max(this.flight, 0.01); if (this.top3 > 1) this.foes = this.foes.filter((e) => e.roof || Math.hypot(e.p[0] - P.p[0], e.p[2] - P.p[2]) < 12); }
     if (up && this.top3 > 1) for (const z of Z.zips) if (!z.done && k > z.k - 9 && k < z.k - 2) { z.done = true; this.swoop(z); }
-    const R = Z.ropes[1], far = R && k > R.k1 + 3; if (far && this.woke < 1 && this.y > 5) { this.woke = 1; this.muster(1 + (Game.wave > 3 ? 1 : 0), (this.crumb.find((q) => q.p[2] < -2 * (R.k1 + 1.4) && !q.sw && !q.air) || { n: this.crumbL }).n); Game.sfx('まだ来るぞ!!', 1.3); } const Q = Z.bits.filter((b) => !b.tent).pop(); if (!this.leapt && this.y > 5 && k > Q.k0 - 6 && k < Q.k0 - 3) { this.leapt = true; Game.sfx('大きいぞ! 思いきり跳べ!!', 1.4); }
+    for (const q of Z.calls) if (up && !q.done && k > q.k) { q.done = true; if (k < q.k + 4) Game.sfx(q.t, 1.3); }
+    const far = Z.again && k > Z.again + 3; if (far && this.woke < 1 && this.y > 5) { this.woke = 1; this.muster(1 + (Game.wave > 3 ? 1 : 0), (this.crumb.find((q) => q.p[2] < -2 * (Z.again + 1.4) && !q.sw && !q.air) || { n: this.crumbL }).n); Game.sfx('まだ来るぞ!!', 1.3); } const Q = Z.bits.filter((b) => !b.tent).pop(); if (!this.leapt && this.y > 5 && k > Q.k0 - 6 && k < Q.k0 - 3) { this.leapt = true; Game.sfx('大きいぞ! 思いきり跳べ!!', 1.4); }
   },
   // 通った跡を残す
   trail4() {
@@ -239,7 +245,7 @@ Object.assign(Town, {
   },
   tips() {
     const T = Touch.on; if (this.run != null || this.box) return TileOld.tips.call(this); if (this.line) return this.line.sw != null ? '<b>はなすな！</b>' : this.line.r.kind === 'slide' ? '' : `<b>洗たく物のロープ</b>${T ? 'スティックを上へたおして' : '↑ で'}、伝って進め`; if (this.climb && this.climb.rope) return `<b>ロープを登れ</b>${T ? 'スティックを上へたおして' : '↑ で'}、上へ`;
-    const Z = Depot.roofs, k = -Player.p[2] / 2; if (Z && k > Z.k0 - 6 && k < Z.k1 + 4 && !this.clear) { if (this.y < 1) return k > Z.k1 - 6 ? '<b>カイのバイクだ！</b>そのまま飛び乗れ' : `<b>屋根へ上がれ！</b>緑の灯の下の箱を、${T ? '「登る」' : 'スペース'}で3段`; if (this.can?.[0] === 'rope') return `<b>ロープだ！</b>${T ? '「つかまる」' : 'スペース'}か、そのまま走って飛びつけ`; return `<b>屋根を走れ！</b>黄色いふちで${T ? '「跳ぶ」' : 'スペース'}。少し足りなくても、手がかかればよじ登れる`; } return TileOld.tips.call(this);
+    const Z = Depot.roofs, k = -Player.p[2] / 2; if (Z && k > Z.k0 - 6 && k < Z.k1 + 4 && !this.clear) { if (this.y < 1) return k > Z.k1 - 6 ? '<b>カイのバイクだ！</b>そのまま飛び乗れ' : `<b>屋根へ上がれ！</b>緑の灯の下の箱を、${T ? '「登る」' : 'スペース'}で3段`; if (this.can?.[0] === 'rope') return `<b>ロープだ！</b>${T ? '「つかまる」' : 'スペース'}か、そのまま走って飛びつけ`; if (Depot.atticAt(Player.p)) return `<b>屋根裏だ！</b>床の抜けた所を、${T ? '「跳ぶ」' : 'スペース'}で跳びこえろ`; return `<b>屋根を走れ！</b>黄色いふちで${T ? '「跳ぶ」' : 'スペース'}。少し足りなくても、手がかかればよじ登れる`; } return TileOld.tips.call(this);
   },
 });
 Object.defineProperty(Town, 'aloft', { configurable: true, get() { return Depot.inRoofs(Math.floor(-Player.p[2] / 2)); } });    

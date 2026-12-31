@@ -1,6 +1,6 @@
 'use strict';
 // 夜の町の最後。助け出したニナと、敵に支配された大都市の通りを走って逃げる（js/getaway.js の門から続く。描くのは js/metro.js）
-//   街は面ごとに変わる（js/places.js）。新宿だけは、本物の建物のデータ（js/shinto.js）から作った。歌舞伎の通りから大通りへ出て、線路の橋をくぐると、迎えの船が降りてくる
+//   街は、門を出るたびに変わる（js/places.js、選ぶのは js/escape.js）。新宿だけは、本物の建物のデータ（js/shinto.js）から作った。歌舞伎の通りから大通りへ出て、線路の橋をくぐると、迎えの船が降りてくる
 //   主人公は、いつも前へ走る。左右でよけ、ジャンプで跳びこえ、伏せるで滑りこむ。ニナは同じ道を、すぐ後ろからついてくる
 //   位置は、道のり at（s）と、道の中心からの横のずれ u と、足もとの高さ y。on が立っている間は、倒れてもここからやり直せる
 //   じゃま物 things：low 低い光（跳ぶ）、high 高い光（滑りこむ）、van 横向きに止まった車、half 道の半分をふさぐ車、car 走る車、fall 落ちてくる看板の足場
@@ -20,19 +20,19 @@ const City = {
   // 難しさ。5面から先は、ゆるやかに上がる
   get hard() { const n = Game.wave; return n <= 4 ? n : Math.min(8, 4 + (n - 4) * 0.25); },
   reset(keep) {
-    this.pl = PLACES[(Math.max(1, Game.wave) - 1) % PLACES.length]; Metro.use(this.pl); if (!keep) this.gone = 0; const s = CITY.start, g = Ways.frame(s);
+    this.pl = PLACES.find((p) => p.id === this.where) || PLACES[(Math.max(1, Game.wave) - 1) % PLACES.length]; Metro.use(this.pl); if (!keep) this.gone = 0; const s = CITY.start, g = Ways.frame(s);
     Object.assign(this, { at: s, u: 0, y: 0, vy: 0, vu: 0, air: false, buffer: 0, duck: 0, slideT: 0, held: false, stag: 0, breath: 1, stride: 0, yaw: g.yaw, spin: 0, speed: CITY.run, energy: 100, cool: 0, recoil: 0, flashT: 0, aimT: 0, burst: 0, target: null, wait: 3.2, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], combo: 0, comboT: 0, tail: null, hurtT: 0, run: 0, runT: 0, drawn: null, fade: 0, boat: null, boatDone: false, marks: [], train: -1, shipY: 60, left: 1, queue: 1, trail: [], side: 1, chase: 0, told: null, inZone: null, leap: false });
     Object.assign(Player, { p: Ways.at(s, 0, 0), v: g.f.map((x) => x * CITY.run), yaw: g.yaw, pitch: 0 }); this.plot();
   },
   // 夜の町の門から、ここへ続ける
-  enterFrom(result) { const G = Game; this.on = true; G.scene = this; G.locked = null; G._guide = ''; input.jumpPressed = input.dashPressed = false; this.reset(true); Metro.init(); this.fade = 1; G.inv = 1; G.heal(35); labels(); G.banner(this.pl.name + 'へ出た!!', result); Sound.siren(); },
+  enterFrom(result) { const G = Game; this.on = true; G.scene = this; G.locked = null; G._guide = ''; input.jumpPressed = input.dashPressed = false; this.where = this.want || Deck.pick('city', PLACES.map((p) => p.id)); this.salt = Math.floor(Math.random() * 1000) * 7; Deck.mark('city', this.where); this.reset(true); Metro.init(); this.fade = 1; G.inv = 1; G.heal(35); labels(); G.banner(this.pl.name + 'へ出た!!', result); Sound.siren(); },
   flip() { this.cockpit = !this.cockpit; this.cam = null; store.set('runner', this.cockpit ? '1' : '0'); $('eye').textContent = this.cockpit ? 'うしろ' : '目線'; },
   // 壁ぎわの、店先の物や歩道の柵より内がわを走る
   rim(w) { return w < 7 ? 0.75 : lerp(1.9, 4.0, soft(11, 16, w)); },
   bird() {}, begin() {}, ready() { return this.breath; },
   // じゃま物と、通りの人を並べる
   plot() {
-    const n = this.hard, R = makeRng(131 + Game.stage * 31 + n), T = this.things = [], G = Metro.guard, pl = this.pl, gap = Math.max(17, 27 - n * 1.3); let last = '';
+    const n = this.hard, R = makeRng(131 + Game.stage * 31 + n + (this.salt || 0)), T = this.things = [], G = Metro.guard, pl = this.pl, gap = Math.max(17, 27 - n * 1.3); let last = '';
     for (let s = CITY.start + 34; s < CITY.end - 26; s += gap + R() * 9) {
       if (Math.abs(s - this.pl.fall) < 30) continue; const z = Ways.near(s - 8, s + 14), zi = Ways.zone(s); if (z && !zi) continue; if (zi) { this.fill(zi, s, n, R); continue; } const g = Ways.frame(s), wide = g.L + g.R > 19; let k; do k = ['low', 'high', 'van', 'car', wide ? 'half' : 'low'][Math.floor(R() * 5)]; while (k === last); const foot = pl.foot && s > pl.foot; last = k;
       if (k === 'low' || k === 'high') T.push({ k, s }); else if (k === 'half') { const e = R() < 0.5 ? -1 : 1; T.push({ k, s, u: e * ((e > 0 ? g.R : g.L) - 4.7), hw: 4.6 }); } else if (k === 'van') { const e = R() < 0.5 ? -1 : 1; T.push({ k, s, u: e * ((e > 0 ? g.R : g.L) - (foot ? 3.4 : 3.3)), hw: foot ? 2.1 : 3.4, stall: foot }); }
