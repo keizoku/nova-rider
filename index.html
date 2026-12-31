@@ -6,7 +6,7 @@
 <title>NOVA RIDER</title>
 <meta name="description" content="戦闘機で宇宙を飛び、空中バイクで巨木の森を駆け抜ける、3Dアクションゲーム">
 <style>
-  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --air: #7fd6b0; --moss: #8fbf6a; --dune: #e08a4f; --vine: #3fb8a0; --spy: #b59cf0; --rail: #e07a5f; --sled: #bfe6f5; --diver: #2fb8b0; --turret: #c9a13b; --giant: #b0563a; --mine: #a9b86a; --town: #7f8fe0; --alert: #ff5a3c;
+  :root { --night: #070d18; --glass: rgb(7 13 24 / .78); --line: rgb(150 190 225 / .28); --ice: #dce8f3; --dim: #93a8bd; --amber: #ffb347; --sky: #58c8f5; --moss: #8fbf6a; --dune: #e08a4f; --vine: #3fb8a0; --spy: #b59cf0; --rail: #e07a5f; --sled: #bfe6f5; --diver: #2fb8b0; --turret: #c9a13b; --giant: #b0563a; --mine: #a9b86a; --town: #7f8fe0; --alert: #ff5a3c;
     --l: env(safe-area-inset-left); --r: env(safe-area-inset-right); --t: env(safe-area-inset-top); --b: env(safe-area-inset-bottom); }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
@@ -163,7 +163,7 @@
   .cap { margin: 4px 0 8px; font-size: 13px; font-weight: 700; } .cap i { font-style: normal; margin-left: 12px; } .cap i::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; background: var(--c); }
   #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
   #levels.book { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } #levels.book button { padding: 0 12px; text-align: left; font-size: 14px; }
-  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .sky { border-bottom-color: var(--air); } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .spy { border-bottom-color: var(--spy); } #levels .rail { border-bottom-color: var(--rail); } #levels .sled { border-bottom-color: var(--sled); } #levels .diver { border-bottom-color: var(--diver); } #levels .turret { border-bottom-color: var(--turret); } #levels .giant { border-bottom-color: var(--giant); } #levels .town { border-bottom-color: var(--town); } #levels .mine { border-bottom-color: var(--mine); } #levels .fort { border-bottom-color: var(--alert); }
+  #levels button { height: 44px; padding: 0; font-weight: 700; background: var(--glass); border: 1px solid var(--line); border-bottom: 3px solid var(--sky); touch-action: manipulation; } #levels .forest { border-bottom-color: var(--moss); } #levels .bird { border-bottom-color: var(--dune); } #levels .vine { border-bottom-color: var(--vine); } #levels .spy { border-bottom-color: var(--spy); } #levels .rail { border-bottom-color: var(--rail); } #levels .sled { border-bottom-color: var(--sled); } #levels .diver { border-bottom-color: var(--diver); } #levels .turret { border-bottom-color: var(--turret); } #levels .giant { border-bottom-color: var(--giant); } #levels .town { border-bottom-color: var(--town); } #levels .mine { border-bottom-color: var(--mine); } #levels .fort { border-bottom-color: var(--alert); }
   #levels button[aria-current] { background: rgb(38 58 84 / .95); color: var(--amber); } #levels button:hover, #modes button:hover { background: rgb(38 58 84 / .92); }
   details { margin-top: 16px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--line); } summary { font-size: 14px; font-weight: 700; cursor: pointer; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin-top: 12px; font-size: 13px; line-height: 1.6; } dt { font-weight: 700; color: var(--amber); }
@@ -230,8 +230,7 @@
   <div id="modes" role="group" aria-label="ステージを選ぶ" hidden>
     <button data-m="base" style="--c: var(--amber)" data-t="行き先と難しさを選んで出撃。評価と勲章を集めて昇進する">星図の基地</button>
     <button data-m="story" style="--c: var(--ice)" data-t="宇宙と地上のステージが次々に続く。どこまで進めるか。5つ目ごとに巨大要塞">勝ち抜き</button>
-    <button data-m="space" style="--c: var(--sky)" data-t="戦闘機で飛び回り、敵の編隊を撃ち落とす">宇宙</button>
-    <button data-m="sky" style="--c: var(--air)" data-t="戦闘機で惑星へ降り、川の流れる谷を低く飛び抜けて、敵の基地をたたく。1は森、2は氷、3は砂漠">惑星</button>
+    <button data-m="space" style="--c: var(--sky)" data-t="戦闘機で敵の編隊を撃ち落とし、そのまま惑星へ降りて、谷の奥の基地をたたく">宇宙</button>
     <button data-m="forest" style="--c: var(--moss)" data-t="空中バイクで木の間を抜け、追っ手をかわして森の出口へ">森</button>
     <button data-m="bird" style="--c: var(--dune)" data-t="大きな鳥で谷を走り、切れていく吊り橋を渡って通信塔へ">荒野</button>
     <button data-m="spy" style="--c: var(--spy)" data-t="身を隠し、警備兵をやり過ごして、奥の端末からデータを奪う">基地</button>
@@ -246,7 +245,7 @@
   <button id="again" hidden>最初からやりなおす</button>
   <button id="home" hidden>星図の基地へ戻る</button>
   <p id="note" role="status"></p>
-  <p class="cap" id="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--air)">惑星</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--mine)">廃坑</i><i style="--c: var(--town)">夜の町</i><i style="--c: var(--alert)">要塞</i></p>
+  <p class="cap" id="cap">途中から始める<i style="--c: var(--sky)">宇宙</i><i style="--c: var(--moss)">森</i><i style="--c: var(--dune)">荒野</i><i style="--c: var(--spy)">基地</i><i style="--c: var(--rail)">列車</i><i style="--c: var(--sled)">雪山</i><i style="--c: var(--mine)">廃坑</i><i style="--c: var(--town)">夜の町</i><i style="--c: var(--alert)">要塞</i></p>
   <div id="levels"></div>
   <details><summary>操作と遊び方</summary>
     <dl class="d">
@@ -271,8 +270,8 @@
       <dt>大作戦</dt><dd>全8章の物語。章の前とあとに、仲間と話す。スペースか Enter、スマホは画面に触れると、次のせりふへ進む。章ごとに自動で記録するので、いつやめても「続きから」で始められる。やられたら、同じ章からやりなおせる。最後の要塞では、炉心を撃ったあと、爆風に追いつかれる前に加速して外へ出る。クリアすると、星図に「黒い太陽」が現れる</dd>
       <dt>勝ち抜き</dt><dd>宇宙と地上のステージが交互に続き、だんだん難しくなる。5つ目ごとに巨大要塞が来る</dd>
       <dt>コースの地図</dt><dd>画面の右上に、道のりと今いる所が出る。旗がゴール。近づくと、行き先の名前と距離が景色の中にも出る。森と荒野では、道の半分で体力が少し戻る</dd>
-      <dt>宇宙</dt><dd>敵の後ろを取って撃つのが基本。白い筋が、敵の曲がった方を教える。後ろを取ると枠が水色になり、機体が敵の速さに合わせて食いつく。背後から撃ち落とすと得点が2倍。敵が横や後ろにいる時に宙返りすると、その敵の後ろへ回りこむ。後ろにつかれた時の宙返りは、追っ手を前へ行かせて立場を逆転する。画面のふちの水色の弧は追える敵、赤い弧は向かって来る敵。敵は斜め、左右、真下、背後から入ってくる。1機を長く追いすぎると、その仲間が後ろへ回りこむ。小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る</dd>
-      <dt>惑星</dt><dd>戦闘機で雲を抜け、惑星の谷へ降りる。森、氷、砂漠の3つがある。何も押さなければ、機首が川にそって向く。岩の橋はくぐり、岩の柱はよける。がけより高く飛ぶと、ねらい撃ちされる。水面すれすれを飛ぶと、得点とエネルギーが増える。後ろにつかれたら、宙返りで前へ行かせる。谷を抜けると敵の基地。アンテナ3本と、敵の編隊をすべて落とせば終わり</dd>
+      <dt>宇宙</dt><dd>敵の編隊を一掃すると、そのまま惑星へ降りる。敵の後ろを取って撃つのが基本。白い筋が、敵の曲がった方を教える。後ろを取ると枠が水色になり、機体が敵の速さに合わせて食いつく。背後から撃ち落とすと得点が2倍。敵が横や後ろにいる時に宙返りすると、その敵の後ろへ回りこむ。後ろにつかれた時の宙返りは、追っ手を前へ行かせて立場を逆転する。画面のふちの水色の弧は追える敵、赤い弧は向かって来る敵。敵は斜め、左右、真下、背後から入ってくる。1機を長く追いすぎると、その仲間が後ろへ回りこむ。小惑星にぶつかると痛い。3波ごとに大きな砲艦が来る</dd>
+      <dt>宇宙から惑星へ</dt><dd>戦闘機で雲を抜け、惑星の谷へ降りる。森、氷、砂漠の3つがある。何も押さなければ、機首が川にそって向く。岩の橋はくぐり、岩の柱はよける。がけより高く飛ぶと、ねらい撃ちされる。水面すれすれを飛ぶと、得点とエネルギーが増える。後ろにつかれたら、宙返りで前へ行かせる。谷を抜けると敵の基地。アンテナ3本と、敵の編隊をすべて落とせば終わり</dd>
       <dt>ハイパー空間</dt><dd>次の宇宙や要塞へ向かう時に通る。スペース（スマホは「先へ」）で、すぐに抜けられる</dd>
       <dt>要塞</dt><dd>5つ目ごとに来る。4種類あり、飛ぶたびに次の要塞へ変わる。球体の「黒い月」は回る羽根、「鉄の王冠」は梁と柱、「光の輪」は点滅する光線、「岩の巣」はただよう岩（ビームで砕ける）をよけて進む。スペース（スマホは「回転」）で、弾をはじきながら回る。奥の炉心を照準に入れ続け、ロックオンしたら同じボタンでミサイルを撃つ</dd>
       <dt>森</dt><dd>めざすは森の出口。何も押さなければ、道の方へ自分で向く。後ろの敵は、振り向いて撃てる（Q、スマホでは「振り向く」）。その間、運転は自動。見ていられるのは一度に4秒までで、前を向くと回復する。横に並んだ敵には体当たり。木にぶつけて倒せる。木をぎりぎりでかわすと得点。倒木は、低い物は上を越え、高い物は下をくぐる。ときどき、道をまるごとふさぐ巨大な倒木もある。横からは回りこめないので、合図に合わせて跳び越えるか、くぐる。森の中に、突然、断崖絶壁が正面に口を開ける。ふちで機首を上げるか、加速して跳び越えないと、谷へ落ちる。道がまるごと切れていたら、そのまま飛び出して、下の森へ降りる。前から突っこんでくる敵もいる。すれちがう前に撃つと、得点が高い。細い枝や若木は、折って進める。道を渡る鹿の群れや、立ちはだかる熊は、横へよけるか、上を越える。動物は敵ではなく、ビームが当たっても驚いて逃げるだけ。熊は、近くを通る敵をはたき落とすこともある。茂みから飛び立つ小鳥の群れは、一瞬だけ前をふさぐ。ぶつかっても平気で、ビームを撃てば散る</dd>
@@ -289,15 +288,15 @@
   <label class="opt"><input id="fx" type="checkbox">迫力の演出を出す</label>
 </div></div>
 <script src="js/lang.js?v=9b7f6d20"></script>
-<script src="js/en.js?v=1e9cd99b"></script>
+<script src="js/en.js?v=f91308b1"></script>
 <script>LANG.page();</script>
 <script src="js/math.js?v=f2252527"></script>
 <script src="js/audio.js?v=db03d419"></script>
 <script>window.PHOTO_V = { c0: "1c6c116f", c1: "2a5be9fa", c2: "919f8885", c3: "8d51c787", c4: "33bb3845", c5: "364a4783", c6: "4657dc3a", c7: "4ba1eeef", n0: "45438c4f", n1: "2c76b32e", n2: "857ca172", n3: "6c29b687", n4: "1b4b0b66", n5: "f6d46305", n6: "a84f900b", n7: "82264b59", plant: "8b082487", posters: "46516a4e", shop_glasses: "1f22437c", shop_shutter: "41ba409b", shop_wave: "6ecb09de", shop_yakitori: "6f986f0c", shop_yoshoku: "58ae7e83", shops: "234f2b79", shops2: "75259331", signs: "584990cc", signs2: "490e3058" };</script>
 <script>window.MUSIC_V = { chase: "2b7495d8", dark: "549bb292", home: "97b2ac36", ride: "fc42296b", snow: "6a07fdc3", spy: "8fb9a80d", war: "d9dfa5df", win: "76f53675", wood: "ceec7d56" };</script>
 <script src="js/music.js?v=1e54ca9f"></script>
-<script src="js/cosmos.js?v=0e2d0a22"></script>
-<script src="js/space.js?v=f9f30ebc"></script>
+<script src="js/cosmos.js?v=4e75ffc0"></script>
+<script src="js/space.js?v=08cbf9e2"></script>
 <script src="js/entry.js?v=07d08094"></script>
 <script src="js/fortress.js?v=ca30ec16"></script>
 <script src="js/forts.js?v=63041047"></script>
@@ -353,7 +352,8 @@
 <script src="js/yeti.js?v=251bdb69"></script>
 <script src="js/land.js?v=492cd01f"></script>
 <script src="js/drift.js?v=a985c918"></script>
-<script src="js/skim.js?v=cd22eed4"></script>
+<script src="js/skim.js?v=b544b9c9"></script>
+<script src="js/fall.js?v=e2c51009"></script>
 <script src="js/rear.js?v=59be89d0"></script>
 <script src="js/fallen.js?v=4b2c354a"></script>
 <script src="js/cliff.js?v=f37e679e"></script>
@@ -368,9 +368,9 @@
 <script src="js/quarter.js?v=65997d1a"></script>
 <script src="js/hearsay.js?v=c7236218"></script>
 <script src="js/op.js?v=bfdfeb35"></script>
-<script src="js/base.js?v=f45682fb"></script>
+<script src="js/base.js?v=d4e02cb5"></script>
 <script src="js/tale.js?v=8a095d7a"></script>
 <script src="js/touch.js?v=10bea2ee"></script>
-<script src="js/main.js?v=70095821"></script>
+<script src="js/main.js?v=7bf43f6b"></script>
 </body>
 </html>

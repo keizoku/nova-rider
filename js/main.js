@@ -15,9 +15,8 @@ const MODES = {
   base: { name: '星図', scene: () => Game.sortie ? MODES[Game.sortie.id].scene(Game.sortie.id === 'space' ? 1 : Game.stage) : Base, wave: () => Game.sortie ? LEVELS[Game.sortie.lv].wave : 1 },
   op: { name: '大作戦', scene: (n) => Game.told === n ? OP[clamp(n, 1, OP.length) - 1].scene() : Tale, wave: (n) => OP[clamp(n, 1, OP.length) - 1].wave },
   sol: { name: '黒い太陽', scene: () => Fortress, wave: (n) => n },
-  story: { name: '勝ち抜き', scene: (n) => isFort(n) ? Fortress : (n - Math.floor(n / FORT)) % 2 ? ((n - Math.floor(n / FORT) + 1) / 2 % 2 ? Space : Skim) : [Speeder, Strider, Spy, Rail, Sled, Mine, Town][((n - Math.floor(n / FORT)) / 2 - 1) % 7], wave: (n) => isFort(n) ? n / FORT : Math.ceil((n - Math.floor(n / FORT)) / 2) },
+  story: { name: '勝ち抜き', scene: (n) => isFort(n) ? Fortress : (n - Math.floor(n / FORT)) % 2 ? Space : [Speeder, Strider, Spy, Rail, Sled, Mine, Town][((n - Math.floor(n / FORT)) / 2 - 1) % 7], wave: (n) => isFort(n) ? n / FORT : Math.ceil((n - Math.floor(n / FORT)) / 2) },
   space: { name: '宇宙', scene: (n) => isFort(n) ? Fortress : Space, wave: (n) => isFort(n) ? n / FORT : n },
-  sky: { name: '惑星', scene: () => Skim, wave: (n) => n },
   fort: { name: '要塞', scene: () => Fortress, wave: (n) => n },
   forest: { name: '森', scene: () => Speeder, wave: (n) => n },
   bird: { name: '荒野', scene: () => Strider, wave: (n) => n },
@@ -68,6 +67,7 @@ const Game = {
   running: false, time: 0, shake: 0, stop: 0, hp: 100, inv: 0, dead: false, deadT: 0, trip: 0,
   mode: 'story', stage: 1, scene: Space, score: 0, kills: 0, effects: true, calm: true, sens: 1,
   sortie: null, homeward: false, harm: 0, clock: 0, tries: 0,
+  landed: 0,      // 惑星（Skim）まで降りた面。やられたら、惑星からやりなおす
   told: 0, onward: false,      // 大作戦で、会話を終えた章と、前の章から続けて来たか
   get solar() { return this.mode === 'op' || this.mode === 'sol' || this.sortie?.id === 'sol'; },      // 要塞が「黒い太陽」になる時
   get short() { return this.mode === 'op'; },      // 大作戦では、どの場面も短い
@@ -77,7 +77,7 @@ const Game = {
   start(stage, keep = false) {
     if (!keep) this.daybreak();
     if (this.mode === 'town' || this.mode === 'op') Photo.load();      // 夜の町の終わりに走る街の、壁と道の写真を先に読んでおく
-    this.stage = stage; this.homeward = false; this.tries = keep ? this.tries + 1 : 0; if (!keep) { this.clock = this.harm = this.told = 0; this.onward = false; }
+    this.stage = stage; this.homeward = false; this.tries = keep ? this.tries + 1 : 0; if (!keep) { this.clock = this.harm = this.told = this.landed = 0; this.onward = false; }
     if (!keep) { this.score = this.kills = 0; Speeder.far = Strider.gone = Swinger.trek = Spy.gone = Rail.gone = Sled.gone = Diver.gone = Turret.held = Giant.gone = Mine.gone = Town.gone = City.gone = 0; }
     Object.assign(this, { hp: 100, inv: 0, dead: false, deadT: 0, trip: 0, shake: 0, stop: 0, intro: true }); Warp.out = Warp.white = 0;
     $('banner').hidden = $('flash').hidden = $('delta').hidden = $('talk').hidden = $('base').hidden = true; document.body.classList.remove('atbase');
@@ -85,12 +85,13 @@ const Game = {
     this.enter(keep);
   },
   enter(keep) {
-    this.scene = MODES[this.mode].scene(this.stage); if (!keep) City.on = false; if (this.scene === Town && City.on) this.scene = City; if (this.scene === Town && !Town.led) this.scene = Quarter; this.locked = null; this._guide = '';
+    this.scene = MODES[this.mode].scene(this.stage); if (this.scene === Space && Fall.on && this.landed === this.stage) this.scene = Skim; if (!keep) City.on = false; if (this.scene === Town && City.on) this.scene = City; if (this.scene === Town && !Town.led) this.scene = Quarter; this.locked = null; this._guide = '';
     input.jumpPressed = input.dashPressed = false;
     $('grip').hidden = true; document.body.classList.remove('gripping'); this.scene.reset(keep); labels(); if (this.scene !== Quarter) { $('town').hidden = $('ask').hidden = true; document.body.classList.remove('asking'); }
   },
   // 面を終えた。作戦で場面が変わる時は true を返し、画面が白くなっている間に入れ替える
   next() {
+    if (this.scene === Space && Fall.on) { Fall.begin(); return true; }      // 宇宙で勝ったら、同じ面のまま惑星へ（js/fall.js）
     if (this.mode === 'op') {      // 会話の場面へ。最後の章のあとは、結びの会話
       if (this.stage >= OP.length) this.told = 'end'; else { this.stage++; this.onward = true; Saga.keep(); }
       this.jump = false; this.trip = 1; Sound.whoosh(1); return true;
@@ -109,7 +110,7 @@ const Game = {
   sally() { this.daybreak(); this.told = this.stage; const to = MODES.op.scene(this.stage); this.jump = !to.ground; if (this.jump) this.leap(); else { this.enter(true); this.trip = 0.5; this.banner(this.label(), this.scene.words.arrive + this.news()); } },
   // 星図から出撃する。id はミッション、lv は難しさ（0〜2）
   launch(id, lv) {
-    this.sortie = { id, lv }; this.mode = 'base'; this.stage = LEVELS[lv].wave; Object.assign(this, { score: 0, kills: 0, harm: 0, clock: 0, tries: 0, hp: 100, dead: false, shake: 0 });
+    this.landed = 0; this.sortie = { id, lv }; this.mode = 'base'; this.stage = LEVELS[lv].wave; Object.assign(this, { score: 0, kills: 0, harm: 0, clock: 0, tries: 0, hp: 100, dead: false, shake: 0 });
     Speeder.far = Strider.gone = Swinger.trek = Spy.gone = Rail.gone = Sled.gone = Diver.gone = Turret.held = Giant.gone = Mine.gone = Town.gone = City.gone = 0; const to = MODES[this.mode].scene(this.stage); this.jump = !to.ground; $('base').hidden = true; document.body.classList.remove('atbase'); if (this.jump) this.leap(); else { this.enter(false); this.trip = 0.5; this.banner(this.label(), this.scene.words.arrive + this.news()); }
   },
   // 任務を終えて、基地へ戻る。評価をつけて記録する
@@ -135,7 +136,7 @@ const Game = {
     if (this.scene === Sled) return n === 1 ? '雪崩から逃げろ！ ふもとの格納庫まで滑り降りろ' : '雪崩がさらに速い。追っ手も来る';
     if (this.scene === Rail) return n === 1 ? '屋根を走って先頭へ！ 秘密の設計図を奪え' : '長い列車だ。先頭の車両から、設計図を奪え';
     if (this.scene === Spy) return n % 3 === 0 && !Spy.part ? 'いちばん奥に、よろいの隊長がいる！ まず、案内の端末をさがせ' : `${SECTOR[Spy.part].name}。${SECTOR[Spy.part].aim}`;
-    return n % 3 === 0 ? '大きな砲艦が来る！ 横から撃て' : n % 2 === 0 ? '赤いエースが混ざっている' : '敵の編隊を撃ち落とせ';
+    return n === 1 && Fall.on ? '敵の編隊を一掃して、惑星へ降りろ' : n % 3 === 0 ? '大きな砲艦が来る！ 横から撃て' : n % 2 === 0 ? '赤いエースが混ざっている' : '敵の編隊を撃ち落とせ';
   },
 
   update(dt) {
@@ -235,7 +236,7 @@ function menuText() {
   $('levels').replaceChildren(...Array.from({ length: top }, (_, k) => {
     const n = k + 1, b = document.createElement('button');
     b.textContent = op ? `${n}　${OP[k].title}` : n; b.className = kind(op ? OP[k].scene() : MODES[G.mode].scene(n));
-    if (!op) b.setAttribute('aria-label', `${n} から始める（${{ space: '宇宙', sky: '惑星', forest: '森', bird: '荒野', vine: '密林', spy: '基地', rail: '列車', sled: '雪山', diver: '深海', turret: '砦', giant: '巨大兵器', mine: '廃坑', town: '夜の町', fort: '巨大要塞' }[b.className]}）`);
+    if (!op) b.setAttribute('aria-label', `${n} から始める（${{ space: '宇宙', forest: '森', bird: '荒野', vine: '密林', spy: '基地', rail: '列車', sled: '雪山', diver: '深海', turret: '砦', giant: '巨大兵器', mine: '廃坑', town: '夜の町', fort: '巨大要塞' }[b.className]}）`);
     if (n === (op && !everPlayed ? S.n : G.stage)) b.setAttribute('aria-current', 'true');
     b.addEventListener('click', () => { if (op) Saga.fresh(n); G.start(n); everPlayed = true; play(); });
     return b;
@@ -246,7 +247,7 @@ function choose(mode) {
   Game.sortie = null; Game.mode = mode; store.set('mode', mode); store.set('menu', '2'); if (mode !== 'op') store.set('solo', mode); everPlayed = false;
   if (mode === 'op' && !Saga.get().n) Saga.fresh(1); Game.start(mode === 'op' ? Saga.get().n : 1); menuText();
 }
-const kind = (scene) => scene === Fortress ? 'fort' : scene === Space ? 'space' : scene === Skim ? 'sky' : scene === Strider ? 'bird' : scene === Swinger ? 'vine' : scene === Spy ? 'spy' : scene === Rail ? 'rail' : scene === Sled ? 'sled' : scene === Diver ? 'diver' : scene === Turret ? 'turret' : scene === Giant ? 'giant' : scene === Mine ? 'mine' : scene === Town || scene === Quarter || scene === City ? 'town' : 'forest';
+const kind = (scene) => scene === Fortress ? 'fort' : scene === Space || scene === Skim ? 'space' : scene === Strider ? 'bird' : scene === Swinger ? 'vine' : scene === Spy ? 'spy' : scene === Rail ? 'rail' : scene === Sled ? 'sled' : scene === Diver ? 'diver' : scene === Turret ? 'turret' : scene === Giant ? 'giant' : scene === Mine ? 'mine' : scene === Town || scene === Quarter || scene === City ? 'town' : 'forest';
 function lookBy(dx, dy, k) {
   Player.yaw -= dx * k * Game.sens;
   Player.pitch = clamp(Player.pitch - dy * k * Game.sens, -1.55, 1.55);
@@ -294,8 +295,9 @@ function loop(now) {
 }
 
 function boot() {
-  const was = store.get('menu', '') === '2' ? store.get('mode', '') : '';      // 初めて開いた時は、大作戦から
+  const was = store.get('menu', '') === '2' ? store.get('mode', '').replace(/^sky$/, 'space') : '';      // 初めて開いた時は、大作戦から
   City.cockpit = store.get('runner', '0') === '1'; Town.cockpit = Quarter.cockpit = store.get('eyes', '0') === '1'; Mine.cockpit = store.get('miner', '0') === '1'; Space.cockpit = store.get('cockpit', '0') === '1'; Speeder.cockpit = store.get('handle', '0') === '1'; Strider.cockpit = store.get('saddle', '0') === '1'; Swinger.cockpit = store.get('climber', '0') === '1'; Spy.cockpit = store.get('eyes', '0') === '1'; Rail.cockpit = store.get('roof', '0') === '1'; Sled.cockpit = store.get('sled', '0') === '1'; Diver.cockpit = store.get('diver', '0') === '1'; Turret.cockpit = store.get('turret', '0') === '1'; Giant.cockpit = store.get('giant', '0') === '1';
+  if (store.get('solo', '') === 'sky') store.set('solo', 'space');      // 「惑星」は「宇宙」にまとめた
   choose($('modes').querySelector(`[data-m="${/^\w+$/.test(was) ? was : 'op'}"]`) ? was : 'op');
   try { if (!Render.init($('view'))) throw new Error('WebGL2 を使えません'); }
   catch (e) { console.error(e); $('note').textContent = 'このブラウザでは3D表示を使えません。最新の Chrome か Safari で開いてください。'; $('go').disabled = true; return; }

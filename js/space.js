@@ -47,7 +47,7 @@ const Space = {
     for (let i = 0; i < Math.min(16, 5 + n * 2); i++) list.push('dart');
     for (let i = 0; i < Math.min(6, Math.floor(n / 2)); i++) list[(i * 5 + 3) % list.length] = 'ace';
     for (let i = 0; i < Math.min(3, Math.floor(n / 3)); i++) list.push('whale');
-    if (Game.short) list.splice(0, Math.max(0, list.length - 9)); this.queue = []; while (list.length) this.queue.push(list.splice(0, 4));
+    list.splice(0, Math.max(0, list.length - (Game.short ? 9 : Math.min(15, 8 + n)))); this.queue = []; while (list.length) this.queue.push(list.splice(0, 4));
     this.total = this.left = this.queue.reduce((s, q) => s + q.length, 0); this.squad = 0;
   },
   dir(yaw = this.yaw, pitch = this.pitch) { const c = Math.cos(pitch); return [-Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c]; },
@@ -113,7 +113,7 @@ const Space = {
     this.comboT -= dt; this.tip += dt;
     this.wait -= dt;
     if (this.queue.length && this.wait <= 0 && this.foes.length <= 2 + Math.min(4, Game.wave)) { this.send(this.queue.shift()); this.wait = 4; }
-    if (!this.queue.length && !this.foes.length && this.left <= 0 && !this.clear && Game.trip <= 0) { this.clear = 2.6; Game.heal(25); Sound.heal(); Game.banner(Game.label() + ' 撃破!!', `得点 ${Game.score} ・ 機体を少し修理した`); }
+    if (!this.queue.length && !this.foes.length && this.left <= 0 && !this.clear && Game.trip <= 0) { this.clear = 2.6; Game.heal(25); Sound.heal(); if (this === Space && Fall.on) Game.banner('敵機を一掃!!', 'このまま惑星へ降りる'); else Game.banner(Game.label() + ' 撃破!!', `得点 ${Game.score} ・ 機体を少し修理した`); }
     if (this.clear > 0 && (this.clear -= dt) <= 0) { this.clear = 0; if (!Game.next()) { this.begin(); this.wait = 1.5; Game.banner(Game.label(), Game.news()); } }
     // ときどき1機が、後ろへ回りこむ
     if (!this.six && (this.hunt -= dt) <= 0 && !this.foes.some((e) => e.state === 'tail')) {

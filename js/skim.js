@@ -1,9 +1,9 @@
 'use strict';
-// 惑星。戦闘機で空から降り、川の流れる谷を低く飛び抜けて、開けた盆地の敵の基地をたたく。地形の絵は js/land.js
+// 惑星。宇宙（js/space.js）の面の後半。戦闘機で空から降り（js/fall.js）、川の流れる谷を低く飛び抜けて、開けた盆地の敵の基地をたたく。地形の絵は js/land.js
 //   降下（dive）→ 谷（run）→ 盆地の空中戦（open）。谷の中では、手を離すと機首が川にそって向く
 //   谷では、岩の橋をくぐり、岩の柱をよける。がけより高く飛ぶと、ねらい撃ちされる。水面すれすれは、エネルギーと得点が増える
 //   盆地では、宇宙（js/space.js）と同じ戦い。アンテナ3本と、敵の編隊を倒すと終わり
-const SKIM = { cruise: 84, dive: 175, open: 66, len: 4200, from: 1350, top: 640, clouds: 400, low: 8.5, crash: 14, base: 1050 };
+const SKIM = { cruise: 84, dive: 175, open: 66, len: 3400, from: 1350, top: 640, clouds: 400, low: 8.5, crash: 14, base: 1050 };
 SHIPS.mast = { hp: 14, r: 12, speed: 0, turn: 0, damage: 0, score: 800 }; KIND_COLOR.mast = [0.4, 0.42, 0.45]; if (!KIND_COLOR.turret) KIND_COLOR.turret = [0.4, 0.42, 0.45];
 Object.assign(SHAPES, {
   // 敵の通信アンテナ。足もとが原点、高さ約 27m
@@ -19,16 +19,16 @@ const Skim = {
   words: { jump: '宙返り', eye: '操縦席', arrive: '' }, far: 7600, near: 0.5, phase: 'dive', planet: 'forest', len: SKIM.len, cruise: SKIM.dive,
   get cockpit() { return Space.cockpit; }, set cockpit(v) { Space.cockpit = v; },
   pick() { const n = Space.pick.call(this); return n === 'climb' ? 'slash' : n; },      // 地面の下からは来ない
-  world() { const L = Object.keys(LANDS), solo = Game.mode === 'sky' || Game.mode === 'base'; return L[(solo ? Math.floor(Game.mode === 'base' ? LEVELS.findIndex((l) => l.wave === Game.wave) : Game.wave - 1) : +store.get('planet', '0')) % 3] || L[0]; },
-  brief() { return `${LANDS[this.planet].name}へ降りる。谷を抜け、敵の基地をたたけ`; },
+  world() { const G = Game, L = Object.keys(LANDS), k = G.mode === 'space' ? G.stage - Math.floor(G.stage / FORT) : G.mode === 'base' ? (G.sortie ? G.sortie.lv + 1 : 1) : G.wave; return L[(Math.max(1, k) - 1) % 3]; },
+  brief: () => '谷を抜け、敵の基地をたたけ',
   // 進んだ距離と、川のまん中からの横のずれ
   get d() { return -Player.p[2]; },
   reset() { Space.reset.call(this); this.rocks = []; },
   begin() {
-    const P = Player, n = Game.wave, S = SKIM; this.planet = this.world(); this.len = Game.mode === 'base' ? S.len - 900 : S.len; Land.go(this.planet, this.len);
+    const P = Player, n = Game.wave, S = SKIM; this.planet = this.world(); this.len = Game.mode === 'base' ? S.len - 500 : S.len; Land.go(this.planet, this.len);
     P.p = [0, S.top, S.from]; P.yaw = this.yaw = 0; P.pitch = this.pitch = -0.40; this.spin = this.roll = 0; this.speed = this.cruise = S.dive; P.v = this.dir().map((x) => x * this.speed); this.cam = null; this.six = this.tail = null; this.loopT = -9;
     Object.assign(this, { phase: 'dive', wallT: 0, lowT: 0, lowN: 0, high: 0, flak: 0, raid: 5, told: false, foes: [], bolts: [], passed: 0 }); this.queue = [];
-    this.wing = Array.from({ length: Math.min(13, 4 + n) }, (_, i) => i % 4 === 3 && n > 1 ? 'ace' : 'dart'); this.left = this.total = this.wing.length + 3; this.build(n);
+    this.wing = Array.from({ length: Math.min(10, 2 + n) }, (_, i) => i % 4 === 3 && n > 1 ? 'ace' : 'dart'); this.left = this.total = this.wing.length + 3; this.build(n);
   },
   // 岩の橋、岩の柱、川岸の砲台
   build(n) {
@@ -119,7 +119,7 @@ const Skim = {
     if (e.state !== 'leave') { e.u = damp(e.u, u, 1.9, dt); e.h = damp(e.h, h, 1.9, dt); } e.p = [Land.cx(e.d) + e.u, e.h, -e.d]; const v = minus(e.p, o), k = V.len(v); if (k > 0.01) { const f = v.map((q) => q / k), was = Math.atan2(-e.f[0], -e.f[2]); e.f = V.norm(e.f.map((q, i) => damp(q, f[i], 8, dt))); e.roll = damp(e.roll, clamp(wrap(Math.atan2(-e.f[0], -e.f[2]) - was) / dt * 1.4, -1, 1), 4, dt); } e.sp = k / dt;
     const l = V.len(minus(P.p, e.p)); if (e.cool <= 0 && !G.dead && l < 330 && l > 25 && (e.state === 'chase' || e.state === 'front')) { const c = e.state === 'chase'; this.fire(plus(e.p, e.f, 5), c ? 190 + this.speed : 160, Math.max(3, (c ? 5.5 : 6.5) - n * 0.3), SHIPS[e.kind].damage * 0.65, c ? 1 : 0.9); e.cool = ++e.shots % 3 ? 0.2 : Math.max(1.3, 2.4 - n * 0.12) + R(); }
   },
-  hit(e, d, at) { const was = this.left; Space.hit.call(this, e, d, at); if (e.hp > 0) return; if (e.extra) this.left = was; else if (e.kind === 'mast') { this.boom(plus(e.p, [0, 8, 0]), 11); this.boom(plus(e.p, [0, -9, 0]), 13); this.spark(e.p, 40, 60, C.yellow); Sound.explode(1); Game.addShake(0.6); Game.sfx('アンテナ破壊!!', 1.4); } if (!this.left && !this.queue.length && Game.mode !== 'sky' && Game.mode !== 'base') store.set('planet', String((+store.get('planet', '0') + 1) % 3)); },
+  hit(e, d, at) { const was = this.left; Space.hit.call(this, e, d, at); if (e.hp > 0) return; if (e.extra) this.left = was; else if (e.kind === 'mast') { this.boom(plus(e.p, [0, 8, 0]), 11); this.boom(plus(e.p, [0, -9, 0]), 13); this.spark(e.p, 40, 60, C.yellow); Sound.explode(1); Game.addShake(0.6); Game.sfx('アンテナ破壊!!', 1.4); } },
   fly(dt) { for (const b of this.bolts) { if (b.t > b.life) continue; const p = b.p; if (p[1] < 130 || this.phase === 'open') { if (Math.max(0, Land.at(p[0], p[2])) > p[1]) { b.t = 99; if (b.mine) this.spark(p, 3, 14, C.yellow); } } } Space.fly.call(this, dt); },
 
   // ---- 描く ----
