@@ -68,7 +68,7 @@ Object.assign(Sled, {
   },
   // 氷の亀裂。うしろから割れながら追ってくる。追いつかれると、冷たい水に落ちる。ひびは前まで走り、ときどき前にも穴があく
   shatter(l, dt) {
-    const G = Game, L = LAKE; let c = l.crack; if (!c) { if (this.d < l.A + 62 || this.d > l.B - 60) return; c = l.crack = { x: this.d - L.gap, t: 0, snap: 0.5, boom: 0.2, hole: 1.6, hit: 0 }; G.sfx('湖が割れはじめた!!', 1.7); this.split(1.3); G.addShake(0.7); }
+    const G = Game, L = LAKE; let c = l.crack; if (!c) { if (!(l.blown || this.d > l.A + 190) || this.d > l.B - 60) return; c = l.crack = { x: this.d - L.gap, t: 0, snap: 0.5, boom: 0.2, hole: 1.6, hit: 0 }; G.sfx('湖が割れはじめた!!', 1.7); this.split(1.3); G.addShake(0.7); }
     if (c.end) return; c.t += dt; c.snap -= dt; c.boom -= dt; c.hole -= dt; const near = this.d - c.x, k = clamp(1 - near / 55, 0, 1);
     if (this.d > l.B + 8) { c.end = 1; this.split(1.2); G.addShake(0.6); if (!c.hit) { G.score += 400; G.sfx('割れる氷から逃げきった!!', 1.4); } return; }
     this.rend(l, c, dt);
