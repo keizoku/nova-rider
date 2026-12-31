@@ -72,13 +72,16 @@ Object.assign(Depot, {
     this.spots = []; { const D = this.field([M, 2], false); for (let k = 1; k < L - 1; k++) for (let i = 1; i < W - 1; i++) if (!H[at(i, k)] && !this.indoor.has(at(i, k)) && D[at(i, k)] >= 0) this.spots.push([i, k]); } this.dirty = this.gridDirty = true;
   },
 });
-{ const top = Depot.topAt, mk = Depot.inMarket, shape = Depot.shape, bright = Depot.bright, build = { town: Depot.buildTown, base: Depot.build }, chunk = Depot.chunk; Object.assign(Depot, {
+{ const top = Depot.topAt, mk = Depot.inMarket, shape = Depot.shape, bright = Depot.bright, build = { town: Depot.buildTown, base: Depot.build, citadel: Depot.buildCitadel, attic: Depot.buildAttic }, chunk = Depot.chunk; Object.assign(Depot, {
   topAt(p) { if (this.indoor && this.quarter) { const [i, k] = this.cellOf(p); if (this.indoor.has(k * DEPOT.W + i)) return QTR.roof; } return top.call(this, p); },
   inMarket(k) { return this.quarter ? true : mk.call(this, k); },
   shape() { return this.quarter ? this.shapeQuarter() : shape.call(this); },
   bright(p) { const b = bright.call(this, p), A = this.air; if (!A) return b; const [i, k] = this.cellOf(p); return this.indoor.has(k * DEPOT.W + i) ? Math.max(b, 0.7) : Math.max(b * A.lamp, soft(0.05, 0.5, A.day) * 0.9, A.moon > 0.5 ? this.moonlit(p) ? 0.5 : 0 : 0); },
   leaveQuarter() { this.quarter = this.air = this.indoor = this.shade = null; },
-  buildTown(...a) { this.leaveQuarter(); return build.town.apply(this, a); }, build(...a) { this.leaveQuarter(); return build.base.apply(this, a); },
+  buildTown(...a) { this.leaveQuarter(); return build.town.apply(this, a); }, 
+  // 町で足した物を、残らず片づける。基地（buildCitadel、buildAttic）は町と同じ入れ物を使うので、町のあとに来ると家や空が残ってしまう
+  leaveTown() { this.leaveQuarter(); this.market = this.spire = this.roofs = this.cage = null; this.stalls = new Set(); for (const k of ['houses', 'flags', 'lines', 'trees', 'props', 'stands', 'lanterns', 'beacons', 'fence']) this[k] = []; },
+  build(...a) { this.leaveTown(); return build.base.apply(this, a); }, buildCitadel(...a) { this.leaveTown(); return build.citadel.apply(this, a); }, buildAttic(...a) { this.leaveTown(); return build.attic.apply(this, a); },
   // 広い町は、左右も16mごとに分ける
   chunk(d) { if (!this.quarter) return chunk.call(this, d); const B = new Map(); for (let i = 0; i < d.length; i += 36) { const z = Math.floor(-(d[i + 2] + d[i + 14] + d[i + 26]) / 48), w = Math.floor((d[i] + d[i + 12] + d[i + 24]) / 48), q = z * 1000 + w + 500; (B.get(q) || B.set(q, { z, w, L: [] }).get(q)).L.push(i); } const out = new Float32Array(d.length); let n = 0; this.parts = []; for (const { z, w, L } of B.values()) { this.parts.push([z, n / 12, L.length * 3, w]); for (const i of L) { out.set(d.subarray ? d.subarray(i, i + 36) : d.slice(i, i + 36), n); n += 36; } } return out; },
   // 空。日、雲、星、月
