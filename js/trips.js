@@ -3,13 +3,13 @@
 //   一度走った種類は覚えておき、全部を見るまで、同じ物を出さない。同じ種類でも、salt がちがうので並びは毎回変わる
 //   want は、試す時に種類や並びを決める物
 const TRIPS = {
-  // 大渓谷を跳んだあとの、場面の順番。glen は、急カーブのある細い谷。rift は、大渓谷を何番目の急カーブのあとに置くか
+  // 大渓谷を跳んだあとの、場面の順番。glen は、急カーブのある細い谷。ridge は、両側ががけの尾根と、その先の絶壁（js/ridge.js）。rift は、大渓谷を何番目の急カーブのあとに置くか
   snow: {
-    chute: { name: '激急斜面から、雪の森へ', seq: ['steep', 'wood', 'lake', 'beast', 'field'], short: ['steep', 'beast', 'field'] },
-    lake: { name: '凍った湖から、激急斜面へ', seq: ['lake', 'steep', 'beast', 'glen', 'wood', 'field'], short: ['lake', 'steep', 'field'] },
-    wood: { name: '雪の森から、雪男の林へ', seq: ['wood', 'beast', 'steep', 'field', 'lake'], short: ['wood', 'steep', 'beast'], rift: 1 },
-    field: { name: '大雪原から、山の裏がわへ', seq: ['field', 'glen', 'lake', 'wood', 'steep', 'beast'], short: ['field', 'steep', 'beast'] },
-    yeti: { name: '雪男の林から、最後の激急斜面へ', seq: ['beast', 'lake', 'field', 'wood', 'steep'], short: ['beast', 'field', 'steep'], rift: 1 },
+    chute: { name: '激急斜面から、雪の森へ', seq: ['steep', 'wood', 'lake', 'ridge', 'beast', 'field'], short: ['steep', 'beast', 'field'] },
+    lake: { name: '凍った湖から、激急斜面へ', seq: ['lake', 'steep', 'beast', 'ridge', 'wood', 'field'], short: ['lake', 'steep', 'field'] },
+    wood: { name: '雪の森から、雪男の林へ', seq: ['wood', 'beast', 'ridge', 'field', 'lake'], short: ['wood', 'steep', 'beast'], rift: 1 },
+    field: { name: '大雪原から、両側ががけの尾根へ', seq: ['field', 'ridge', 'lake', 'wood', 'steep', 'beast'], short: ['field', 'steep', 'beast'] },
+    yeti: { name: '雪男の林から、最後の絶壁へ', seq: ['beast', 'lake', 'field', 'wood', 'ridge'], short: ['beast', 'field', 'ridge'], rift: 1 },
   },
   // 雪の森の、段差 lips と、急な下り坂 dip の並び（入口からの m）
   woods: [

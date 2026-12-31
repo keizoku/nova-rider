@@ -23,13 +23,14 @@ const STEPPE = { wide: 75, flat: 0.7, in: 60, out: 110, wood: 500, dip: 0.52, gl
     },
     // 場所を決める
     spread(short) {
-      this.plains = []; this.steep = null; const S = STEPPE, L = this.last, rnd = (n) => this.rnd(n, 640), seq = short ? Sled.trip.short : Sled.trip.seq; let from = this.rift ? this.rift.b + 60 : 700, a = from + S.rest, n = 0;
+      this.plains = []; this.steep = null; this.steeps = []; this.ridge = null; const S = STEPPE, L = this.last, rnd = (n) => this.rnd(n, 640), seq = short ? Sled.trip.short : Sled.trip.seq; let from = this.rift ? this.rift.b + 60 : 700, a = from + S.rest, n = 0;
       // 激急斜面から始まる時は、すべり下りたあとの急カーブを1つ曲がってから。ほかは、大渓谷の先の急カーブを曲がってから
       const after = (from) => { for (let j = 0; j < 12; j++) { const b = get.call(Bend, j); if (b && b.s > from && !(this.rift && this.rift.skip === j)) return b.s + b.L + S.rest; } return from + S.rest; };
       if (seq[0] === 'steep' && this.rift) a = this.rift.b + CHUTE.after; else a = after(from);
       for (const k of seq) {
         const plain = (len, o) => { this.plains.push({ a, b: a + len, wood: false, told: false, ...o }); a += len + S.rest; };
         if (k === 'steep') { if (n) a += CHUTE.after - S.rest; this.plummet(a); a += CHUTE.len + CHUTE.r2; a = n ? a + S.rest : after(a); }
+        if (k === 'ridge') { this.ridge = this.crest(a); a = this.ridge.b; this.plummet(a, RIDGE.cliff); a += RIDGE.cliff.len + CHUTE.r2 + S.rest; }
         if (k === 'wood') { const w = TRIPS.woods[Math.floor(rnd(1) * TRIPS.woods.length)]; plain(S.wood, { wood: true, lips: w.lips, dip: { a: a + w.dip[0], b: a + w.dip[1], k: S.dip, top: 0 } }); }
         if (k === 'lake') { this.plains.push(this.freeze(a)); a += LAKE.len + S.rest; }
         if (k === 'beast') plain(YETI.len, { beast: true, at: YETI.at + (rnd(2) - 0.4) * 45 });
@@ -37,7 +38,7 @@ const STEPPE = { wide: 75, flat: 0.7, in: 60, out: 110, wood: 500, dip: 0.52, gl
         if (k === 'glen') a += S.glen;
         n++;
       }
-      const end = a - S.rest + (seq[seq.length - 1] === 'steep' ? 260 : 175); if (L.c < end) { L.c = end; this.end = L.c + L.h + 22; } this.cells.clear();
+      const end = a - S.rest + (['steep', 'ridge'].includes(seq[seq.length - 1]) ? 260 : 175); if (L.c < end) { L.c = end; this.end = L.c + L.h + 22; } this.cells.clear();
     },
   });
   // 開けた所には、急カーブを作らない
