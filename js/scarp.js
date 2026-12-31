@@ -1,13 +1,14 @@
 'use strict';
 // 荒野の後半。崖のような超急斜面を駆け下りて、広い砂の盆地へ出る
 //   Gorge.scarp = { a, b, … }。a から r1 かけて急に落ちこみ、b から r2 かけて平らにもどる。Gorge.basin = { a, b } は、谷が大きく開ける所
+//   斜面は長いので、途中に2つの段（s.steps）があり、ゆるんだ先でまた落ちこむ。段のあとは柱の門、最後は後ろから大岩（s.balls）が転がってくる
 //   Gorge.ant = { d, u, r, deep } は、砂がすり鉢にくぼむ所（js/pit.js）。どれも SAND_GLSL と同じ形
-const SCARP = { k: 1.5, r1: 26, r2: 62, len: 165, cruise: 35, boost: 42, slow: 27, after: 95, basin: 720, home: 165, wide: 72, flat: 0.45, brake: 62, hurt: 14 };
+const SCARP = { k: 1.5, r1: 26, r2: 62, len: 495, ledge: 48, ease: 1.05, ball: 47, bump: 15, cruise: 35, boost: 42, slow: 27, after: 95, basin: 720, home: 165, wide: 72, flat: 0.45, brake: 62, hurt: 14 };
 const SAND_GLSL = frostSwap(DUNE_GLSL, [
   ['float cxAt(float d){', `uniform vec3 uScarp, uDive[12]; uniform vec2 uBasin; uniform vec4 uAnt;
 float runOut(float x, float r){ float t = x/r; return x<=0.0?0.0:x<r?r*(t*t*t-t*t*t*t*0.5):x-r*0.5; }
 float diveAt(float d){ float y = 0.0; for(int i=0;i<12;i++){ vec3 v = uDive[i]; if(v.y<=0.0||d<=v.x) break; y += v.z*(runOut(d-v.x,36.0)-runOut(d-v.y,36.0)); } return y; }      // 列車の、地下へ落ちるトンネル（js/plunge.js）
-float scarpAt(float d){ return uScarp.y>0.0 ? uScarp.z*(runOut(d-uScarp.x,${SCARP.r1.toFixed(1)})-runOut(d-uScarp.y,${SCARP.r2.toFixed(1)})) : uDive[0].y>0.0 ? diveAt(d) : 0.0; }
+float scarpAt(float d){ return uScarp.y>0.0 ? uScarp.z*(runOut(d-uScarp.x,${SCARP.r1.toFixed(1)})-runOut(d-uScarp.y,${SCARP.r2.toFixed(1)}))+diveAt(d) : uDive[0].y>0.0 ? diveAt(d) : 0.0; }
 float basinAt(float d){ return uBasin.y>0.0 ? smoothstep(uBasin.x,uBasin.x+70.0,d)*(1.0-smoothstep(uBasin.y-110.0,uBasin.y,d)) : 0.0; }
 float antAt(float d, float u){ if(uAnt.z<=0.0) return 0.0; float l = length(vec2(d-uAnt.x,u-uAnt.y)), q = clamp(1.0-l/uAnt.z,0.0,1.0); return uAnt.w*q*q*(1.9-0.9*q); }
 float cxAt(float d){`],
@@ -34,7 +35,7 @@ float cxAt(float d){`],
   .replace('float u = a<0.0?c*W:s*(W+a), d', 'float bk = uAnt.z>0.0?basinAt(r):0.0, cw = mix(c*W,c*W*(0.35+0.65*c*c)+uAnt.y*(1.0-c*c),bk); float u = a<0.0?cw:s*(W+a), d').replace('u = a<0.0?c*W:s*(W+a+notchAt(d,s));', 'u = a<0.0?mix(c*W,c*W*(0.35+0.65*c*c)+uAnt.y*(1.0-c*c),bk):s*(W+a+notchAt(d,s));');
   Dune.init = function () { const P = Render.program; Render.program = function (v, f, ...r) { return P.call(this, swap(v), swap(f), ...r); }; try { return init.call(this); } finally { Render.program = P; } };
   const frame = Dune.frame; Dune.frame = function (...a) {
-    const S = Gorge.sandy() ? Gorge.scarp : null, B = S && Gorge.basin, A = B && Gorge.ant, gl = Render.gl; if (this.worn === undefined || this.worn === 'sand') for (const p of [this.gorge, this.plant, this.cast, this.beast, this.beastCast, this.sky, this.air]) if (p) { const u = p.u; gl.useProgram(p.p); if (u.uScarp) gl.uniform3f(u.uScarp, S ? S.a : 0, S ? S.b : 0, S ? SCARP.k : 0); if (u.uDive) { const f = new Float32Array(36); if (Gorge.rails) (Gorge.dives || []).slice(0, 12).forEach((v, i) => f.set(v, i * 3)); gl.uniform3fv(u.uDive, f); } if (u.uBasin) gl.uniform2f(u.uBasin, B ? B.a : 0, B ? B.b : 0); if (u.uAnt) gl.uniform4f(u.uAnt, A ? A.d : 0, A ? A.u : 0, A ? A.r : 0, A ? A.deep : 0); }
+    const S = Gorge.sandy() ? Gorge.scarp : null, B = S && Gorge.basin, A = B && Gorge.ant, gl = Render.gl; if (this.worn === undefined || this.worn === 'sand') for (const p of [this.gorge, this.plant, this.cast, this.beast, this.beastCast, this.sky, this.air]) if (p) { const u = p.u; gl.useProgram(p.p); if (u.uScarp) gl.uniform3f(u.uScarp, S ? S.a : 0, S ? S.b : 0, S ? SCARP.k : 0); if (u.uDive) { const f = new Float32Array(36); if (Gorge.rails || S) (S ? S.steps : Gorge.dives || []).slice(0, 12).forEach((v, i) => f.set(v, i * 3)); gl.uniform3fv(u.uDive, f); } if (u.uBasin) gl.uniform2f(u.uBasin, B ? B.a : 0, B ? B.b : 0); if (u.uAnt) gl.uniform4f(u.uAnt, A ? A.d : 0, A ? A.u : 0, A ? A.r : 0, A ? A.deep : 0); }
     return frame.apply(this, a);
   };
 }
@@ -43,9 +44,9 @@ float cxAt(float d){`],
   Object.assign(Gorge, {
     scarp: null, basin: null, ant: null,
     sandy() { return !this.ice && !this.sea && !this.field && !this.rails; },
-    sheer(d) { const s = this.scarp; return s ? SCARP.k * (part(d - s.a, SCARP.r1) - part(d - s.b, SCARP.r2)) : 0; },
+    sheer(d) { const s = this.scarp; if (!s) return 0; let y = SCARP.k * (part(d - s.a, SCARP.r1) - part(d - s.b, SCARP.r2)); for (const [a, b, k] of s.steps) { if (d <= a) break; y += k * (part(d - a, 36) - part(d - b, 36)); } return y; },
     // その場所の下り坂の傾き
-    drop(d) { const s = this.sandy() && this.scarp; return s ? SCARP.k * (soft(0, SCARP.r1, d - s.a) - soft(0, SCARP.r2, d - s.b)) : 0; },
+    drop(d) { const s = this.sandy() && this.scarp; if (!s) return 0; let y = SCARP.k * (soft(0, SCARP.r1, d - s.a) - soft(0, SCARP.r2, d - s.b)); for (const [a, b, k] of s.steps) y += k * (soft(0, 36, d - a) - soft(0, 36, d - b)); return y; },
     vast(d) { const b = this.basin; return b && this.sandy() ? soft(b.a, b.a + 70, d) * (1 - soft(b.b - 110, b.b, d)) : 0; },
     funnel(d, u) { const a = this.ant; if (!a) return 0; const l = Math.hypot(d - a.d, u - a.u), q = clamp(1 - l / a.r, 0, 1); return a.deep * q * q * (1.9 - 0.9 * q); },
     wide(d, s) { return wide.call(Gorge, d, s) + (Gorge.basin ? SCARP.wide * Gorge.vast(d) : 0); },
@@ -62,8 +63,10 @@ float cxAt(float d){`],
     // 吊り橋のあとの、急カーブの先に置く。短いコースには、盆地を作らない
     hew(short) {
       this.scarp = this.basin = this.ant = null; const from = this.rope ? this.rope.b + 40 : 300; let a = from + 90; for (let j = 0; j < 12; j++) { const b = get.call(Bend, j); if (b && b.s > from && !(this.rope && this.rope.skip === j)) { a = b.s + b.L + 72; break; } }
-      const b = a + SCARP.len, posts = []; let side = this.rnd(4, 821) < 0.5 ? -1 : 1; for (let d = a + 58, i = 0; d < b - 8; d += 32, i++, side = -side) posts.push({ d, u: side * (2.2 + this.rnd(i, 822) * 4.5), r: 1.5 + this.rnd(i, 823) * 0.6, h: 7 + this.rnd(i, 824) * 4, tall: true, a: this.rnd(i, 825) * 6, s: this.rnd(i, 826), id: 9e6 + i });
-      this.scarp = { a, b, foot: b + SCARP.r2 * 0.62, posts, told: 0, top: 0, edge: 0, call: 0 }; let end = b + SCARP.r2 + 170; if (!short) { const A = b + SCARP.r2 + SCARP.after; this.basin = { a: A, b: A + SCARP.basin, told: 0 }; end = this.basin.b + SCARP.home; }
+      const b = a + SCARP.len, posts = [], steps = [0.31, 0.62].map((f) => [a + SCARP.len * f, a + SCARP.len * f + SCARP.ledge, -SCARP.ease]), calm = (d) => steps.some((q) => d > q[1] - 16 && d < q[1] + 34); let side = this.rnd(4, 821) < 0.5 ? -1 : 1; for (let d = a + 58, i = 0; d < b - 8; d += 32, i++, side = -side) { if (calm(d)) continue; const post = (u, n) => posts.push({ d, u, r: 1.5 + this.rnd(i, 823) * 0.6, h: 7 + this.rnd(i, 824) * 4, tall: true, a: this.rnd(i, 825) * 6, s: this.rnd(i, 826), id: 9e6 + i * 2 + n });
+        // 2つ目の区間は、間をくぐる柱の門
+        if (d > steps[0][1] && d < steps[1][0]) { const m = side * this.rnd(i, 827) * 3.4; post(m - 5.2, 0); post(m + 5.2, 1); } else post(side * (2.2 + this.rnd(i, 822) * 4.5), 0); }
+      this.scarp = { a, b, steps, balls: [], sent: 0, leap: 0, foot: b + SCARP.r2 * 0.62, posts, told: 0, top: 0, edge: 0, call: 0 }; let end = b + SCARP.r2 + 170; if (!short) { const A = b + SCARP.r2 + SCARP.after; this.basin = { a: A, b: A + SCARP.basin, told: 0 }; end = this.basin.b + SCARP.home; }
       this.cells.clear(); return end;
     },
   });
@@ -71,7 +74,7 @@ float cxAt(float d){`],
   Bend.get = function (j) { const b = get.call(this, j), s = Gorge.sandy() && Gorge.scarp; return b && s && b.s + b.L > s.a - 60 && b.s < (Gorge.basin ? Gorge.basin.b + 30 : s.b + 130) ? null : b; };
 }
 
-{ const S0 = { step: Strider.step, plot: Strider.plot, tips: Strider.tips, reset: Strider.reset, route: Strider.route, refill: Strider.refill, hud: Strider.hud, drawGoal: Strider.drawGoal, draw: Strider.draw };
+{ const S0 = { step: Strider.step, plot: Strider.plot, tips: Strider.tips, reset: Strider.reset, route: Strider.route, refill: Strider.refill, hud: Strider.hud, drawGoal: Strider.drawGoal, draw: Strider.draw, loose: Strider.loose };
 Object.assign(Strider, {
   reset(keep) { Gorge.scarp = Gorge.basin = Gorge.ant = null; this.nose = this.camRise = 0; S0.reset.call(this, keep); },
   plot() { S0.plot.call(this); const end = Gorge.hew(Game.short); if (this.goalD < end) this.goalD = Gorge.end = end; this.last = null; },
@@ -92,6 +95,9 @@ Object.assign(Strider, {
     this.nose = damp(this.nose || 0, Math.atan(Gorge.drop(this.d + 5)), 6, dt); this.lift = -this.nose * 0.88; this.camUp = -this.nose * 0.56; this.camFar = this.nose * 1.6; this.camRise = this.nose * 3.2;
     for (const e of this.foes) if (e.hp > 0 && !e.gone && e.d > s.a + 6 && e.d < s.b) { if (e.kind === 'hawk' || e.kind === 'scout') { e.gone = true; e.hp = 0; } else { G.sfx('転げ落ちた!', 1.1); this.fell(e, [0, -3, 0]); } } this.foes = this.foes.filter((e) => e.hp > 0);
     if (!s.edge && this.d > s.a + 5) { s.edge = 1; if (!this.air) { this.air = true; this.vh = 7.5; this.float = BIRD.glide; } G.sfx('落ちるーっ!!', 1.7); Sound.whoosh(1); Sound.burst(0.5, 260, 1900, 1.2); G.addShake(0.4); this.squawk([0.12, 0.6], 1.1, 1, true); }
+    // 段の先で、また宙へ飛び出す
+    const lip = s.steps[s.leap]; if (lip && this.d > lip[1] + 5) { s.leap++; if (!this.air) { this.air = true; this.vh = 8; this.float = BIRD.glide; } G.sfx(s.leap > 1 ? 'まだ落ちるのか!!' : 'もう一段、落ちるぞ!!', 1.6); Sound.whoosh(1); Sound.burst(0.45, 260, 1700, 1); G.addShake(0.35); this.squawk([0.1, 0.4], 1.1, 1, true); }
+    this.boulders(s, dt);
     if (k > 0.35) {
       const v = this.speed * Math.hypot(1, k); s.top = Math.max(s.top, v); if (!G.calm) G.shake = Math.max(G.shake, clamp((v - 35) / 40, 0, 1) * 0.24);
       if ((this.gust = (this.gust || 0) - dt) < 0) { this.gust = 0.18; Sound.burst(0.08 + v * 0.0015, 700 + v * 20, 420, 0.36); }
@@ -106,8 +112,20 @@ Object.assign(Strider, {
     if (this.d > s.foot && this.d < s.foot + 110 && this.speed > 30) this.speed = damp(this.speed, 27, 1.6, dt);
     const b = Gorge.basin; if (b && !b.told && this.d > b.a - 10) { b.told = 1; G.heal(30); Sound.heal(); G.sfx('広い砂の海だ!', 1.3); }
   },
+  // 後ろから追いこしていく、転がる大岩
+  boulders(s, dt) {
+    const G = Game, from = s.steps[1][1] + 34; if (s.sent < 4 && this.d > from + s.sent * 26 && this.d < s.foot - 60) { const i = s.sent++, u = clamp(this.u + (i % 2 ? 0 : (Gorge.rnd(i, 828) < 0.5 ? -1 : 1) * 5), -8, 8); s.balls.push({ d: this.d - 26, u, h: 5, vh: 0, r: 1.7 + Gorge.rnd(i, 829) * 0.6, v: SCARP.ball, a: 0, hit: false }); if (!i) { G.sfx('後ろから、大岩だ!!', 1.6); Sound.landslide(0.8); this.squawk([0.09, 0.09, 0.09], 1.2, 1, true); } }
+    for (const b of s.balls) {
+      b.d += b.v * dt; b.a += b.v * dt / b.r; b.vh -= 24 * dt; b.h += b.vh * dt; if (b.h < 0) { b.h = 0; b.vh = 5 + Math.random() * 4; const p = Gorge.at(b.d, b.u), l = Math.abs(b.d - this.d); if (l < 60) { Sound.thud(0.6 * (1 - l / 60)); for (let i = 0; i < 4; i++) this.puff(plus(p, [(Math.random() - 0.5) * 3, 0.5, 1]), 2); this.chips(plus(p, [0, 0.5, 0]), 4); } }
+      const W = Gorge.wide(b.d, b.u < 0 ? -1 : 1) - b.r; b.u = clamp(b.u, -W, W);
+      if (!b.hit && !G.dead && Math.abs(b.d - this.d) < b.r + 1.2 && Math.abs(b.u - this.u) < b.r + 0.6 && Math.abs(b.h + b.r - (this.h - Gorge.floor(this.d, this.u)) - 1.4) < b.r + 1.3) { b.hit = true; this.hurt(SCARP.bump, Player.p); this.slide += (Math.sign(this.u - b.u) || 1) * 9; this.speed *= 0.75; G.addShake(0.6); Sound.thud(1); this.chips(Player.p, 16); }
+      if (b.d > s.foot + 70) b.v = damp(b.v, 0, 1.4, dt);
+    }
+    s.balls = s.balls.filter((b) => b.v > 1.5 && b.d < this.d + 260);
+  },
+  loose() { S0.loose.call(this); const s = this === Strider && Gorge.scarp; if (s) for (const b of s.balls) { const p = Gorge.at(b.d, b.u), q = Q.mul(Q.yaw(Gorge.yaw(b.d)), [Math.sin(-b.a / 2), 0, 0, Math.cos(-b.a / 2)]); Dune.loose.push(p[0], p[1] + b.h + b.r * 0.9, p[2], b.r * 1.3, b.r * 1.2, b.r * 1.3, q[0], q[1], q[2], q[3], 0.4); } },
   tips() {
-    const s = this === Strider && Gorge.scarp, T = Touch.on; if (s && !this.drop && !Game.dead) { if (this.d > s.a - 100 && this.d < s.a + 12) return '<b>超急斜面だ！</b>落ちるように、一気に駆け下りるぞ'; if (this.d > s.foot - SCARP.brake && this.d < s.foot) return `<b>羽ばたけ！</b>${T ? '「ジャンプ」' : 'スペース'}を押しつづけて、着地にそなえろ`; if (this.d > s.a && this.d < s.foot) return `<b>岩の柱をよけろ！</b>${T ? 'スティックの左右' : '← →'}で曲がる`; } return S0.tips.call(this);
+    const s = this === Strider && Gorge.scarp, T = Touch.on; if (s && !this.drop && !Game.dead) { if (s.balls.some((b) => b.d < this.d + 4 && b.d > this.d - 40)) return `<b>大岩が転がってくる！</b>${T ? 'スティックの左右' : '← →'}でよけろ`; if (this.d > s.a - 100 && this.d < s.a + 12) return '<b>超急斜面だ！</b>落ちるように、一気に駆け下りるぞ'; if (this.d > s.foot - SCARP.brake && this.d < s.foot) return `<b>羽ばたけ！</b>${T ? '「ジャンプ」' : 'スペース'}を押しつづけて、着地にそなえろ`; if (this.d > s.a && this.d < s.foot) return `<b>岩の柱をよけろ！</b>${T ? 'スティックの左右' : '← →'}で曲がる`; } return S0.tips.call(this);
   },
   hud() { S0.hud.call(this); const k = this === Strider ? Gorge.drop(this.d) : 0; if (k > 0.02) $('spd').textContent = Math.round(this.speed * Math.hypot(1, k) * 3.6); },
 }); }

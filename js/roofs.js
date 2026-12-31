@@ -29,7 +29,7 @@ Object.assign(Depot, {
   // 屋根の区間。k0 から roofRows 行。hs は、道になる屋根の並び
   roofing(R, wave) {
     const W = DEPOT.W, H = this.H, k0 = this.market.k1 + 1, k1 = k0 + this.roofRows - 1, at = (i, k) => k * W + i, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), last = this.market.street[MARKET.n - 1];
-    const Z = this.roofs = { k0, k1, foot: null, bits: [], ropes: [], tins: [], lines: [], zips: [], calls: [], attics: [], pitch: new Map(), again: 0, low: new Float32Array(this.L).fill(0), mid: new Float32Array(this.L), dry: [] };
+    const Z = this.roofs = { k0, k1, foot: null, bits: [], ropes: [], tins: [], awn: [], lines: [], zips: [], calls: [], attics: [], pitch: new Map(), again: 0, low: new Float32Array(this.L).fill(0), mid: new Float32Array(this.L), dry: [] };
     // まず一面を家で埋める。道より低い屋根か、そびえる壁
     for (let k = k0; k <= k1;) { const d = Math.min(ri(3, 5), k1 - k + 1); for (let x = 1; x < W - 1;) { let w = Math.min(ri(3, 4), W - 1 - x); if (W - 1 - x - w === 1) w++; const edge = x < 3 || x + w > W - 3, h = edge && R() < 0.62 ? [9.625, 11, 12.375, 13.75][ri(0, 3)] : 2.75; this.houses.push({ i0: x, i1: x + w - 1, k0: k, k1: k + d - 1, h, hue: 5 + ri(0, 3), n: this.houses.length, bz: true, old: true }); for (let b = k; b < k + d; b++) for (let i = x; i < x + w; i++) H[at(i, b)] = h; x += w; } k += d; }
     let m = clamp(last.m, 4, 12), k = k0, prev = null; const wide = wave > 6 ? 1 : 2, turn = (n) => { const s = R() < 0.5 ? -1 : 1; m = clamp(m + s * n, 4, 12); if (m === 4 || m === 12) m = clamp(m - s, 4, 12); };
@@ -44,13 +44,14 @@ Object.assign(Depot, {
     Z.foot = [m, k0 - 1]; for (const i of [m - 1, m, m + 1]) { H[at(i, k0 - 1)] = 0; this.stalls.delete(at(i, k0 - 1)); } for (const [n, h] of [[0, 1.375], [1, 2.75], [2, 4.125]]) { set(k, k, m - 1, m + 1, h); row(k, k, 0); k++; }
     // 間の道は、毎回ちがう（js/escape.js）
     roof(5.5, 5); this.pave(Z, R, { roof, gap, turn, rope, set, row, k0, st: { get k() { return k; }, set k(v) { k = v; }, get m() { return m; }, get prev() { return prev; } } }, wave);
-    gap(3); roof(5.5, 4); set(k, k, m - 1, m + 1, 2.75); row(k, k, 0); Z.bits.push({ k0: k, k1: k, m, w: 1, h: 2.75, tent: true }); k++;
+    if (R() < 0.5) gap(3); else { Z.mild = true; const h = 5.5; set(k, k + 4, m - 4, m + 4, 0); row(k, k + 4, h); set(k + 1, k + 2, m - 1, m + 1, h); Z.awn.push({ k: k + 1, m, h, hit: 9 }); k += 4; }
+    roof(5.5, 4); set(k, k, m - 1, m + 1, 2.75); row(k, k, 0); Z.bits.push({ k0: k, k1: k, m, w: 1, h: 2.75, tent: true }); k++;
     for (; k <= k1; k++) { set(k, k, 1, W - 2, 0); row(k, k, 0); } for (const o of this.houses) if (o.old && o.k0 > prev.k1) o.h = 0;
     // 目印と灯り。窓からもれる、暖かい光
     for (const b of Z.bits) { if (b.tent) continue; const p = this.at(b.m, b.k0), e = this.at(b.m, b.k1), s = R() < 0.5 ? -1 : 1; if (b.attic) { this.lamps.push({ p: [p[0] + s * 1.2, b.h + 2.7, (p[2] + e[2]) / 2], wall: null, c: [3.0, 1.5, 0.55], r: 8, s: R() * 9, small: true, flick: R() < 0.3 }); continue; } this.lamps.push({ p: [p[0] + s * (b.w * 2 + 0.6), b.h + 2.2, (p[2] + e[2]) / 2], wall: null, c: [4.4, 2.4, 0.95], r: 11, s: R() * 9, small: true, flick: R() < 0.1 }); }
     { const p = this.at(...Z.foot); this.lamps.push({ p: [p[0], 2.6, p[2] - 0.6], wall: null, c: [0.9, 3.4, 1.7], r: 7, s: 1, small: true }); }
     // 道の上を横切る、敵のロープ。わきの壁か柱から、反対がわへ下がる
-    const open = Z.bits.filter((b, n) => n && !b.tent && !b.attic && !Z.attics.some((a) => a.k0 <= b.k1 + 3 && a.k1 >= b.k0 - 3)), pick = [0.1, 0.55, 0.85].slice(0, wave > 2 ? 3 : 2).map((u) => open[Math.floor(u * open.length)]);
+    const open = Z.bits.filter((b, n) => n && !b.tent && !b.attic && !Z.attics.some((a) => a.k0 <= b.k1 + 3 && a.k1 >= b.k0 - 3)), pick = [0.1, 0.55, 0.85].slice(...(this.alley === 'rope' ? [0, wave > 2 ? 3 : 2] : [1, wave > 2 ? 2 : 1])).map((u) => open[Math.floor(u * open.length)]);
     { const S = Z.bits.filter((b) => !b.tent && !b.tin && !b.slope && !b.attic), b = S[Math.max(1, Math.round(S.length * 0.6))] || S[S.length - 1]; Z.again = b.k0 - 1; }
     for (const b of new Set(pick)) {
       if (!b) continue; const sd = R() < 0.5 ? -1 : 1, c = (b.k0 + b.k1) >> 1, end = (q, y, h) => { let i = b.m; while (i + q > 0 && i + q < W - 1 && H[at(i, y)] < h - 2.3) i += q; const e = this.at(i, y); return { p: [e[0], h - SPIRE.hang, e[2]], base: H[at(i, y)] < h ? H[at(i, y)] : null }; };

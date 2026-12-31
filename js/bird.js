@@ -119,11 +119,11 @@ const Strider = {
     this.burst -= dt; const fast = (c.boost || this.burst > 0) && !G.dead && !c.slow; this.fast = fast; if (!this.drop) this.speed = damp(this.speed, G.dead ? 0 : this.clear ? clamp((this.goalD + 40 - this.d) * 0.8, 0, S.cruise) : c.slow ? S.slow : fast ? S.boost : S.cruise + Math.min(4, Game.wave * 0.5), G.dead ? 1.8 : c.slow ? 2.6 : 1.7, dt);
     const rel = this.yaw - py, sl = Gorge.slope(this.d), dd = this.speed * Math.cos(rel) / Math.hypot(1, sl); this.slide = damp(this.slide, 0, 4, dt);
     const du = -Math.sin(rel) * this.speed + this.slide + Bend.push(this.d, this.speed); this.d += dd * dt; this.u += du * dt; this.gone = (this.gone || 0) + dd * dt;
-    const lim = Gorge.wide(this.d, this.u < 0 ? -1 : 1) - 1.7; Bend.ride(this, dt, lim); if (Math.abs(this.u) > lim) { this.u = Math.sign(this.u) * lim; this.slide = 0; this.speed *= 1 - 0.5 * dt; if (Math.random() < dt * 14) this.puff([Gorge.cx(this.d) + this.u, this.h + 1, -this.d], 0.8); }
+    const lim = Gorge.wide(this.d, this.u < 0 ? -1 : 1) - 1.7, wall = this.wallrun && this.wallrun(dt, c, lim); if (!wall) Bend.ride(this, dt, lim); if (!wall && Math.abs(this.u) > lim) { this.u = Math.sign(this.u) * lim; this.slide = 0; this.speed *= 1 - 0.5 * dt; if (Math.random() < dt * 14) this.puff([Gorge.cx(this.d) + this.u, this.h + 1, -this.d], 0.8); }
 
     // 地面、跳ぶ、落ちる
-    const g = Gorge.floor(this.d, this.u), hole = Gorge.over(this.d, this.u); this.buffer -= dt;
-    if (!this.air) { if (hole) { this.coyote += dt; if (this.coyote > 0.10) { this.air = true; this.vh = -5; } } else { this.coyote = 0; this.h = damp(this.h, g, 24, dt); if (this.h < g) this.h = g; } }
+    const g = Gorge.floor(this.d, this.u), hole = !wall && Gorge.over(this.d, this.u); this.buffer -= dt;
+    if (!this.air && !wall) { if (hole) { this.coyote += dt; if (this.coyote > 0.10) { this.air = true; this.vh = -5; } } else { this.coyote = 0; this.h = damp(this.h, g, 24, dt); if (this.h < g) this.h = g; } }
     if (this.buffer > 0 && !this.air && !G.dead) { this.air = true; this.vh = S.jump; this.float = S.glide; this.buffer = 0; this.coyote = 0; Sound.whoosh(0.5); Sound.wing(); for (let i = 0; i < 5; i++) this.puff([P.p[0] + (Math.random() - 0.5) * 1.5, g + 0.2, P.p[2]], 0.9); }
     if (this.air) {
       const hold = c.hold && !this.drop; this.vh -= (this.vh > 0 && hold ? S.float : S.fall) * dt; this.gliding = hold && this.vh < 0 && this.float > 0; if (this.gliding) { this.float -= dt; this.vh = Math.max(this.vh, -2.6); this.flapT = (this.flapT || 0) - dt; if (this.flapT < 0) { this.flapT = 0.27; Sound.wing(); } } this.h += this.vh * dt;
@@ -229,7 +229,7 @@ const Strider = {
   // ---- 描く ----
   // 2本足で走る姿。p は足もと、phase は歩みの進み、air は宙にいる度合い、k は蹴り（0〜1）と向き
   runner(kind, p, q, size, phase, o) {
-    const at = (v) => { const w = Q.rot(q, v.map((x) => x * size)); return p.map((x, i) => x + w[i]); }, dirq = (v) => Q.rot(q, v), bird = kind === 'bird', air = o.air, run = 1 - air, G = GAIT.of(o.speed, size), amp = G.amp, wave = (phase - G.duty / 2) * Math.PI * 4, hop = clamp((0.5 - G.duty) * 4, 0.15, 1.15) * run, bob = (-0.08 - Math.cos(wave) * (bird ? 0.26 : 0.18)) * hop - (o.crouch || 0) * 0.45, lit = Gorge.lit(at([0, 2.2, 0])), B = { ...o.look, lit };
+    const at = (v) => { const w = Q.rot(q, v.map((x) => x * size)); return p.map((x, i) => x + w[i]); }, dirq = (v) => Q.rot(q, v), bird = kind !== 'mech', air = o.air, run = 1 - air, G = GAIT.of(o.speed, size), amp = G.amp, wave = (phase - G.duty / 2) * Math.PI * 4, hop = clamp((0.5 - G.duty) * 4, 0.15, 1.15) * run, bob = (-0.08 - Math.cos(wave) * (bird ? 0.26 : 0.18)) * hop - (o.crouch || 0) * 0.45, lit = Gorge.lit(at([0, 2.2, 0])), B = { ...o.look, lit };
     // 踏みこむと胸が沈み、蹴ると起きる。左右にも体重が移る
     const tip = (o.lean || 0) + (Math.sin(wave) * (bird ? 0.105 : 0.07) - 0.05 * amp) * hop, sway = Math.sin((phase - G.duty / 2) * Math.PI * 2) * (bird ? 0.085 : 0.045) * hop, body = Q.mul(Q.mul(q, [0, 0, Math.sin(sway / 2), Math.cos(sway / 2)]), [Math.sin(tip / 2), 0, 0, Math.cos(tip / 2)]);
     const A = 1.04, C = 1.10, up = (v) => Q.up(v);
@@ -247,7 +247,7 @@ const Strider = {
     c.yaw = damp(c.yaw, inside ? lerp(this.yaw, P.yaw, 0.6) : wy, 9, dt); c.y = damp(c.y, this.h, this.air ? 7 : 12, dt); c.u = damp(c.u, this.u, 10, dt); c.fov = damp(c.fov, clamp((this.speed - 24) / 14, -0.4, 1), 3, dt); c.back = damp(c.back, inside ? 0 : 1, 9, dt);
     const sh = G.effects && !G.calm ? G.shake * G.shake : 0, stride = G.effects && !G.calm && !this.air ? Math.sin(this.phase * Math.PI * 4) * 0.007 * clamp(this.speed / 25, 0, 1) : 0, pitch = lerp(-0.07, -0.165, c.back) + (this.camUp || 0) * c.back + Math.sin(t * 57) * sh * 0.03 + stride, yaw = c.yaw - Bend.now(this.d, 26) * 0.24 + Math.cos(t * 49) * sh * 0.03, lean = G.calm ? 0 : this.roll * 0.35;
     const fwd = this.dir(yaw, pitch), r0 = [Math.cos(yaw), 0, -Math.sin(yaw)], u0 = V.cross(r0, fwd), cl = Math.cos(lean), sl = Math.sin(lean), right = r0.map((x, i) => x * cl + u0[i] * sl), up = u0.map((x, i) => x * cl - r0[i] * sl), far = (tall ? 9.6 : 7.1) - c.fov * 0.5 + (this.camFar || 0);
-    const Px = [Gorge.cx(this.d) + c.u, 0, P.p[2]], eye = [Px[0] - fwd[0] * far * c.back, c.y + lerp(3.72 * z, 3.45 * z, c.back) + (this.camRise || 0) * c.back - fwd[1] * far * c.back, Px[2] - fwd[2] * far * c.back]; eye[1] += stride * (inside ? 14 : 6); eye[1] = Math.max(eye[1], Gorge.land(eye[0], eye[2]) + 0.8);
+    const Px = [Gorge.cx(this.d) + c.u + (this.camSide || 0) * c.back, 0, P.p[2]], eye = [Px[0] - fwd[0] * far * c.back, c.y + lerp(3.72 * z, 3.45 * z, c.back) + (this.camRise || 0) * c.back - fwd[1] * far * c.back, Px[2] - fwd[2] * far * c.back]; eye[1] += stride * (inside ? 14 : 6); eye[1] = Math.max(eye[1], Gorge.land(eye[0], eye[2]) + 0.8);
     const fov = ((tall ? 82 : 64) + c.fov * (G.calm ? 4 : 11)) * Math.PI / 180; G.cam = { eye, right, up, fwd, ty: Math.tan(fov / 2), tx: Math.tan(fov / 2) * wide };
     // 鳥と乗り手
     const dead = G.dead ? clamp(G.deadT * 2.2, 0, 1) : 0, q = Space.turnTo(this.yaw + this.twirl, this.lift || 0, this.roll + dead * 1.35 + this.tilt()), air = this.air ? 1 : 0; this.airK = damp(this.airK || 0, air, 12, dt); const blink = G.inv > 0 && Math.sin(t * 50) > 0.2 ? 0.16 : 0, kick = this.kickT >= 0 ? this.kickT / 0.42 : 0;
