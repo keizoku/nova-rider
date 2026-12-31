@@ -1482,4 +1482,6 @@ WebGL2 を使えません => WebGL2 is not available
 敵の爆弾で、敵がふき飛んだ!! => Blown up by their own bomb!!
 <b>爆撃だ！</b>赤い輪の所に、大きな穴があく。スティックで早めによけろ => <b>Bombs away!</b>Each red circle becomes a big hole. Steer clear early with the stick
 <b>爆撃だ！</b>赤い輪の所に、大きな穴があく。← → で早めによけろ => <b>Bombs away!</b>Each red circle becomes a big hole. Steer clear early with ← →
+段差だ!! => LEDGES!!
+<b>雪の段差だ！</b>はずんでいる間は曲がりにくい。先の木を見て、早めに向きを変えろ => <b>Snow ledges!</b>You steer less while bouncing. Watch the trees ahead and turn early
 `);
