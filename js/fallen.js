@@ -1,13 +1,13 @@
 'use strict';
 // 森の道をふさぐ巨大な倒木と、向こうから突っこんでくる敵（js/speeder.js と js/grove.js への追加）
 //   倒木は、地面に横たわる物（over）は上を越え、宙にかかる物（under）は下をくぐる。道の左右へ長く、横からは回りこめない
-//   置き場所は面ごとに決まっている。木の幹は、横たわる向きと傾きを、その場の地面に合わせる
+//   置き場所は面ごとにちがう。木の幹は、横たわる向きと傾きを、その場の地面に合わせる
 const FALLEN = { first: 330, gap: 300, half: 80, over: 2.5, under: 3.3, clear: 2.75, call: 92, head: { first: 13, gap: 15, far: 215, v: 34 } };
 const Fallen = {
   list: [],
   plot() {
-    const S = Speeder, R = makeRng(211 + Game.stage * 17 + (Game.short ? 5 : 0)); this.list = []; this.passed = 0; let i = Math.floor(R() * 2);
-    for (let d = FALLEN.first + R() * 60; d < S.goalD - 260; d += FALLEN.gap + R() * 110 - Math.min(80, Game.wave * 12), i++) {
+    const S = Speeder, R = makeRng(211 + Grove.seed * 17); this.list = []; this.passed = 0; let i = Math.floor(R() * 2);
+    for (let d = FALLEN.first + R() * 60; d < S.goalD - 260; d += FALLEN.gap * S.trip.logs + R() * 110 - Math.min(80, Game.wave * 12), i++) {
       const high = i % 2 === 1, r = high ? FALLEN.under : FALLEN.over; let best = null;
       // まわりの地面が、なるべく平らな所と向きをえらぶ
       for (let k = 0; k < 24; k++) {

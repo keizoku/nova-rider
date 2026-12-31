@@ -58,7 +58,7 @@ const YETI = { size: 3.5, len: 570, at: 105, from: 135, hits: 7, hurt: 20, wind:
 }
 const Yeti = {
   a: null, plan: null, parts: ['yetiTorso', 'yetiHead', 'yetiJaw', 'yetiArm', 'yetiFore', 'yetiHand', 'yetiThigh', 'yetiShin', 'yetiFoot'],
-  reset() { this.a = null; this.zoom = 0; this.over = 0; const p = Gorge.plains.find((p) => p.beast); this.plan = p ? { p, d: p.a + YETI.at } : null; },
+  reset() { this.a = null; this.zoom = 0; this.over = 0; const p = Gorge.plains.find((p) => p.beast); this.plan = p ? { p, d: p.a + p.at } : null; },
   roar(k = 1) { Sound.burst(0.85 * k, 520, 130, 1.3, 'lowpass'); Sound.tone(0.30 * k, 165, 62, 1.25, 'sawtooth'); Sound.tone(0.20 * k, 247, 88, 1.05, 'sawtooth'); setTimeout(() => Sound.burst(0.4 * k, 900, 240, 0.7), 120); },
   // いちばん近い、行く手の木。そのかげにかくれている
   behind(S, d) { let b = null, m = 15; Gorge.around(d, 16, (o) => { if (!o.tree || o.tree < 1.15 || Math.abs(o.u - S.u) < 3.5) return; const l = Math.abs(o.d - d) * 0.7 + Math.abs(o.u - S.u) * 0.6; if (l < m) { m = l; b = o; } }); return b; },

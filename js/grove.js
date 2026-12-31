@@ -102,11 +102,11 @@ const GROVE_TINT = [
 const Grove = {
   ready: false, items: [], kinds: {}, trees: new Map(), last: null, mod: (s) => GROVE_TINT.reduce((t, [a, b]) => t.split(a).join(b), s),      // 森の色合い。mod は、密林（js/jungle.js）が描き方の一部を置きかえる所
   // ---- 森の並び。場所ごとに、いつも同じ物が立つ ----
-  rnd(x, z, k) { let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(k + this.seed, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, seed: 7,
+  rnd(x, z, k) { let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(k + this.seed, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, seed: 7, thick: 1, girth: 1,
   tree(i, k) {
     const key = i * 100003 + k; let t = this.trees.get(key); if (t !== undefined) return t;
     const C = GROVE.cell, r = (n) => this.rnd(i, k, n), x = (i + 0.15 + r(1) * 0.7) * C, z = (k + 0.15 + r(2) * 0.7) * C, open = 0.5 + 0.5 * Math.sin(x * 0.013 + 2) * Math.sin(z * 0.011 + 1); t = null;
-    if (r(3) < 0.36 + open * 0.36 && Math.hypot(x, z) > 26 && !(Math.abs(x) < 9 && z < 0 && z > -130)) { const big = r(4); t = { x, z, r: 1.35 + big * big * 2.5, h: 60 + r(5) * 30, a: r(6) * 6.28, s: r(7), y: landAt(x, z) }; }
+    if (r(3) < (0.36 + open * 0.36) * this.thick && Math.hypot(x, z) > 26 && !(Math.abs(x) < 9 && z < 0 && z > -130)) { const big = r(4); t = { x, z, r: (1.35 + big * big * 2.5) * this.girth, h: 60 + r(5) * 30, a: r(6) * 6.28, s: r(7), y: landAt(x, z) }; }
     if (this.trees.size > 9000) this.trees.clear(); this.trees.set(key, t); return t;
   },
   around(x, z, R, fn) { const C = GROVE.cell; for (let i = Math.floor((x - R) / C); i <= Math.floor((x + R) / C); i++) for (let k = Math.floor((z - R) / C); k <= Math.floor((z + R) / C); k++) { const t = this.tree(i, k); if (t) fn(t); } },

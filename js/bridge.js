@@ -21,7 +21,7 @@ Object.assign(Gorge, {
   // 最初の1つは、走りだしてすぐ。そのあとは、トンネルと交互に
   carve() {
     this.vals = []; const put = (a, L) => { L = Math.floor(L / BRIDGE.pier) * BRIDGE.pier; if (L < 160) return; const s = this.rnd(a | 0, 77) < 0.5 ? -1 : 1, g0 = a + Math.round(L * 0.76 / BRIDGE.seg) * BRIDGE.seg; this.vals.push({ a, b: a + L, tilts: [[a + L * 0.22, s], [a + L * 0.49, -s]], g0, g1: g0 + BRIDGE.gap }); };
-    put(270, BRIDGE.len); for (let j = 1; j < 14; j += 2) { const b = this.mains[j], n = this.mains[j + 1], a = b.s + b.L + 40; put(a, Math.min(BRIDGE.len + 20, n.s - 30 - a)); }
+    if (Rail.trip.bridge) put(270, BRIDGE.len); for (let j = 1; j < 14; j += 2) { const b = this.mains[j], n = this.mains[j + 1], a = b.s + b.L + 40; put(a, Math.min(BRIDGE.len + 20, n.s - 30 - a)); }
   },
 });
 Object.assign(Rail, {

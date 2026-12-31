@@ -4,7 +4,7 @@
 //   隣の車両 T.cars も s で並べ、T.v（こちらから見た速さ）で動かす。x は隣の線路の中心までのずれ。u がそちら側なら、足場も位置も隣の車両で決まる
 //   twin: 敵の列車が追いついて並び、こちらの前の車両が燃える。隣へ跳び移り、火を通りこしてから戻る
 //   pass: 急行が風を巻いて通り、次に、おそい貨物列車が来る。跳び移って回復の荷物を取り、うしろへ運ばれすぎる前に戻る
-const SIDE = { x: 4.3, fan: 70, slot: [1, 3, 7, 11] };
+const SIDE = { x: 4.3, fan: 70 };
 Object.assign(BEASTS, {
   sidHole() { const S = new Shape(); S.box(0, 4, 0, 4.9, 4.4, 0.05, [0.004, 0.004, 0.005], [1, 0, 0]); return S; },
   sidCrate() { const S = new Shape(); S.box(0, 0.42, 0, 0.62, 0.42, 0.5, [0.34, 0.36, 0.33], PAINTED, 1); for (const s of [-1, 1]) { S.box(0, 0.46, s * 0.505, 0.28, 0.09, 0.012, [0.12, 1, 0.42], LAMP(2.6)); S.box(0, 0.46, s * 0.505, 0.09, 0.28, 0.012, [0.12, 1, 0.42], LAMP(2.6)); } S.box(0, 0.85, 0, 0.30, 0.012, 0.09, [0.12, 1, 0.42], LAMP(2.6)); S.box(0, 0.85, 0, 0.09, 0.012, 0.30, [0.12, 1, 0.42], LAMP(2.6)); return S; },
@@ -12,7 +12,7 @@ Object.assign(BEASTS, {
 { const carve = Gorge.carve, things = Gorge.things, lift = Rail.lift; Gorge.zones = [];
   Gorge.carve = function () {
     carve.call(this); Gorge.zones = []; if (!this.tuns.length) return; const t = this.tuns;
-    SIDE.slot.forEach((j, i) => { const p = t[(j - 1) / 2], q = t[(j + 1) / 2]; if (!p || !q) return; const a = p[1] + 12, b = q[0] - 14, side = this.rnd(j, 905) < 0.5 ? -1 : 1; this.vals = this.vals.filter((v) => v.b < a || v.a > b); Gorge.zones.push({ a, b, side, kind: (i + Game.stage) % 2 ? 'twin' : 'pass', xa: this.wide(a, side) + 2.4, xb: this.wide(b, side) + 2.4 }); });
+    Rail.trip.slot.forEach((j, i) => { const p = t[(j - 1) / 2], q = t[(j + 1) / 2]; if (!p || !q) return; const a = p[1] + 12, b = q[0] - 14, side = this.rnd(j, 905) < 0.5 ? -1 : 1; this.vals = this.vals.filter((v) => v.b < a || v.a > b); Gorge.zones.push({ a, b, side, kind: (i + this.seed) % 2 ? 'twin' : 'pass', xa: this.wide(a, side) + 2.4, xb: this.wide(b, side) + 2.4 }); });
   };
   Gorge.things = function (k) { const has = this.cells.has(k), L = things.call(this, k); if (has || !this.rails || !Gorge.zones.length) return L; const F = L.filter((o) => !Gorge.zones.some((z) => o.d > z.a - 12 && o.d < z.b + 12 && o.u * z.side > 0 && Math.abs(o.u - z.side * Rail.fan(z, o.d)) < 7)); this.cells.set(k, F); return F; };
   Rail.lift = function () { lift.call(this); this.hills = this.hills.filter((h) => !Gorge.zones.some((z) => h.a < z.b && h.b > z.a)); this.yards = Gorge.zones.map((z) => ({ ...z, step: 0 })); this.T = this.burn = null; }; }

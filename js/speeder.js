@@ -51,7 +51,7 @@ const Speeder = {
   reset(keep) {
     Object.assign(Player, { p: [0, landAt(0, 0) + 1.6, 0], v: [0, 0, -RIDER.cruise], yaw: 0, pitch: 0 });
     Object.assign(this, { yaw: 0, roll: 0, spin: 0, nose: 0, speed: 20, slide: 0, energy: 100, cool: 0, side: 1, stopT: -9, stopCool: 0, burst: 0, target: null, wait: 2.2, tip: 0, cam: null, clear: 0, foes: [], bolts: [], bits: [], booms: [], combo: 0, comboT: 0, tail: null, alarm: 0, dist: 0, lift: 1.7, near: new Map(), hurtT: 0, run: 0, drawn: null });
-    this.birdT = 2.5 + Math.random() * 2; if (!keep) this.far = 0; Grove.seed = 7 + Game.stage; this.plot(); this.steerT = this.fade = 0; Grove.last = null; Grove.trees.clear(); Grove.broken.clear(); Grove.was = null; this.wasV = undefined; this.pushK = 0;
+    this.birdT = 2.5 + Math.random() * 2; if (!keep) this.far = 0; this.trip = Trips.pick('wood'); Grove.seed = 7 + Trips.salt(); Object.assign(Grove, { thick: this.trip.thick, girth: this.trip.girth }); this.plot(); this.steerT = this.fade = 0; Grove.last = null; Grove.trees.clear(); Grove.broken.clear(); Grove.was = null; this.wasV = undefined; this.pushK = 0;
     this.motes = Array.from({ length: 90 }, () => [0, 1, 2].map(() => (Math.random() - 0.5) * 44)); this.begin();
   },
   begin() { this.queue = this.left = 1; },      // 敵は、出口が近づくまで現れ続ける
@@ -73,7 +73,7 @@ const Speeder = {
   },
 
   step(dt, c) {
-    const P = Player, S = RIDER, G = Game; G.time += dt; this.tip += dt; this.hurtT -= dt; this.fade = Math.max(0, (this.fade || 0) - dt * 1.6); if (this.clear) { c.x = c.y = 0; c.fire = false; }
+    const P = Player, S = RIDER, G = Game; if (this === Speeder) Trips.go(dt); G.time += dt; this.tip += dt; this.hurtT -= dt; this.fade = Math.max(0, (this.fade || 0) - dt * 1.6); if (this.clear) { c.x = c.y = 0; c.fire = false; }
     // 狙い（P.yaw）を左右に動かし、機体がそれを追う。押すのをやめると、まっすぐに戻る
     P.yaw -= c.x * S.yaw * dt * (1 + (this.stopping() ? 0.7 : 0)); P.yaw = clamp(P.yaw, this.yaw - 0.55, this.yaw + 0.55);
     P.pitch = clamp(P.pitch + c.y * 1.9 * dt, -0.5, 0.75); if (!c.y) P.pitch = damp(P.pitch, 0, 1.6, dt); const away = this.homing(c, dt);

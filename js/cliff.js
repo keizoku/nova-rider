@@ -8,8 +8,8 @@ const Cliff = {
   pits: [], drop: null, fall: null, dive: 0, say: null,
   on() { return Game.scene === Speeder && !!this.drop; },
   plot() {
-    const S = Speeder, R = makeRng(503 + Game.stage * 23 + (Game.short ? 7 : 0)), L = S.goalD; this.pits = []; this.fall = this.say = null; this.dive = 0;
-    const pit = (c) => this.pits.push({ c, a: R() * 6, told: false, done: false }); pit(L * 0.27 + R() * 60); if (!Game.short) pit(L * 0.80 + R() * 40); this.drop = { d: L * 0.54 + R() * 80, told: false, off: false, y: 0 };
+    const S = Speeder, R = makeRng(503 + Grove.seed * 23), L = S.goalD; this.pits = []; this.fall = this.say = null; this.dive = 0;
+    const pit = (c) => this.pits.push({ c, a: R() * 6, told: false, done: false }); const T = S.trip; T.pits.slice(0, Game.short ? 1 : 2).forEach((k) => pit(L * k + R() * 50)); this.drop = { d: L * T.drop + R() * (T.drop > 0.7 ? 20 : 70), told: false, off: false, y: 0 };
   },
   // 谷のふちから、どれだけ中へ入っているか（プラスが中）
   wave(p, x) { return 4 * Math.sin(x * 0.07 + p.a) + 1.8 * Math.sin(x * 0.21 + p.a * 2); },

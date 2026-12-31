@@ -32,7 +32,7 @@ const Rail = {
   track: (d) => Math.sin(d * 0.035) + 0.55 * Math.sin(d * 0.083) + 0.28,
 
   reset(keep) {
-    if (!keep) this.gone = 0; Gorge.rope = null; Gorge.end = 0; Gorge.rails = true; Gorge.turns = { first: 510, every: 460, R: 90 }; Bend.L = []; Bend.head = 0; Gorge.ice = Gorge.sea = false; Gorge.field = null; Gorge.seed = 40 + Game.stage; Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
+    if (!keep) this.gone = 0; Gorge.rope = null; Gorge.end = 0; Gorge.rails = true; const T = this.trip = Trips.pick('rail'); Gorge.sway = Trips.sway(); Gorge.turns = { first: T.first, every: T.every, R: 90 }; Bend.L = []; Bend.head = 0; Gorge.ice = Gorge.sea = false; Gorge.field = null; Gorge.seed = 40 + Trips.salt(); Gorge.cells.clear(); Gorge.falls = []; Dune.last = Dune.was = null;
     Object.assign(this, { base: 30, v: RAIL.cruise, s: 3, u: 0, h: 4, vs: 0, vu: 0, vh: 0, air: false, coyote: 0, buffer: 0, duck: 0, low: false, stride: 0, gait: {}, wob: 0, wobV: 0, stag: 0, lurch: 4, aimT: 0, speed: 0, energy: 100, cool: 0, burst: 0, recoil: 0, flashT: 0, hop: 0, tip: 0, spin: 0, yaw: Gorge.yaw(30), way: Gorge.yaw(30), foes: [], bolts: [], bits: [], booms: [], bodies: [], gates: [], nextGate: 9, target: null, tail: null, combo: 0, comboT: 0, cam: null, clear: 0, drawn: null, clack: 0, fall: 0, called: 0, met: {} });
     this.bore(); this.gone0 = Math.random(); this.span(); this.lift(); this.grip = null; this.leap = 0; this.omen(); this.lay(); Object.assign(Player, { v: [0, 0, 0], yaw: this.way, pitch: 0 }); this.frames(); Player.p = this.W(this.s, this.u, this.h);
   },
@@ -60,6 +60,7 @@ const Rail = {
     G.shake = Math.max(0, G.shake - dt * 2.2); G.inv -= dt; G.beatT = G.hp > 0 && G.hp <= 30 ? (G.beatT || 0) - dt : 0; if (G.beatT < 0) { G.beatT = 1; Sound.beat(); } Sound.update(this.v * 0.8, 0); Music.step(); if ((this.clack -= dt * this.v / 30) < 0) { this.clack = 0.58; for (const w of [0, 95]) setTimeout(() => { Sound.tone(0.10, 130, 62, 0.07); Sound.burst(0.07, 1500, 500, 0.045); }, w); } if (Math.random() < dt * 0.10) Sound.tone(0.03, 760, 700, 0.5, 'triangle');
   },
   step(dt, c) {
+    Trips.go(dt);
     const P = Player, G = Game, A = RAIL; G.time += dt; this.tip += dt; this.cool -= dt; this.burst -= dt; this.comboT -= dt; this.flashT -= dt; this.buffer -= dt; this.recoil = Math.max(0, this.recoil - dt * 7); this.v = damp(this.v, this.flee && this.clear ? 0 : this.clear || this.brake ? 5 : (A.cruise + Math.min(8, G.wave)) * this.pace(), this.clear ? 0.9 : 1.5, dt); const was = this.W(this.s, this.u, this.h); this.base += this.v * dt; this.frames(); this.siding(dt);
     // 列車が曲がると、いっしょに向きが変わる
     const w = this.seat(this.s).yaw, turn = Math.atan2(Math.sin(w - this.way), Math.cos(w - this.way)); this.way = w; P.yaw += turn; { const r = Math.atan2(Math.sin(P.yaw - w), Math.cos(P.yaw - w)); P.yaw = w + damp(clamp(r, -1.25, 1.25), 0, Touch.on ? 0.5 : 0.12, dt); } P.pitch = clamp(P.pitch, -0.5, 0.6);

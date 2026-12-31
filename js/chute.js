@@ -17,13 +17,13 @@ const CHUTE = { k: 1.1, r1: 34, r2: 60, len: 525, after: 115, rest: 105, cruise:
       const has = this.cells.has(k), L = things.call(this, k), s = this.ice && this.steep; if (has || !s) return L; const F = L.filter((o) => o.d < s.a - 70 || o.d > s.b + 130);
       for (const o of s.posts) if (Math.floor(o.d / 16) === k) F.push(o); this.cells.set(k, F); return F;
     },
-    // 大渓谷の向こうに置く。この間の急カーブは休ませる。足りない分は、うしろの平原ごと先へのびる（js/steppe.js の spread）
-    // 柱は3つの区間で並びが変わる。左右に1本ずつ → 2本の門をくぐる → つまった左右。区間の境に、大ジャンプできる雪のこぶ
-    carve() {
-      this.steep = null; const r = this.rift; if (!r) return; const a = r.b + CHUTE.after, b = a + CHUTE.len, posts = [], R = (n, k) => this.rnd(n, 811 + k), hit = [a + CHUTE.len * 0.36, a + CHUTE.len * 0.70]; let side = R(3, 0) < 0.5 ? -1 : 1, i = 0;
+    // a から始まる斜面を置く（js/steppe.js の spread から呼ぶ）。この間の急カーブは休ませる
+    // 柱は3つの区間で並びが変わる。区間の順番は、面ごとにちがう。左右に1本ずつ → 2本の門をくぐる → つまった左右。区間の境に、大ジャンプできる雪のこぶ
+    plummet(a) {
+      const b = a + CHUTE.len, posts = [], turn = [[0, 1, 2], [1, 0, 2], [2, 1, 0], [0, 2, 1]][Math.floor(this.rnd(1, 810) * 4)], R = (n, k) => this.rnd(n, 811 + k), hit = [a + CHUTE.len * 0.36, a + CHUTE.len * 0.70]; let side = R(3, 0) < 0.5 ? -1 : 1, i = 0;
       const post = (d, u) => posts.push({ d, u, r: 1.5, h: 8 + R(i, 2) * 4, tall: true, a: R(i, 3) * 6, s: R(i, 4), id: 9e5 + i++ });
       for (let d = a + 62; d < b + 4; side = -side) {
-        const z = d < hit[0] ? 0 : d < hit[1] ? 1 : 2, near = hit.some((h) => d > h - 20 && d < h + 44); if (near) { d += 8; side = -side; continue; }
+        const z = turn[d < hit[0] ? 0 : d < hit[1] ? 1 : 2], near = hit.some((h) => d > h - 20 && d < h + 44); if (near) { d += 8; side = -side; continue; }
         if (z === 1) { const c = side * (1.2 + R(i, 1) * 2.4); post(d, c - 5.4); post(d + 1, c + 5.4); d += 48; } else { post(d, side * (2.6 + R(i, 1) * 4)); d += z ? 31 : 37; }
       }
       hit.forEach((d, k) => { for (const u of [-5.2, 0, 5.2]) posts.push({ d: d + Math.abs(u) * 0.3, u, r: 2.3, h: 0.95, tall: false, a: 0, s: R(k * 7 + u, 5), id: 9e5 + 500 + i++ }); });
@@ -37,7 +37,7 @@ const CHUTE = { k: 1.1, r1: 34, r2: 60, len: 525, after: 115, rest: 105, cruise:
 { const S0 = { step: Sled.step, tips: Sled.tips, reset: Sled.reset, route: Sled.route, goal: Sled.drawGoal };
 Object.assign(Sled, {
   chute: 0,
-  reset(keep) { S0.reset.call(this, keep); Gorge.carve(); this.chute = 0; this.plungeK = 0; },
+  reset(keep) { S0.reset.call(this, keep); this.chute = 0; this.plungeK = 0; },
   route() { const r = S0.route.call(this), s = Gorge.steep; if (s && this.d < s.b) r.marks.push({ d: (s.a + s.b) / 2, c: 'gap', r: 3 }); return r; },
   // 斜面での速さの目安。下るほど速くなる。斜面でなければ null
   rate(c, fast) { return this.chute ? c.slow ? CHUTE.slow : (fast ? CHUTE.boost : CHUTE.cruise) + CHUTE.more * soft(0, CHUTE.len, this.d - Gorge.steep.a) : null; },

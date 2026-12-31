@@ -96,9 +96,9 @@ Object.assign(BEASTS, {
 // ---- 森。まっすぐ飛べば、ゆるく曲がりながら出口へ向かう ----
 Object.assign(Speeder, {
   goalD: 0,
-  plot() { this.goalD = Game.short ? 1900 : 2200 + Math.min(8, Game.wave) * 170; const r = makeRng(31 + Game.stage * 7); this.bendA = r() * 6.28; this.bendB = r() * 6.28; const p = this.trail(this.goalD); this.glade = p; Grove.glade = [p, -this.goalD]; },
-  trail(d) { d = Math.max(0, d); const f = (q) => 75 * Math.sin(q * 0.0043 + this.bendA) + 18 * Math.sin(q * 0.0108 + this.bendB); return (f(d) - f(0)) * soft(60, 460, d); },
-  route() { const z = -Player.p[2]; return { id: 'forest', end: this.goalD, d: z, seed: Game.stage, line: () => Array.from({ length: 81 }, (_, i) => { const d = i / 80 * this.goalD; return [this.trail(d), d]; }), spot: [this.glade, landAt(this.glade, -this.goalD) + 5, -this.goalD], far: true, side: Math.sign(wrap(this.yaw - this.heading(0))) || 1 }; },
+  plot() { this.goalD = Game.short ? 1900 : 2200 + Math.min(8, Game.wave) * 170; const r = makeRng(31 + Grove.seed * 7); this.bendA = r() * 6.28; this.bendB = r() * 6.28; const p = this.trail(this.goalD); this.glade = p; Grove.glade = [p, -this.goalD]; },
+  trail(d) { d = Math.max(0, d); const f = (q) => 75 * this.trip.sway * Math.sin(q * 0.0043 + this.bendA) + 18 * Math.sin(q * 0.0108 + this.bendB); return (f(d) - f(0)) * soft(60, 460, d); },
+  route() { const z = -Player.p[2]; return { id: 'forest', end: this.goalD, d: z, seed: Grove.seed, line: () => Array.from({ length: 81 }, (_, i) => { const d = i / 80 * this.goalD; return [this.trail(d), d]; }), spot: [this.glade, landAt(this.glade, -this.goalD) + 5, -this.goalD], far: true, side: Math.sign(wrap(this.yaw - this.heading(0))) || 1 }; },
   // 行き先の向き。lead m 先の道をめざす
   heading(lead) { const P = Player.p, d = Math.min(Math.max(-P[2] + lead, 40), this.goalD); const near = lead ? 1 : 0, t = near ? [this.trail(d), -d] : [this.glade, -this.goalD]; return Math.atan2(-(t[0] - P[0]), -(t[1] - P[2])); },
   // 押していない時は、道の方へ少しずつ向く

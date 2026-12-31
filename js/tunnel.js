@@ -19,7 +19,7 @@ Object.assign(Gorge, {
   // カメラに近い1つだけを、画面に描く
   shown(d) { return this.rails ? this.tuns.find((t) => d < t[1] + 70) || null : null; },
   bore() { this.tuns = []; for (let j = 0; j < 14; j++) { if (j % 2) continue;      // 奇数番は鉄橋（js/bridge.js）
-    const b = this.mains[j], n = this.mains[j + 1], a = b.s + b.L + 45, z = Math.min(a + (PLUNGE.at.includes(j) ? PLUNGE.len : 228), n.s - 35); this.tuns.push([a, a + Math.floor((z - a) / TUNNEL.seg) * TUNNEL.seg]); } },
+    const b = this.mains[j], n = this.mains[j + 1], a = b.s + b.L + 45, z = Math.min(a + (Rail.trip.at.includes(j) ? PLUNGE.len : 228), n.s - 35); this.tuns.push([a, a + Math.floor((z - a) / TUNNEL.seg) * TUNNEL.seg]); } },
 });
 Object.assign(Rail, {
   // 0 外、1 まっ暗。入口と出口の近くは、外の光が差す

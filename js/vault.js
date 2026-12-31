@@ -22,7 +22,7 @@ Object.defineProperty(Gorge, 'rift', { get() { return this.ice && !this.rails ? 
 Object.assign(Gorge, {
   chasm: null,
   cleave() {
-    this.chasm = null; const j = this.short0 ? 1 : 2, p = Bend.get(j - 1); if (!p) return; const V0 = VAULT, a = Math.round(p.s + p.L + V0.run), ya = this.floor(a, 0), yaw = this.yaw(a);
+    this.chasm = null; const j = this.short0 ? 1 : Sled.trip.rift || 2, p = Bend.get(j - 1); if (!p) return; const V0 = VAULT, a = Math.round(p.s + p.L + V0.run), ya = this.floor(a, 0), yaw = this.yaw(a);
     let d = a, h = ya + V0.high, v = V0.aim * V0.up; for (let i = 0; i < 600 && !(d > a + 20 && h <= this.floor(d, 0)); i++) { d += V0.aim / Math.hypot(1, this.slope(d)) / 60; v -= V0.g / 60; h += v / 60; }
     const b = d + 2.2; this.chasm = { a, b, ya, yaw, skip: j, side: Math.sign(p.k), x: this.cx(a), hole: { c: (a + b) / 2, h: (b - a) / 2, big: true }, told: 0 }; this.vals = [{ a, b, tilts: [], g0: 1e9, g1: 1e9 }]; this.cells.clear();
   },

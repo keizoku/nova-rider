@@ -2,15 +2,14 @@
 // 地下へ落ちこむ長いトンネル。トンネルの中で、線路が何度も急に落ち、左右に曲がりくねる
 //   Gorge.mains は、もとからある急カーブ。Gorge.dives = [[始まり, 終わり, 傾き], …] で地面ごと低くなる（正が下り）
 //   地面の形は js/scarp.js の diveAt（GLSL）と同じ。曲がりは Bend（js/bend.js）の turns.plan に、中のカーブもまぜて渡す
-const PLUNGE = { at: [0, 4, 8], len: 690, extra: 500, ease: 36, R: 60, arc: 1.12, push: 2.5, bank: 0.20, float: 3.2,
-  drops: [[42, 128, 0.62], [250, 325, 0.52], [398, 428, -0.34], [452, 545, 0.60]], bends: [160, 262, 340, 466, 566], beams: [146, 244, 446, 650] };
+const PLUNGE = { len: 690, extra: 500, ease: 36, R: 60, arc: 1.12, push: 2.5, bank: 0.20, float: 3.2 };      // 中の作りは js/trips.js の holes
 Object.assign(Gorge, {
-  mains: [], dives: [],
+  mains: [], dives: [], holes: [],
   // 急カーブの並びを決める。長いトンネルの分だけ、あとのカーブを先へずらす
   wind() {
-    const T = this.turns, L = T.R * Math.PI / 2, P = PLUNGE; let more = 0; this.mains = []; this.dives = []; T.plan = null; const plan = [];
+    const T = this.turns, L = T.R * Math.PI / 2, P = PLUNGE; let more = 0; this.mains = []; this.dives = []; this.holes = []; T.plan = null; const plan = [];
     for (let j = 0; j < 16; j++) { const s = T.first + j * T.every + this.rnd(j, 901) * T.every * 0.22 + more, b = { s, L, k: Bend.side(j) / T.R, a: this.cx(s + L / 2), j }; this.mains.push(b); plan.push(b);
-      if (!P.at.includes(j)) continue; more += P.extra; const t = s + L + 45; let side = this.rnd(j, 931) < 0.5 ? -1 : 1; for (const [x, y, k] of P.drops) this.dives.push([t + x, t + y, k]); for (const x of P.bends) { const l = P.R * P.arc, q = t + x; plan.push({ s: q, L: l, k: side / P.R, a: this.cx(q + l / 2), inner: true }); side = -side; } }
+      if (!Rail.trip.at.includes(j)) continue; const hole = TRIPS.holes[Math.floor(this.rnd(j, 933) * TRIPS.holes.length)]; this.holes.push([s + L + 45, hole]); more += P.extra; const t = s + L + 45; let side = this.rnd(j, 931) < 0.5 ? -1 : 1; for (const [x, y, k] of hole.drops) this.dives.push([t + x, t + y, k]); for (const x of hole.bends) { const l = P.R * P.arc, q = t + x; plan.push({ s: q, L: l, k: side / P.R, a: this.cx(q + l / 2), inner: true }); side = -side; } }
     plan.sort((a, b) => a.s - b.s).forEach((b, i) => { b.j = i; }); T.plan = plan;
   },
   sunk(d) { let y = 0; if (this.rails) for (const [a, b, k] of this.dives) { if (d <= a) break; y += k * (ramp(d - a, PLUNGE.ease) - ramp(d - b, PLUNGE.ease)); } return y; },
@@ -31,7 +30,7 @@ Object.assign(Rail, {
   lean(d) { return S.lean.call(this, d) + (Gorge.deepTun(d) ? this.curve(d) * PLUNGE.bank : 0); },
   // 中のカーブの強さ（-1〜1、右が正）
   curve(d) { let r = 0; for (const b of Gorge.turns.plan || []) if (b.inner && d > b.s && d < b.s + b.L) r = Math.sign(b.k) * soft(b.s, b.s + 16, d) * (1 - soft(b.s + b.L - 16, b.s + b.L, d)); return r; },
-  bore() { this.dive = null; S.bore.call(this); this.gates = this.gates.filter((g) => !Gorge.deepTun(g.d)); for (const [a, z] of Gorge.tuns) if (z - a > 400) for (const x of PLUNGE.beams) this.gates.push({ d: a + x, low: true }); this.gates.sort((p, q) => p.d - q.d); },
+  bore() { this.dive = null; S.bore.call(this); this.gates = this.gates.filter((g) => !Gorge.deepTun(g.d)); for (const [a, h] of Gorge.holes) if (Gorge.deepTun(a + 9)) for (const x of h.beams) this.gates.push({ d: a + x, low: true }); this.gates.sort((p, q) => p.d - q.d); },
   tunnel(dt) {
     S.tunnel.call(this, dt); const d = this.base + this.s, t = Gorge.deepTun(d), G = Game; if (!t) { this.dive = null; this.pushT = 0; return; }
     const D = this.dive || (this.dive = { up: null, said: null, z: 0, w: 0, turn: null }), k = Gorge.sheerAt(d), live = !this.clear && !G.dead && this.fall <= 0 && !this.haul, c = this.curve(d);

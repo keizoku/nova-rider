@@ -21,6 +21,9 @@ float cxAt(float d){`],
 { const init = Dune.init, swap = (s) => s.split(DUNE_GLSL).join(SAND_GLSL).replace('c *= abyss(vW.y);', 'c *= abyss(vW.y+scarpAt(-vW.z));').replace('>90.0) discard;', '>90.0+110.0*basinAt(-vW.z)) discard;')
   // 斜面の上から見おろす時に、下の大地が切れないよう、がけの上を遠くまで描く
   .replace('if(uBend[0].y+uBend[1].y>0.0) a', 'if(uBend[0].y+uBend[1].y>0.0&&(uScarp.y<=0.0||r<uScarp.x-20.0||r>(uBasin.y>0.0?uBasin.y:uScarp.y+110.0))) a')
+  // 鉄橋や吊り橋の深い谷の横は、空と同じかすみに、切れ目なくとけこませる
+  .replace('c = mix(c,haze(vec3(r.x,0.0,r.z)),smoothstep(58.0,84.0,w)); }', 'c = mix(c,haze(r),smoothstep(50.0,82.0,w)); }')
+  .replace('smoothstep(me+0.003,me-0.003,d.y)); o = vec4(c,900.0); }', 'smoothstep(me+0.003,me-0.003,d.y)); if(uVal.y>0.0){ float e = -uEye.z; c = mix(c,haze(d),smoothstep(uVal.x-150.0,uVal.x-40.0,e)*(1.0-smoothstep(uVal.y-10.0,uVal.y+50.0,e))*smoothstep(0.30,0.12,d.y)); } o = vec4(c,900.0); }')
   // 地平線の下は、かすんだ砂の大地にする
   .replace('o = vec4(c,900.0); }', 'if(uScarp.y>0.0) c = mix(c,vec3(0.56,0.415,0.275)*(0.86+0.28*texture(uTex,d.xz/max(-d.y,0.03)*0.05).r),smoothstep(0.0,-0.16,d.y)*0.85); o = vec4(c,900.0); }')
   // すり鉢の中は、しめった濃い色の砂。輪の形にくずれる

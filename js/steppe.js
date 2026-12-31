@@ -2,7 +2,7 @@
 // 雪山の、谷が開ける所。木の生えたなだらかな「雪の森」と、右から雪崩が襲いかかる「大雪原」
 //   Gorge.plains = [{ a, b, wood }]。a〜b で谷の幅が広がり、がけは低くなる。openAt（GLSL、js/frost.js）と Gorge.open は同じ形
 //   場所は、激急斜面のあとの急カーブの先。足りない分だけ、コースを長くする。大作戦では、大雪原だけ
-const STEPPE = { wide: 75, flat: 0.7, in: 60, out: 110, wood: 500, dip: [150, 235, 0.52], field: 440, rest: 70, sweep: 7.5, from: 92, call: 45, safe: 85, hurt: 18 };
+const STEPPE = { wide: 75, flat: 0.7, in: 60, out: 110, wood: 500, dip: 0.52, glen: 430, field: 440, rest: 70, sweep: 7.5, from: 92, call: 45, safe: 85, hurt: 18 };
 { const fall = Gorge.fall, wide = Gorge.wide, floor = Gorge.floor, wall = Gorge.wall, gap = Gorge.gap, things = Gorge.things, get = Bend.get, reset = Strider.reset;
   Object.assign(Gorge, {
     plains: [],
@@ -23,12 +23,25 @@ const STEPPE = { wide: 75, flat: 0.7, in: 60, out: 110, wood: 500, dip: [150, 23
     },
     // 場所を決める
     spread(short) {
-      this.plains = []; const S = STEPPE; let from = this.steep ? this.steep.b + CHUTE.r2 : this.rift ? this.rift.b + 60 : 700, hit = null; const L = this.last; for (let j = 0; j < 12 && !hit; j++) { const b = get.call(Bend, j); if (b && b.s > from && !(this.rift && this.rift.skip === j)) hit = b; } let a = hit ? hit.s + hit.L + S.rest : from + S.rest; const P = [];
-      if (!short) { P.push({ a, b: a + S.wood, wood: true, told: false, dip: { a: a + S.dip[0], b: a + S.dip[1], k: S.dip[2], top: 0 } }); a += S.wood + S.rest; P.push(this.freeze(a)); a += LAKE.len + S.rest; } P.push({ a, b: a + YETI.len, wood: false, beast: true, told: false }); a += YETI.len + S.rest; P.push({ a, b: a + S.field, wood: false, told: false }); this.plains = P; const end = a + S.field + 175; if (L.c < end) { L.c = end; this.end = L.c + L.h + 22; } this.cells.clear();
+      this.plains = []; this.steep = null; const S = STEPPE, L = this.last, rnd = (n) => this.rnd(n, 640), seq = short ? Sled.trip.short : Sled.trip.seq; let from = this.rift ? this.rift.b + 60 : 700, a = from + S.rest, n = 0;
+      // 激急斜面から始まる時は、すべり下りたあとの急カーブを1つ曲がってから。ほかは、大渓谷の先の急カーブを曲がってから
+      const after = (from) => { for (let j = 0; j < 12; j++) { const b = get.call(Bend, j); if (b && b.s > from && !(this.rift && this.rift.skip === j)) return b.s + b.L + S.rest; } return from + S.rest; };
+      if (seq[0] === 'steep' && this.rift) a = this.rift.b + CHUTE.after; else a = after(from);
+      for (const k of seq) {
+        const plain = (len, o) => { this.plains.push({ a, b: a + len, wood: false, told: false, ...o }); a += len + S.rest; };
+        if (k === 'steep') { if (n) a += CHUTE.after - S.rest; this.plummet(a); a += CHUTE.len + CHUTE.r2; a = n ? a + S.rest : after(a); }
+        if (k === 'wood') { const w = TRIPS.woods[Math.floor(rnd(1) * TRIPS.woods.length)]; plain(S.wood, { wood: true, lips: w.lips, dip: { a: a + w.dip[0], b: a + w.dip[1], k: S.dip, top: 0 } }); }
+        if (k === 'lake') { this.plains.push(this.freeze(a)); a += LAKE.len + S.rest; }
+        if (k === 'beast') plain(YETI.len, { beast: true, at: YETI.at + (rnd(2) - 0.4) * 45 });
+        if (k === 'field') plain(S.field, {});
+        if (k === 'glen') a += S.glen;
+        n++;
+      }
+      const end = a - S.rest + (seq[seq.length - 1] === 'steep' ? 260 : 175); if (L.c < end) { L.c = end; this.end = L.c + L.h + 22; } this.cells.clear();
     },
   });
   // 開けた所には、急カーブを作らない
-  Bend.get = function (j) { const b = get.call(this, j), P = Gorge.ice ? Gorge.plains : []; return b && P.length && b.s + b.L > P[0].a - 20 && b.s < P[P.length - 1].b + 40 ? null : b; };
+  Bend.get = function (j) { const b = get.call(this, j), P = Gorge.ice ? Gorge.plains : []; return b && P.some((p) => b.s + b.L > p.a - 20 && b.s < p.b + 40) ? null : b; };
   Strider.reset = function (keep) { Gorge.plains = []; reset.call(this, keep); };
 }
 

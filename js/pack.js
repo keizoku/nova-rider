@@ -55,7 +55,7 @@ Object.assign(BEASTS, {
   // 長い銃。肩が原点、-Z へのびる
   scoutGun() { const S = new Shape(), W = [0.13, 0.055, 0.022]; S.loft([[-0.62, 0.030, 0.035, 0], [0.10, 0.034, 0.048, -0.01], [0.42, 0.030, 0.085, -0.05]], W, HIDE, 10); S.tube([0, 0.035, 0], [0, 0.035, -1.75], 0.024, 0.018, STEEL, METAL, 10); S.loft([[-1.80, 0.032, 0.032, 0.035], [-1.70, 0.034, 0.034, 0.035]], BRASS, METAL, 10); S.tube([0, 0.10, -0.05], [0, 0.10, -0.34], 0.024, 0.030, BRASS, METAL, 10); for (const z of [-0.5, -0.95]) S.box(0, 0.02, z, 0.036, 0.036, 0.04, [0.50, 0.17, 0.03], CLOTH); return S; },
   // 爆弾と樽
-  keg() { const S = new Shape(); S.disc([[-0.42, 0.26], [-0.36, 0.33], [0.36, 0.33], [0.42, 0.26]], PACK_RED, PACK_ARMOR, 18); for (const x of [-0.2, 0.2]) S.disc([[x - 0.04, 0.33], [x - 0.03, 0.36], [x + 0.03, 0.36], [x + 0.04, 0.33]], STEEL, METAL, 18); S.disc([[-0.05, 0.335], [-0.05, 0.35], [0.05, 0.35], [0.05, 0.335]], [1.0, 0.20, 0.05], LAMP(2), 18); return S; },
+  bombKeg() { const S = new Shape(); S.disc([[-0.42, 0.26], [-0.36, 0.33], [0.36, 0.33], [0.42, 0.26]], PACK_RED, PACK_ARMOR, 18); for (const x of [-0.2, 0.2]) S.disc([[x - 0.04, 0.33], [x - 0.03, 0.36], [x + 0.03, 0.36], [x + 0.04, 0.33]], STEEL, METAL, 18); S.disc([[-0.05, 0.335], [-0.05, 0.35], [0.05, 0.35], [0.05, 0.335]], [1.0, 0.20, 0.05], LAMP(2), 18); return S; },
 });
 
 Object.assign(Strider, {
@@ -133,7 +133,7 @@ Object.assign(Strider, {
     }
   },
   drawMines() {
-    const X = Cosmos, t = Game.time; for (const m of this.mines) { if (!m.p) continue; const k = clamp(m.t / m.T, 0, 1), on = Math.sin(t * 14 + m.s * 9) > 0; Dune.put('keg', m.p, Q.mul(Q.yaw(m.s * 6), [Math.sin(m.t * (k < 1 ? 4 : 0)), 0, 0, Math.cos(m.t * (k < 1 ? 4 : 0))]), m.keg ? 1.35 : 0.9, { glow: on ? 5 : 1, seed: m.s }); X.light(m.p, 0.5, on ? [2.6, 0.4, 0.1] : [0.5, 0.08, 0.02]);
+    const X = Cosmos, t = Game.time; for (const m of this.mines) { if (!m.p) continue; const k = clamp(m.t / m.T, 0, 1), on = Math.sin(t * 14 + m.s * 9) > 0; Dune.put('bombKeg', m.p, Q.mul(Q.yaw(m.s * 6), [Math.sin(m.t * (k < 1 ? 4 : 0)), 0, 0, Math.cos(m.t * (k < 1 ? 4 : 0))]), m.keg ? 1.35 : 0.9, { glow: on ? 5 : 1, seed: m.s }); X.light(m.p, 0.5, on ? [2.6, 0.4, 0.1] : [0.5, 0.08, 0.02]);
       const n = m.keg ? 12 : 22, r = m.keg ? 1.5 : 2.5, a0 = t * 1.5; for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2, x = m.to[0] + Math.cos(a) * r, z = m.to[2] + Math.sin(a) * r; X.light([x, Gorge.land(x, z) + 0.15, z], 0.26, [5.5, 0.45, 0.12]); if (!m.keg) { const q = r * (1 - k); X.light([m.to[0] + Math.cos(-a) * q, Gorge.land(m.to[0] + Math.cos(-a) * q, m.to[2] + Math.sin(-a) * q) + 0.12, m.to[2] + Math.sin(-a) * q], 0.16, [5, 1.8, 0.35]); } } }
   },
 });
