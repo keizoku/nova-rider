@@ -1,6 +1,6 @@
 'use strict';
 // 森の嵐（js/speeder.js と js/grove.js への追加）。明るい森が急にかげり、雨が落ちてきて、雷が巨木を打つ
-//   kind は、beast（嵐と巨獣。js/tyrant.js）、thunder（嵐と落雷）、rain（雨だけ）、clear（晴れ）。初めて走る時は必ず beast
+//   kind は、thunder（嵐と落雷）、rain（雨だけ）、clear（晴れ）。初めて走る時は必ず thunder
 //   dark 暗さ、wet 雨の強さ、flash 稲光。どれも 0〜1 で、森の描き方（GLSL の uStorm）へ渡す
 //   稲光は、まぶしさに弱い人のために、1回だけふわっと明るくなって消える。2.6秒より短い間では光らせない
 const STORM = { from: 100, over: 250, tree: 46, thick: 1.5, side: 12.5, call: 112, fall: 1.35, least: 2.6 };
@@ -8,8 +8,8 @@ const Storm = {
   kind: 'clear', dark: 0, wet: 0, flash: 0, quake: 0, tree: null, bolts: [], drops: null, boltD: [0, 0.3, -1],
   on() { return Game.scene === Speeder && this.kind !== 'clear'; },
   choose() {
-    if (Trips.want.storm) return Trips.want.storm; const S = Deck.seen('storm'), last = S[S.length - 1]; if (!S.includes('beast')) return 'beast';
-    const L = [['beast', 0.38], ['thunder', 0.22], ['rain', 0.15], ['clear', 0.25]].filter(([k]) => k !== last); let r = Math.random() * L.reduce((s, x) => s + x[1], 0); for (const [k, w] of L) if ((r -= w) <= 0) return k; return 'beast';
+    if (Trips.want.storm) return Trips.want.storm; const S = Deck.seen('storm'), last = S[S.length - 1]; if (!S.includes('thunder')) return 'thunder';
+    const L = [['thunder', 0.45], ['rain', 0.22], ['clear', 0.33]].filter(([k]) => k !== last); let r = Math.random() * L.reduce((s, x) => s + x[1], 0); for (const [k, w] of L) if ((r -= w) <= 0) return k; return 'thunder';
   },
   // 谷、がけ、倒木から離れた所か
   clearAt(d, a, b) { return !Cliff.pits.some((p) => p.c + CLIFF.wide + 12 > d - a && p.c - CLIFF.wide - 12 < d + b) && !(Cliff.drop && Cliff.drop.d + 20 > d - a && Cliff.drop.d - 20 < d + b) && !Fallen.list.some((t) => t.d > d - a && t.d < d + b); },
@@ -40,7 +40,7 @@ const Storm = {
   step(dt) {
     const S = Speeder, G = Game, P = Player, d = -P.p[2]; this.since += dt; this.flashT += dt; const f = this.flashT; this.flash = this.power * (f < 0.09 ? f / 0.09 : Math.exp(-(f - 0.09) * 3.4)); if (this.flash < 0.004) this.flash = 0; this.quake = damp(this.quake, 0, 5, dt);
     for (const b of this.bolts) b.t += dt; this.bolts = this.bolts.filter((b) => b.t < 0.42); if (this.kind === 'clear') return;
-    const left = S.goalD - d, soft0 = this.kind === 'rain' ? 0.62 : 1, k = soft(STORM.from, STORM.from + STORM.over, d) * (1 - 0.80 * soft(0, 1, this.ease)); if (this.ease) this.ease = Math.min(1, this.ease + dt * 0.12); else if (left < 420 && !Tyrant.busy()) this.ease = 0.01;
+    const left = S.goalD - d, soft0 = this.kind === 'rain' ? 0.62 : 1, k = soft(STORM.from, STORM.from + STORM.over, d) * (1 - 0.80 * soft(0, 1, this.ease)); if (this.ease) this.ease = Math.min(1, this.ease + dt * 0.12); else if (left < 420) this.ease = 0.01;
     this.dark = damp(this.dark, k * soft0, 1.6, dt); this.wet = damp(this.wet, soft(STORM.from + 90, STORM.from + STORM.over + 60, d) * (this.ease ? 1 - this.ease : 1), 1.4, dt);
     if (d > STORM.from + 30 && !this.marked) { this.marked = true; Deck.mark('storm', this.kind); this.say = 4.5; G.sfx('空が、急に暗くなった…', 1.1); if (this.kind !== 'rain') this.thunder(0.4, 0.5); } this.say -= dt;
     if (G.dead || S.clear) return;
