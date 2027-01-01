@@ -1761,4 +1761,6 @@ WebGL2 を使えません => WebGL2 is not available
 <b>舌が来る！</b>赤い輪の手前で、スペースで跳び越えろ => <b>Here comes the tongue!</b>Leap over it with Space just before the red ring
 <b>舌がねらっている！</b>「ジャンプ」をもっと速く連打して、抜け出せ => <b>The tongue is taking aim!</b>Tap Jump faster to break free
 <b>舌がねらっている！</b>スペースをもっと速く連打して、抜け出せ => <b>The tongue is taking aim!</b>Tap Space faster to break free
+音を消した（Mでもどる） => Sound off (M to turn on)
+音を出した => Sound on
 `);
