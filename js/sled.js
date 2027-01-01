@@ -4,7 +4,7 @@
 //   雪のこぶに乗ると高く跳べる。氷の柱はよける。裂け目は跳び越える
 //   ふもとの手前にある大きな裂け目を跳べば、雪崩はそこへ落ちて突破
 // 敵の動き、弾、当たりは、荒野（js/bird.js、js/pack.js）と同じ物を使う
-const SLED = { cruise: 35, boost: 45, slow: 20, side: 0.52, jump: 8.6, fall: 21, start: 62, far: 95 };
+const SLED = { cruise: 35, boost: 45, slow: 20, side: 0.52, jump: 8.6, fall: 21, start: 62, far: 95, near: 36 };
 Object.assign(BEASTS, {
   // そり。足もとが原点、前が -Z
   sled() {
@@ -29,7 +29,7 @@ const Sled = {
 
   step(dt, c) {
     const P = Player, S = SLED, G = Game, n = G.wave; Trips.go(dt); G.time += dt; this.tip += dt; this.kickCool -= dt; this.fade = Math.max(0, this.fade - dt * 1.6); this.recoil = Math.max(0, this.recoil - dt * 7); this.buffer -= dt; this.burst -= dt;
-    Bend.slip(this, dt, c); const py = Gorge.yaw(this.d), dp = py - this.py; this.py = py; P.yaw += dp; this.yaw += dp; const fast = (c.boost || this.burst > 0) && !c.slow && !G.dead; this.fast = fast; const side = S.side * (1 - 0.62 * (Gorge.ridge ? Gorge.brow(this.d) : 0)); P.yaw = clamp(P.yaw - c.x * (this.air ? 1.3 : 2.5) * dt, py - side, py + side); P.pitch = 0; if (!c.x) P.yaw = damp(P.yaw, py, 3.2, dt);
+    Bend.slip(this, dt, c); const py = Gorge.yaw(this.d), dp = py - this.py; this.py = py; P.yaw += dp; this.yaw += dp; const fast = (c.boost || this.burst > 0) && !c.slow && !G.dead; this.fast = fast; const side = S.side * (1 - 0.62 * (Gorge.ridge ? Gorge.brow(this.d) : 0)); if (Touch.on && c.x) P.yaw = damp(P.yaw, py - side * c.x, this.air ? 2.6 : 4.6, dt); else P.yaw = P.yaw - c.x * (this.air ? 1.3 : 2.5) * dt; P.yaw = clamp(P.yaw, py - side, py + side); P.pitch = 0; if (!c.x) P.yaw = damp(P.yaw, py, 3.2, dt);
     const was = this.yaw; this.yaw = damp(this.yaw, P.yaw, fast ? 6.5 : 9, dt); this.spin = damp(this.spin, (this.yaw - was) / dt + dp / dt * 0.6, 8, dt); this.roll = damp(this.roll, clamp(this.spin * 0.26 + (this.yaw - py) * 0.35, -0.5, 0.5), 7, dt); if (this.clear > 0) this.park(dt, py); else if (!this.drop && !this.flying) this.speed = damp(this.speed, G.dead ? 0 : this.rate(c, fast) ?? (c.slow ? S.slow : this.rush ? (fast ? VAULT.boost : VAULT.cruise) : fast ? S.boost : S.cruise + Math.min(4, n * 0.4)), G.dead ? 1.6 : c.slow ? 1.6 : this.rush ? 0.5 : 1.0, dt);
     const rel = this.yaw - py, sl = Gorge.fall(this.d), dd = this.pace = this.speed * Math.cos(rel) / Math.hypot(1, Gorge.slope(this.d)) * Math.hypot(1, FROST_SLOPE) / Math.hypot(1, sl); this.slide = damp(this.slide, 0, 4, dt); this.d += dd * dt; this.u += (this.onIce(-Math.sin(rel) * this.speed, dt) + this.slide + Bend.push(this.d, this.speed)) * dt; if (!this.clear) this.gone += dd * dt; const lim = Gorge.wide(this.d, this.u < 0 ? -1 : 1) - 3.2 + (Gorge.ridge ? 40 * soft(0.3, 0.6, Gorge.brow(this.d)) : 0); Bend.ride(this, dt, lim); if (Math.abs(this.u) > lim) { this.u = Math.sign(this.u) * lim; this.slide = 0; this.speed *= 1 - 0.7 * dt; if (Math.random() < dt * 20) this.puff([Gorge.cx(this.d) + this.u, this.h + 0.6, -this.d], 0.9); }
     // 地面、跳ぶ、裂け目
@@ -56,13 +56,13 @@ const Sled = {
     const P = Player; for (const w of this.wrecks) { w.t += dt; w.v[1] -= 22 * dt; for (let i = 0; i < 3; i++) w.p[i] += w.v[i] * dt; w.a += w.w * dt; const y = Gorge.land(w.p[0], w.p[2]); if (w.t > w.life || w.p[1] < y - 0.3 && w.t > 0.15) { w.t = 99; this.boom([w.p[0], Math.max(y, w.p[1]) + 1, w.p[2]], 2.3 * w.size); this.spark(w.p, 22, 16, w.v); const k = clamp(1.2 - V.len(minus(w.p, P.p)) / 120, 0.3, 1); Sound.explode(0.8 * k); Game.addShake(0.3 * k); for (let i = 0; i < 6; i++) this.puff(plus(w.p, [0, 1, 0]), 2.2); } } this.wrecks = this.wrecks.filter((w) => w.t < 50);
     for (const b of this.bits) { b.t += dt; b.v[1] -= 14 * dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; } this.bits = this.bits.filter((b) => b.t < b.life).slice(-300); for (const b of this.booms) b.t += dt; this.booms = this.booms.filter((b) => b.t < b.life); for (const b of this.dust) { b.t += dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; } this.dust = this.dust.filter((b) => b.t < b.life).slice(-130);
   },
-  // 雪崩。ふつうに滑ると少しずつ追いつかれ、前かがみなら引き離せる
+  // 雪崩。ふつうに滑ると少しずつ追いつかれ、前かがみなら引き離せる。near まで近づいたら、ゆっくりせまって、加速する間をあたえる。激急斜面では追いつかない
   avalanche(dt) {
-    const G = Game, L = Gorge.last, sp = SLED.cruise + Math.min(4, G.wave * 0.4) + 3.2 + Math.min(3, G.wave * 0.3), edge = this.brink(); if (this.drop) this.snow = Math.min(this.snow + 8 * dt, this.d - 22); else this.snow += (this.gap > SLED.far ? Math.max(sp, this.pace) : sp) * (this.whirl > 0 ? 0.5 : 1) * dt; if (this.gap > SLED.far + 5 && !this.clear && !(this.over > 0)) this.snow = damp(this.snow, this.d - SLED.far, 1, dt); if (this.snow > edge) { this.snow = edge; this.over += dt; }
+    const G = Game, L = Gorge.last, sp = SLED.cruise + Math.min(4, G.wave * 0.4) + 3.2 + Math.min(3, G.wave * 0.3), edge = this.brink(); if (this.drop) this.snow = Math.min(this.snow + 8 * dt, this.d - 22); else this.snow += (this.chute ? Math.min(sp, this.pace * (this.gap < 40 ? 0.9 : 1)) : this.gap > SLED.far ? Math.max(sp, this.pace) : this.gap < SLED.near ? Math.min(sp, SLED.cruise + Math.min(4, G.wave * 0.4) + 1.8) : sp) * (this.whirl > 0 ? 0.5 : 1) * dt; if (this.chute) this.snow = Math.min(this.snow, this.d - 16); if (this.gap > SLED.far + 5 && !this.clear && !(this.over > 0)) this.snow = damp(this.snow, this.d - SLED.far, 1, dt); if (this.snow > edge) { this.snow = edge; this.over += dt; }
     const k = clamp(1.15 - Math.max(0, this.gap) / 80, 0.12, 1); if ((this.rumble -= dt) < 0) { this.rumble = 0.45; Sound.burst(0.9 * k, 190, 70, 1.0, 'lowpass'); Sound.tone(0.30 * k, 44, 34, 0.8); } if (this.gap < 45 && !this.clear) G.shake = Math.max(G.shake, (1 - this.gap / 45) * 0.42);
     this.tail = !this.clear && this.gap < 34 ? { p: Gorge.at(this.snow, this.u) } : null; if (this.tail && (this.alarm -= dt) <= 0) { this.alarm = 0.8; Sound.tone(0.12, 1250, 820, 0.12, 'square'); }
     for (const e of this.foes) if (e.hp > 0 && e.kind !== 'hawk' && e.d < this.snow + 1.5) { G.sfx('雪崩にのまれた!!', 1.2); this.harm(e, 99, [0, 2, 0]); }
-    if (this.gap < 2.5 && !G.dead && !this.clear && !this.drop) { G.inv = 0; this.hurt(30, Player.p); this.snow = this.d - 42; this.speed = 48; this.air = true; this.vh = 7; if (!G.dead) G.sfx('雪崩に押し流された!', 1.2); G.addShake(1); this.fade = 0.7; }
+    if (this.gap < 2.5 && !G.dead && !this.clear && !this.drop) { G.inv = 0; this.hurt(20, Player.p); this.snow = this.d - 62; this.speed = 48; this.air = true; this.vh = 7; if (!G.dead) G.sfx('雪崩に押し流された!', 1.2); G.addShake(1); this.fade = 0.7; }
   },
   fell(e, push) { if (!e.gone && !Game.dead && this.gap > 3 && Game.hp < 100) Game.heal(5); Strider.fell.call(this, e, push); },      // 長い坂なので、倒すたびに少し回復する
   climb() { Strider.climb.call(this); this.speed = 26; this.snow = Math.min(this.snow, this.d - 38); },
@@ -94,7 +94,7 @@ const Sled = {
   },
   ready() { return clamp(1 - this.gap / SLED.far, 0, 1); },      // 照準の輪。雪崩が近いほど、のびる
   tips() {
-    const T = Touch.on; if (this.drop) return ''; if (Bend.warn(this)) return Bend.warn(this); if (this.tip < 2.6) return '<b>雪崩だ！</b>ふもとまで滑って逃げろ'; if (this.left < 170 && this.d < Gorge.last.c) return `<b>大きな裂け目だ！</b>ふちで${T ? '「ジャンプ」' : 'スペース'}。跳べば雪崩から逃げきれる`; if (this.tail) return `<b>雪崩が迫る！</b>${T ? 'スティックを上' : '↑'}で前かがみになり、加速しろ`; const bd = Bend.tip(this.d, this.speed, Bend.safe(this)[0]); if (bd) return bd; if (this.note) return this.note.tip; let g = false; if (!this.air && Game.stage < 99) Gorge.near(this.d + this.speed * 1.2, this.speed * 0.9, (x) => { if (x.c > this.d) g = true; }); if (g) return `<b>裂け目だ！</b>${T ? '「ジャンプ」' : 'スペース'}で跳び越えろ`;
+    const T = Touch.on; if (this.drop) return ''; if (Bend.warn(this)) return Bend.warn(this); if (this.tip < 2.6) return '<b>雪崩だ！</b>ふもとまで滑って逃げろ'; if (this.left < 170 && this.d < Gorge.last.c) return `<b>大きな裂け目だ！</b>ふちで${T ? '「ジャンプ」' : 'スペース'}。跳べば雪崩から逃げきれる`; if (this.tail) return `<b>雪崩が迫る！</b>${T ? 'スティックを前に倒して' : '↑ で前かがみになり'}、加速しろ`; const bd = Bend.tip(this.d, this.speed, Bend.safe(this)[0]); if (bd) return bd; if (this.note) return this.note.tip; let g = false; if (!this.air && Game.stage < 99) Gorge.near(this.d + this.speed * 1.2, this.speed * 0.9, (x) => { if (x.c > this.d) g = true; }); if (g) return `<b>裂け目だ！</b>${T ? '「ジャンプ」' : 'スペース'}で跳び越えろ`;
     return this.tip < 9 ? (T ? '<b>そりの操作</b>スティックの左右で曲がり、前に倒すと加速' : '<b>そりの操作</b>← → で曲がり、↑ で加速。クリックか E で撃つ') : this.tip < 16 ? '<b>コツ</b>雪のこぶに乗ると、高く跳べる。青い氷の柱はよけろ' : this.tip < 22 ? '<b>コツ</b>横に並んだ敵には、曲がって体当たり' : '';
   },
 };

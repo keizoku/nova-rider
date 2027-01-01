@@ -12,6 +12,8 @@ const Throttle = {
   },
   // 列車で、屋根の敵が前に立ちふさがっている時は、自動では近づかない
   wait(S) { return !S.hurry() && S.foes.some((e) => e.hp > 0 && (e.kind === 'ward' || e.kind === 'brute' && !e.hide) && e.s > S.s && e.s - S.s < 11); },
+  // そりの左右。左手の少しのずれは無視して、ずらした分だけ、ゆるやかに曲がりを増やす
+  ease(x, f) { const a = Math.abs(x) / Math.sqrt(1 - clamp(f, 0, 0.6) ** 2); return Math.sign(x) * Math.pow(clamp((a - 0.14) / 0.80, 0, 1), 1.5); },
   // 前に倒したか。行ったり来たりしないように、切れる所は少し低くする
   push(a, b) { const f = Touch.f, r = Math.abs(Touch.x); return f > (this.on ? b : a) && f > r * (this.on ? 0.45 : 0.7); },
   tick(S) {
@@ -20,6 +22,7 @@ const Throttle = {
     if (how === 'drive' || how === 'walk') {
       on = this.push(0.5, 0.35); if (Touch.f > 0) Touch.r = clamp(Touch.x / Math.sqrt(1 - Math.min(0.8, Touch.f) ** 2), -1, 1);      // 前に倒したままでも、いっぱいまで曲がれる
       if (how === 'walk' && !calm && !Touch.duck && Touch.f > -0.25 && (on || !this.wait(S))) hold('KeyW');
+      if (S === Sled) Touch.r = this.ease(Touch.x, Touch.f);
     } else if (how === 'foot') on = this.push(0.85, 0.7);
     this.on = on && !calm; if (this.on) hold('ShiftLeft'); this.show(how);
   },
