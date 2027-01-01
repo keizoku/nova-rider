@@ -107,7 +107,7 @@ Object.assign(Strider, {
   tumble(R) { this.drop = true; this.vh = 1.5; R.drop0 = this.h; this.wingK = 1; this.air = true; Sound.cry([0.10, 0.45], 0.9); Sound.whoosh(1); },
   tips() {
     const R = this === Strider && Gorge.rope, T = Touch.on; if (!R || R.done || this.drop) return S0.tips.call(this); if (!R.on) return R.A - this.d < 95 && R.A - this.d > 0 ? '<b>吊り橋だ！</b>ゆれるので、かたむく方と反対へふんばれ' : S0.tips.call(this);
-    if (R.k > 0) return R.k < 1 ? '<b>つかまれ！</b>' : `<b>駆け上がれ！</b>${T ? '「加速」かスティックの上で走り、「ジャンプ」を連打' : '↑ で走り、スペースを連打'}`; if (R.cut >= 0) return `<b>橋が落ちていく！</b>${T ? '「加速」かスティックの上で' : '↑ か Shift で'}走れ`;
+    if (R.k > 0) return R.k < 1 ? '<b>つかまれ！</b>' : `<b>駆け上がれ！</b>${T ? 'スティックを前に倒して走り、「ジャンプ」を連打' : '↑ で走り、スペースを連打'}`; if (R.cut >= 0) return `<b>橋が落ちていく！</b>${T ? 'スティックを前に倒して' : '↑ か Shift で'}走れ`;
     const k = Span.at(R, R.s + 2)[3]; return Math.abs(k) > 0.05 ? `<b>${k > 0 ? '右' : '左'}へかたむく！</b>${T ? `スティックを${k > 0 ? '左' : '右'}へ` : k > 0 ? '← で' : '→ で'}ふんばれ` : '<b>ゆれる吊り橋</b>まん中を保って渡れ';
   },
   drawRope(t) {

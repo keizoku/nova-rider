@@ -270,7 +270,7 @@ const Strider = {
   },
   tips() {
     const T = Touch.on, G = Game, gap = !this.air && G.kills < 14 && (() => { let r = false; Gorge.near(this.d + this.speed * 1.1, this.speed * 0.9, (g) => { if (g.c > this.d) r = true; }); return r; })(), side = this.foes.some((e) => Math.abs(e.d - this.d) < 5 && Math.abs(e.u - this.u) < 8);
-    return this.drop ? '' : Bend.warn(this) ? Bend.warn(this) : this.note ? this.note.tip : Bend.tip(this.d, this.speed, Bend.safe(this)[0]) ? Bend.tip(this.d, this.speed, Bend.safe(this)[0]) : gap ? `<b>裂け目だ！</b>${T ? '「ジャンプ」' : 'スペース'}で跳べ。押し続けると、羽ばたいて長く跳ぶ` : side && G.kills < 8 ? `<b>横に並んだ！</b>${T ? '敵の方へスティックを倒す' : '敵の方へ ← → を押す'}と、鳥が蹴る` : this.tip < 9 && G.kills < 3 ? (T ? '<b>荒野の騎鳥</b>スティックの左右で横へ動く。「ビーム」で撃つ' : '<b>荒野の騎鳥</b>← → で横へ動く。クリックか E で撃つ') : this.tail && G.kills < 12 ? `<b>後ろから撃たれている！</b>${T ? 'スティックを下' : '↓'}で速さを落とし、追い越させろ` : this.tip < 18 && G.kills < 5 ? '<b>コツ</b>跳んで、上から敵を踏みつけても倒せる' : '';
+    return this.drop ? '' : Bend.warn(this) ? Bend.warn(this) : this.note ? this.note.tip : Bend.tip(this.d, this.speed, Bend.safe(this)[0]) ? Bend.tip(this.d, this.speed, Bend.safe(this)[0]) : gap ? `<b>裂け目だ！</b>${T ? '「ジャンプ」' : 'スペース'}で跳べ。押し続けると、羽ばたいて長く跳ぶ` : side && G.kills < 8 ? `<b>横に並んだ！</b>${T ? '敵の方へスティックを倒す' : '敵の方へ ← → を押す'}と、鳥が蹴る` : this.tip < 9 && G.kills < 3 ? (T ? '<b>荒野の騎鳥</b>スティックの左右で横へ動き、前に倒すと加速' : '<b>荒野の騎鳥</b>← → で横へ動く。クリックか E で撃つ') : this.tail && G.kills < 12 ? `<b>後ろから撃たれている！</b>${T ? 'スティックを下' : '↓'}で速さを落とし、追い越させろ` : this.tip < 18 && G.kills < 5 ? '<b>コツ</b>跳んで、上から敵を踏みつけても倒せる' : '';
   },
   ready: () => 1,
 };

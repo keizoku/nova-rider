@@ -230,7 +230,7 @@ const City = {
     const T = Touch.on, n = this.hard, o = this.things.find((o) => o.s > this.at && o.s - this.at < 26 && ['low', 'high', 'fall', 'gap'].includes(o.k)); if (this.tail && this.tail.s > this.at - 45) return '<b>うしろからバイクだ！</b>赤い光の線からよけるか、跳びこえろ';
     if (o && o.k === 'fall' && o.t >= 0) return o.e > 0 ? '<b>落ちてくる！</b>左へよけて、下をくぐれ' : '<b>落ちてくる！</b>右へよけて、下をくぐれ'; if (this.marks.length && n < 4) return '<b>飛行艇だ！</b>赤い輪から離れろ。撃ち落とすこともできる';
     if (this.tip > 6 && this.tip < 60 && n < 4 && o) { if (o.k === 'gap') return T ? '<b>足場のすき間</b>黄色いふちで「跳ぶ」' : '<b>足場のすき間</b>黄色いふちで、スペースで跳びこえろ'; if (o.skin) return o.k === 'low' ? (T ? '<b>低い所をふさがれた</b>「跳ぶ」で跳びこえろ' : '<b>低い所をふさがれた</b>スペースで跳びこえろ') : (T ? '<b>頭の上がふさがれた</b>「伏せる」で滑りこめ' : '<b>頭の上がふさがれた</b>↓ で滑りこめ'); if (o.k === 'low') return T ? '<b>低い光の柵</b>「跳ぶ」で跳びこえろ' : '<b>低い光の柵</b>スペースで跳びこえろ'; if (o.k === 'high') return T ? '<b>高い光の柵</b>「伏せる」で滑りこめ' : '<b>高い光の柵</b>↓ で滑りこめ'; }
-    if (CITY.end - this.at < 130) return '<b>カイ</b>' + this.pl.goal + 'に船を降ろす。飛び乗れ！'; if (this.tip < 6) return '<b>カイ</b>船で迎えに行く！ ' + this.pl.goal + 'まで走れ'; return this.tip < 13 && n < 3 ? (T ? '<b>走って逃げろ！</b>スティックの左右でよける。「全力」で速く走る' : '<b>走って逃げろ！</b>←→ かマウスでよける。Shift で全力、クリックか E で撃つ') : '';
+    if (CITY.end - this.at < 130) return '<b>カイ</b>' + this.pl.goal + 'に船を降ろす。飛び乗れ！'; if (this.tip < 6) return '<b>カイ</b>船で迎えに行く！ ' + this.pl.goal + 'まで走れ'; return this.tip < 13 && n < 3 ? (T ? '<b>走って逃げろ！</b>スティックの左右でよける。前に倒すと全力で走る' : '<b>走って逃げろ！</b>←→ かマウスでよける。Shift で全力、クリックか E で撃つ') : '';
   },
 };
 GOALS.city = { name: '迎えの船', see: '迎えの船が降りてくる', win: '人質を救い出した!!', text: 'ニナと、味方の船に飛び乗った', op: ['人質を救い出した!!', 'ニナと、味方の船に飛び乗った'] };

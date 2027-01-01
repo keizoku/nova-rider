@@ -1,7 +1,8 @@
 'use strict';
 // スマホの操作。左側をなぞると向き、右側をなぞると狙い、右下にボタン。
 const Touch = {
-  on: false, f: 0, r: 0, beam: false, duck: false, fingers: new Map(),
+  on: false, f: 0, r: 0, x: 0, beam: false, duck: false, held: false,      // x は指の左右そのまま、r は曲がる強さ（js/throttle.js が決める）
+  fingers: new Map(),
   R: 56,   // スティックの半径（px）
 
   init() {
@@ -33,7 +34,7 @@ const Touch = {
     $('touch').setPointerCapture?.(e.pointerId);
     if (b) b.classList.add('down');
     if (kind === 'jump') input.jumpPressed = true;
-    if (kind === 'dash') input.dashPressed = true;
+    if (kind === 'dash') { this.held = true; if (Throttle.rule(Game.scene) !== 'lift') input.dashPressed = true; }
     if (kind === 'rear') Rear.toggle();
     if (kind === 'beam') { this.beam = true; }
     if (kind === 'duck') this.duck = true;
@@ -51,7 +52,7 @@ const Touch = {
         dx *= this.R / l; dy *= this.R / l;
       }
       const m = Math.hypot(dx, dy);
-      this.r = m > 10 ? dx / this.R : 0; this.f = m > 10 ? -dy / this.R : 0;
+      this.r = this.x = m > 10 ? dx / this.R : 0; this.f = m > 10 ? -dy / this.R : 0;
       this.stick(f.x, f.y, dx, dy);
       return;
     }
@@ -67,10 +68,11 @@ const Touch = {
     if (f.b) f.b.classList.remove('down');
     if (f.kind === 'beam') this.beam = false;
     if (f.kind === 'duck') this.duck = false;
+    if (f.kind === 'dash') this.held = false;
     if (f.kind === 'stick') this.center();
   },
 
-  center() { this.f = this.r = 0; $('stick').hidden = true; },
+  center() { this.f = this.r = this.x = 0; $('stick').hidden = true; },
   stick(x, y, dx, dy) {
     const s = $('stick');
     s.style.transform = `translate(${x}px, ${y}px)`;
@@ -78,6 +80,6 @@ const Touch = {
   },
   clear() {
     for (const f of this.fingers.values()) if (f.b) f.b.classList.remove('down');
-    this.fingers.clear(); this.beam = this.duck = false; this.center();
+    this.fingers.clear(); this.beam = this.duck = this.held = false; this.center();
   },
 };

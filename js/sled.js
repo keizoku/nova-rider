@@ -95,6 +95,6 @@ const Sled = {
   ready() { return clamp(1 - this.gap / SLED.far, 0, 1); },      // 照準の輪。雪崩が近いほど、のびる
   tips() {
     const T = Touch.on; if (this.drop) return ''; if (Bend.warn(this)) return Bend.warn(this); if (this.tip < 2.6) return '<b>雪崩だ！</b>ふもとまで滑って逃げろ'; if (this.left < 170 && this.d < Gorge.last.c) return `<b>大きな裂け目だ！</b>ふちで${T ? '「ジャンプ」' : 'スペース'}。跳べば雪崩から逃げきれる`; if (this.tail) return `<b>雪崩が迫る！</b>${T ? 'スティックを上' : '↑'}で前かがみになり、加速しろ`; const bd = Bend.tip(this.d, this.speed, Bend.safe(this)[0]); if (bd) return bd; if (this.note) return this.note.tip; let g = false; if (!this.air && Game.stage < 99) Gorge.near(this.d + this.speed * 1.2, this.speed * 0.9, (x) => { if (x.c > this.d) g = true; }); if (g) return `<b>裂け目だ！</b>${T ? '「ジャンプ」' : 'スペース'}で跳び越えろ`;
-    return this.tip < 9 ? (T ? '<b>そりの操作</b>左右で曲がり、上で加速。「ビーム」で撃つ' : '<b>そりの操作</b>← → で曲がり、↑ で加速。クリックか E で撃つ') : this.tip < 16 ? '<b>コツ</b>雪のこぶに乗ると、高く跳べる。青い氷の柱はよけろ' : this.tip < 22 ? '<b>コツ</b>横に並んだ敵には、曲がって体当たり' : '';
+    return this.tip < 9 ? (T ? '<b>そりの操作</b>スティックの左右で曲がり、前に倒すと加速' : '<b>そりの操作</b>← → で曲がり、↑ で加速。クリックか E で撃つ') : this.tip < 16 ? '<b>コツ</b>雪のこぶに乗ると、高く跳べる。青い氷の柱はよけろ' : this.tip < 22 ? '<b>コツ</b>横に並んだ敵には、曲がって体当たり' : '';
   },
 };

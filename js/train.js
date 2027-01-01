@@ -184,6 +184,6 @@ const Rail = {
   hud() { Speeder.hud.call(this); const g = this.grip, el = $('grip'); el.hidden = !g || Game.dead; document.body.classList.toggle('gripping', !el.hidden); if (g) { el.lastElementChild.firstElementChild.style.transform = `scaleX(${clamp(g.k, 0, 1)})`; el.classList.toggle('bad', g.k < 0.28); } },
   tips() {
     const T = Touch.on; if (this.grip) return this.gateNear && this.gateNear.a < 45 ? `<b>頭上に注意！</b>${T ? '「伏せる」を押して' : '↓ で'}伏せれば、敵だけがぶつかる` : `<b>つかまれた！</b>${T ? '「ジャンプ」を連打' : 'スペースかクリックを連打'}して、投げ落とせ`; if (this.gateNear) return `<b>${this.gateNear.low ? '低いはり' : '頭上に鉄の門'}！</b>${T ? '「伏せる」を押して' : '↓ を押して'}伏せろ`; const cut = this.wreckTip() || this.bridgeTip() || this.cutTip() || this.coastTip() || this.sideTip(); if (cut) return cut; const gun = this.foes.some((e) => e.kind === 'gun'), c = this.car(this.s); if (c.kind === 'loco') return gun ? '<b>機関車の砲台を壊せ！</b>左右に動いて弾をよける' : '<b>光る箱を奪え！</b>中に、秘密の設計図がある'; if (this.edge) return `<b>車両のすき間</b>${T ? '「ジャンプ」' : '↑ を押しながらスペース'}で跳び移れ`;
-    return this.tip < 9 ? (T ? '<b>暴走列車</b>スティックを上へ倒して前へ走る。「ビーム」で撃つ' : '<b>暴走列車</b>↑ で前へ走り、← → で横へ動く。クリックか E で撃つ') : this.tip < 17 ? '<b>しま模様が車両の端</b>その近くで前へ跳べば、次の車両へ届く' : this.tip < 24 && Game.kills < 6 ? '<b>コツ</b>跳んで、上から敵を踏みつけても倒せる' : '';
+    return this.tip < 9 ? (T ? '<b>暴走列車</b>自動で前へ歩く。スティックを前に倒すと走り、手前に引くと止まる' : '<b>暴走列車</b>↑ で前へ走り、← → で横へ動く。クリックか E で撃つ') : this.tip < 17 ? '<b>しま模様が車両の端</b>その近くで前へ跳べば、次の車両へ届く' : this.tip < 24 && Game.kills < 6 ? '<b>コツ</b>跳んで、上から敵を踏みつけても倒せる' : '';
   },
 };

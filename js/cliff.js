@@ -79,7 +79,7 @@ float land(vec2 p){ return -cutAt(p)+`;
   Fallen.plot = function () { Cliff.plot(); F.plot.call(this); this.list = this.list.filter((t) => !Cliff.pits.some((p) => t.d > p.c - 130 && t.d < p.c + 130) && !(t.d > Cliff.drop.d - 130 && t.d < Cliff.drop.d + 215)); };
   Speeder.reset = function (keep) { Cliff.drop = null; Cliff.pits = []; old.reset.call(this, keep); };
   Speeder.step = function (dt, c) { const y = Player.p[1]; Cliff.up = c.y; old.step.call(this, dt, c); if (mine(this) && Cliff.drop) Cliff.step(dt, Cliff.fall ? Cliff.fall.y : y); };
-  Speeder.tips = function () { const s = mine(this) && !Game.dead && Cliff.say; if (!s) return old.tips.call(this); return !s.side ? '<b>断崖絶壁！</b>そのまま飛び出して、下の森へ降りろ' : `<b>断崖絶壁！</b>${Touch.on ? 'スティックを上' : '↑'}で機首を上げて、跳び越えろ`; };
+  Speeder.tips = function () { const s = mine(this) && !Game.dead && Cliff.say; if (!s) return old.tips.call(this); return !s.side ? '<b>断崖絶壁！</b>そのまま飛び出して、下の森へ降りろ' : `<b>断崖絶壁！</b>${Touch.on ? '「浮く」を押しつづけて' : '↑ で機首を上げて'}、跳び越えろ`; };
   Speeder.blasts = function () { if (mine(this)) Cliff.drawMarks(Game.time); old.blasts.call(this); };
   Speeder.route = function () { const r = old.route.call(this); if (!mine(this) || !Cliff.drop) return r; const d = -Player.p[2]; r.marks = [...(r.marks || []), ...Cliff.pits.map((p) => p.c), Cliff.drop.d].filter((x) => typeof x !== 'number' || x > d).map((x) => typeof x === 'number' ? { d: x, c: 'gap', r: 4 } : x); return r; };
   Wild.send = function () { if (Cliff.near(-Player.p[2], -20, WILD.ahead + 90)) { this.wait = 1; return; } W.send.call(this); };

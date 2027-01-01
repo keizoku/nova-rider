@@ -78,7 +78,7 @@ Object.assign(Sled, {
   },
   tips() {
     const r = Gorge.rift, T = Touch.on, left = r ? r.a - this.d : -1; if (this.flying) return this.drop ? '' : '<b>大渓谷</b>向こう岸まで届け！'; if (!this.rush || this.drop || this.whirl > 0 || left < 0) return S0.tips.call(this);
-    const need = Math.round(VAULT.need * 3.6 / 5) * 5, now = Math.round(this.speed * 3.6 / 5) * 5; return this.speed >= VAULT.need ? `<b>いける！ ${now}km/h</b>${T ? '台の先で「ジャンプ」を押すと' : '台の先でスペースを押すと'}、もっと跳べる` : `<b>大渓谷！ ${need}km/h ないと落ちる</b>いま ${now}km/h。${T ? '「加速」を押せ' : '↑ で加速しろ'}`;
+    const need = Math.round(VAULT.need * 3.6 / 5) * 5, now = Math.round(this.speed * 3.6 / 5) * 5; return this.speed >= VAULT.need ? `<b>いける！ ${now}km/h</b>${T ? '台の先で「ジャンプ」を押すと' : '台の先でスペースを押すと'}、もっと跳べる` : `<b>大渓谷！ ${need}km/h ないと落ちる</b>いま ${now}km/h。${T ? 'スティックを前に倒せ' : '↑ で加速しろ'}`;
   },
   drawGoal(t) { S0.goal.call(this, t); this.drawVault(t); },
   // 台と、助走の旗。速さが足りると、灯りが赤から緑に変わる

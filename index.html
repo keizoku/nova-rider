@@ -86,6 +86,8 @@
   #touch .dash, #touch .jump { width: 76px; height: 76px; font-size: 14px; }
   #touch .dash { right: calc(140px + var(--r)); bottom: calc(20px + var(--b)); }
   #touch .jump { right: calc(112px + var(--r)); bottom: calc(112px + var(--b)); }
+  .nodash #touch .dash { display: none; } .push #stick::after { content: '加速'; position: absolute; left: 0; top: 0; width: 60px; margin: -92px 0 0 -30px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ice); opacity: .8; } .push.pushing #stick::after { color: #ffb347; opacity: 1; } .pushing #stick::before { border-color: #ffb347; } .pushing #stick i { background: rgb(255 179 71 / .8); }
+  [lang=en] .push #stick::after { content: 'BOOST'; }
   #touch .rear { width: 76px; height: 76px; font-size: 14px; right: calc(24px + var(--r)); bottom: calc(138px + var(--b)); } #touch .rear.on { border-color: #ffb347; color: #ffb347; }
   #touch .duck { display: none; } .ducks #touch .duck { display: block; width: 76px; height: 76px; font-size: 14px; right: calc(24px + var(--r)); bottom: calc(138px + var(--b)); }
   #touch .rear { background-image: linear-gradient(to top, rgba(255,179,71,.30) calc(var(--k, 1) * 100%), transparent 0); } #touch .rear.wait { opacity: .45; }
@@ -257,9 +259,11 @@
       <dt>R / M / Esc</dt><dd>最初からやりなおす（大作戦では、いまの章） / 音の切り替え / 一時停止</dd>
     </dl>
     <dl class="t">
-      <dt>左側をなぞる</dt><dd>向きを変える。森では、上下で高さを変える</dd>
+      <dt>左側をなぞる</dt><dd>左右で向きを変える。前へ進むのは自動。荒野、雪山、森、列車、東京の街では、前に倒している間、加速する。手前に引くと、ゆっくりになる（列車では止まる）</dd>
+      <dt>浮く（森）</dt><dd>押している間、高く飛ぶ。スティックを手前に引くと、低く飛ぶ</dd>
       <dt>ビーム</dt><dd>押し続けると連射。赤い枠の敵を自動で狙う</dd>
-      <dt>加速</dt><dd>しばらく速く進む</dd>
+      <dt>加速（宇宙、惑星、要塞）</dt><dd>押している間、速く進む。スティックの上下は、機首の向きに使う</dd>
+      <dt>走る（基地、夜の町）</dt><dd>しばらく走る。足音がひびく。見つかったあとは、スティックを前に倒しきっても走る</dd>
       <dt>宙返り / ブレーキ</dt><dd>後ろの敵を前へ行かせる</dd>
       <dt>跳ぶ（基地、夜の町）</dt><dd>箱やはしごの前では「登る」、ロッカーの前では「隠れる」、空気口の前では「入る」に変わる。銃を構えている間は「転がる」になり、弾をかわせる</dd>
       <dt>石（基地）</dt><dd>投げた音で、警備兵の気をそらす。見つかった時は「銃」に変わる</dd>
@@ -288,7 +292,7 @@
   <label class="opt"><input id="fx" type="checkbox">迫力の演出を出す</label>
 </div></div>
 <script src="js/lang.js?v=9b7f6d20"></script>
-<script src="js/en.js?v=4ac9daa8"></script>
+<script src="js/en.js?v=73911591"></script>
 <script>LANG.page();</script>
 <script src="js/math.js?v=f2252527"></script>
 <script src="js/audio.js?v=db03d419"></script>
@@ -298,15 +302,15 @@
 <script src="js/cosmos.js?v=d741c6ee"></script>
 <script src="js/space.js?v=08cbf9e2"></script>
 <script src="js/entry.js?v=07d08094"></script>
-<script src="js/fortress.js?v=ca30ec16"></script>
+<script src="js/fortress.js?v=e0ceb662"></script>
 <script src="js/forts.js?v=63041047"></script>
 <script src="js/warp.js?v=4f198992"></script>
 <script src="js/woods.js?v=297b7cda"></script>
 <script src="js/grove.js?v=463cd761"></script>
-<script src="js/speeder.js?v=af15666a"></script>
+<script src="js/speeder.js?v=432da5f1"></script>
 <script src="js/engine.js?v=2bfbbb15"></script>
 <script src="js/dune.js?v=98956d73"></script>
-<script src="js/bird.js?v=1973a383"></script>
+<script src="js/bird.js?v=b393c11d"></script>
 <script src="js/pack.js?v=5a7f7793"></script>
 <script src="js/crag.js?v=5b8158df"></script>
 <script src="js/jungle.js?v=bf0e0a48"></script>
@@ -319,20 +323,20 @@
 <script src="js/town.js?v=2ee2b9bd"></script>
 <script src="js/whistle.js?v=d004fcd1"></script>
 <script src="js/patrol.js?v=689e442e"></script>
-<script src="js/getaway.js?v=2e2b9140"></script><script src="js/market.js?v=bf9dd9d7"></script><script src="js/arrive.js?v=8ad398d0"></script><script src="js/spire.js?v=45c7f483"></script><script src="js/escape.js?v=88e8d1b9"></script>
+<script src="js/getaway.js?v=2e2b9140"></script><script src="js/market.js?v=27926487"></script><script src="js/arrive.js?v=8ad398d0"></script><script src="js/spire.js?v=45c7f483"></script><script src="js/escape.js?v=88e8d1b9"></script>
 <script src="js/trips.js?v=426dff53"></script>
 <script src="js/roofs.js?v=48d50429"></script>
 <script src="js/rescue.js?v=1a09125e"></script>
 <script src="js/flee.js?v=27aeb18b"></script><script src="js/stunt.js?v=83493910"></script>
 <script src="js/attic.js?v=3cf20bc9"></script>
 <script src="js/citadel.js?v=37f5e306"></script>
-<script src="js/train.js?v=2f303229"></script>
-<script src="js/uncouple.js?v=dcebaf53"></script><script src="js/derail.js?v=aaca72a3"></script><script src="js/coaster.js?v=b1c3c5ab"></script>
+<script src="js/train.js?v=f2986ad3"></script>
+<script src="js/uncouple.js?v=dcebaf53"></script><script src="js/derail.js?v=1a65c71c"></script><script src="js/coaster.js?v=b1c3c5ab"></script>
 <script src="js/wrestle.js?v=7450ceb8"></script>
 <script src="js/tunnel.js?v=678b5721"></script>
 <script src="js/bridge.js?v=01069f55"></script><script src="js/siding.js?v=1fadcc11"></script><script src="js/gap.js?v=025cfa97"></script>
 <script src="js/frost.js?v=f74f02ef"></script>
-<script src="js/sled.js?v=256ee2c5"></script>
+<script src="js/sled.js?v=5d2ba0d9"></script>
 <script src="js/deep.js?v=cddeae52"></script>
 <script src="js/diver.js?v=270f5705"></script>
 <script src="js/field.js?v=08d7e781"></script>
@@ -340,8 +344,8 @@
 <script src="js/turret.js?v=26eb6734"></script>
 <script src="js/giant.js?v=a8ebb56e"></script>
 <script src="js/course.js?v=ed610e37"></script>
-<script src="js/rope.js?v=b83b737d"></script>
-<script src="js/vault.js?v=957ca7a0"></script>
+<script src="js/rope.js?v=e5c35467"></script>
+<script src="js/vault.js?v=55e909c1"></script>
 <script src="js/chute.js?v=6f859ac8"></script>
 <script src="js/lake.js?v=d51e4cfb"></script>
 <script src="js/steppe.js?v=e3393773"></script>
@@ -366,8 +370,8 @@
 <script src="js/skim.js?v=b544b9c9"></script>
 <script src="js/fall.js?v=e2c51009"></script>
 <script src="js/rear.js?v=59be89d0"></script>
-<script src="js/fallen.js?v=dbb9526e"></script>
-<script src="js/cliff.js?v=c99a5ad9"></script>
+<script src="js/fallen.js?v=92e7e232"></script>
+<script src="js/cliff.js?v=e6e33ae8"></script>
 <script src="js/flock.js?v=dd4b1800"></script>
 <script src="js/storm.js?v=1509f260"></script>
 <script src="js/cave.js?v=91530da8"></script>
@@ -375,15 +379,16 @@
 <script src="js/shinto.js?v=ff360eb8"></script><script src="js/street.js?v=ec07f40d"></script>
 <script src="js/shopfront.js?v=522508b5"></script><script src="js/places.js?v=d06a70b5"></script><script src="js/ways.js?v=ad8f9624"></script>
 <script src="js/metro.js?v=5ffa70d9"></script>
-<script src="js/city.js?v=258c79fd"></script>
+<script src="js/city.js?v=da945cbd"></script>
 <script src="js/people.js?v=10ab6f1c"></script>
 <script src="js/quarter.js?v=fd12ccc3"></script>
 <script src="js/hearsay.js?v=d10804e2"></script><script src="js/plots.js?v=d0cdf3b8"></script>
 <script src="js/op.js?v=bfdfeb35"></script>
 <script src="js/base.js?v=d4e02cb5"></script>
 <script src="js/tale.js?v=8a095d7a"></script>
-<script src="js/touch.js?v=10bea2ee"></script>
+<script src="js/touch.js?v=3cc1547f"></script>
 <script src="js/revive.js?v=4597097f"></script>
 <script src="js/main.js?v=7bf43f6b"></script>
+<script src="js/throttle.js?v=7c5fd96e"></script>
 </body>
 </html>

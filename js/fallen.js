@@ -93,7 +93,7 @@ const Onrush = {
   Speeder.think = function (e, dt) { if (!mine(this)) return old.think.call(this, e, dt); if (e.role === 'head') return Onrush.think(e, dt); const l = Fallen.lift(e, this.dir(e.yaw)); if (l === null) return old.think.call(this, e, dt); const was = e.lift; e.lift = l; old.think.call(this, e, dt); e.lift = was; };
   Speeder.down = function (e, pt) { const head = mine(this) && e.role === 'head' && !e.past && e.hp <= 0 && e.hp > -50; old.down.call(this, e, head ? 200 : pt); if (head) Game.sfx('正面撃破!!', 1.3); };
   Speeder.tips = function () {
-    if (mine(this) && Fallen.say && Fallen.passed < 4) return Fallen.say.high ? (Touch.on ? '<b>倒れた巨木だ！</b>スティックを下へ。低く飛んで、下をくぐれ' : '<b>倒れた巨木だ！</b>↓ で低く飛んで、下をくぐれ') : (Touch.on ? '<b>倒れた巨木だ！</b>スティックを上へ。高く上がって、跳び越えろ' : '<b>倒れた巨木だ！</b>↑ で高く上がって、跳び越えろ');
+    if (mine(this) && Fallen.say && Fallen.passed < 4) return Fallen.say.high ? (Touch.on ? '<b>倒れた巨木だ！</b>スティックを手前に引き、低く飛んで、下をくぐれ' : '<b>倒れた巨木だ！</b>↓ で低く飛んで、下をくぐれ') : (Touch.on ? '<b>倒れた巨木だ！</b>「浮く」を押しつづけて、跳び越えろ' : '<b>倒れた巨木だ！</b>↑ で高く上がって、跳び越えろ');
     if (mine(this) && Onrush.say > 0 && Onrush.count < 3 && this.foes.some((e) => e.role === 'head')) return '<b>前から敵だ！</b>すれちがう前に撃て。ぶつからないよう、横へよけろ';
     return old.tips.call(this);
   };
