@@ -61,7 +61,7 @@ const Speeder = {
 
   update(dt) {
     const G = Game, k = (...c) => c.some((x) => keys.has(x)) ? 1 : 0;
-    const ctl = { x: clamp(k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + Touch.r, -1, 1), y: clamp(k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + Math.min(0, Touch.f), -1, 1), fire: keys.has('Mouse') || keys.has('KeyE') || Touch.beam, boost: k('ShiftLeft', 'ShiftRight') };
+    const ctl = { x: clamp(k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + Touch.r, -1, 1), y: clamp(k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + Touch.f, -1, 1), fire: keys.has('Mouse') || keys.has('KeyE') || Touch.beam, boost: k('ShiftLeft', 'ShiftRight') };
     if (input.dashPressed) this.burst = Math.max(this.burst, 1.6);
     if (input.jumpPressed && !G.dead && this.stopCool <= 0) { this.stopT = 0; this.stopCool = RIDER.stop + RIDER.stopWait; this.burst = 0; Sound.whoosh(1); Sound.tone(0.14, 520, 90, 0.5, 'sawtooth'); for (const e of this.foes) if (e.role === 'tail' || e.role === 'side') { e.over = 1.5; e.role = 'lead'; e.t = 0; } }
     input.jumpPressed = input.dashPressed = false;
@@ -193,7 +193,7 @@ const Speeder = {
       X.light(b.p, b.r * 3.4, [0.7, 0.28, 0.09].map((x) => x * (1 - k) * (1 - k))); if (near < best && b.t < 0.6) { best = near; X.blast = { p: b.p, c: [14, 6.5, 2.4].map((x) => x * (1 - b.t / 0.6)) }; } }
   },
   tips() {
-    return this.tail && Game.kills < 12 ? (Touch.on ? '<b>後ろにつかれた！</b>「ブレーキ」で前へ行かせろ' : '<b>後ろにつかれた！</b>スペースの急ブレーキで前へ行かせろ') : this.tip < 9 && Game.kills < 3 ? (Touch.on ? '<b>森の疾走</b>左手を前に倒すと加速。「浮く」で高く、手前に引くと低く飛ぶ' : '<b>森の疾走</b>←→ かマウスで曲がり、↑↓ で高さを変える。クリックか E で撃つ') : this.tip < 17 && Game.kills < 5 ? '<b>コツ</b>横に並んだ敵には体当たり！ 木にぶつけて倒せる' : '';
+    return this.tail && Game.kills < 12 ? (Touch.on ? '<b>後ろにつかれた！</b>「ブレーキ」で前へ行かせろ' : '<b>後ろにつかれた！</b>スペースの急ブレーキで前へ行かせろ') : this.tip < 9 && Game.kills < 3 ? (Touch.on ? '<b>森の疾走</b>スティックの左右で曲がり、上下で高さを変える。「ビーム」で撃つ' : '<b>森の疾走</b>←→ かマウスで曲がり、↑↓ で高さを変える。クリックか E で撃つ') : this.tip < 17 && Game.kills < 5 ? '<b>コツ</b>横に並んだ敵には体当たり！ 木にぶつけて倒せる' : '';
   },
   get toGo() { const r = this.route(); return Math.max(0, Math.round(r.end - r.d)); },
   ready() { return clamp(1 - this.stopCool / (RIDER.stop + RIDER.stopWait), 0, 1); },      // 照準の輪。急ブレーキが使えるまで

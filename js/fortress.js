@@ -348,7 +348,7 @@ const Fortress = {
   count() { const d = Player.p[2] + this.len; return this.phase === 'blow' ? '' : this.phase === 'flee' ? `出口へ<b>${Math.max(0, d).toFixed(0)}</b>m` : `炉心へ<b>${Math.max(0, d).toFixed(0)}</b>m`; },
   gauge() { return this.phase === 'flee' ? clamp(this.gap / 260, 0, 1) : this.phase === 'lock' ? this.lock : clamp(1 - this.loopCool / (FORT_SET.roll + FORT_SET.rollWait), 0, 1); },
   tips() {
-    if (this.phase === 'blow' || this.pull) return ''; if (this.phase === 'flee') return Touch.on ? '<b>脱出!!</b>爆風が追ってくる。「加速」を押しつづけて引き離せ' : '<b>脱出!!</b>爆風が追ってくる。シフトの加速で引き離せ';
+    if (this.phase === 'blow' || this.pull) return ''; if (this.phase === 'flee') return Touch.on ? '<b>脱出!!</b>爆風が追ってくる。「加速」で引き離せ' : '<b>脱出!!</b>爆風が追ってくる。シフトの加速で引き離せ';
     if (this.phase === 'lock') return this.lock >= 1 ? (Touch.on ? '<b>ロックオン!!</b>「ミサイル」を押せ' : '<b>ロックオン!!</b>スペースでミサイル発射') : '<b>炉心</b>赤い枠を照準のまん中に入れ続けろ';
     if (this.tail) return Touch.on ? '<b>後ろに敵機！</b>「回転」で弾をはじき、前へ行かせろ' : '<b>後ろに敵機！</b>スペースの回転で弾をはじき、前へ行かせろ';
     if (this.phase === 'approach') return this.K.tip;
