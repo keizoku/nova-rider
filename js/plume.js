@@ -20,7 +20,7 @@ Object.assign(Sled, {
   // 沈みはじめる
   founder(l) {
     if (this.under) return; const G = Game, p = Player.p; l.crack.hit = 1; l.sunk = (l.sunk || 0) + 1; G.inv = 0; this.under = { t: 0, l, h: Gorge.floor(this.d, this.u), roll: (R() < 0.5 ? -1 : 1) * 0.5 }; this.air = this.flying = false; this.speed = 0; this.vh = 0; this.spin = 0; this.bolts = [];
-    l.pools = l.pools.filter((h) => Math.hypot(h.d - this.d, h.u - this.u) > 9); l.pools.push({ d: this.d, u: this.u, r: 4.5, to: 7.5 }); l.pools.sort((a, b) => a.d - b.d); this.heave(this.d, this.u, 12, 1.1); this.plume(this.d + 6, this.u - 5, 0.5); this.plume(this.d + 5, this.u + 5, 0.5); this.gush(p, 1); this.split(1.2); Sound.cry && Sound.cry([0.10, 0.45], 0.9);
+    l.pools = l.pools.filter((h) => Math.hypot(h.d - this.d, h.u - this.u) > 9); l.pools.push({ d: this.d, u: this.u, r: 4.5, to: 7.5 }); l.pools.sort((a, b) => a.d - b.d); this.heave(this.d, this.u, 12, 1.1); this.plume(this.d + 6, this.u - 5, 0.5); this.plume(this.d + 5, this.u + 5, 0.5); this.gush(p, 1); this.split(1.2); Sound.splash(1.1); Sound.burst(0.8, 520, 70, 1.5, 'lowpass');
     this.hurt(LAKE.swamp, p); G.inv = GEYSER.sink + 2; G.sfx('湖にのまれた!!', 1.8); G.addShake(1);
   },
   drown(dt) {
