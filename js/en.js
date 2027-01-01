@@ -1754,4 +1754,11 @@ WebGL2 を使えません => WebGL2 is not available
 <b>右へよけろ！</b>スティックで早めに動け。氷の上は、すべるぞ => <b>Dodge right!</b>Move the stick early. The ice is slippery
 <b>左へよけろ！</b>←で早めに動け。氷の上は、すべるぞ => <b>Dodge left!</b>Press ← early. The ice is slippery
 <b>右へよけろ！</b>→で早めに動け。氷の上は、すべるぞ => <b>Dodge right!</b>Press → early. The ice is slippery
+舌がのびてくる!! => Its tongue is coming!!
+舌に打たれた!! => Lashed by the tongue!!
+舌をかわした! => Dodged the tongue!
+<b>舌が来る！</b>赤い輪の手前で、「ジャンプ」で跳び越えろ => <b>Here comes the tongue!</b>Leap over it with Jump just before the red ring
+<b>舌が来る！</b>赤い輪の手前で、スペースで跳び越えろ => <b>Here comes the tongue!</b>Leap over it with Space just before the red ring
+<b>舌がねらっている！</b>「ジャンプ」をもっと速く連打して、抜け出せ => <b>The tongue is taking aim!</b>Tap Jump faster to break free
+<b>舌がねらっている！</b>スペースをもっと速く連打して、抜け出せ => <b>The tongue is taking aim!</b>Tap Space faster to break free
 `);
