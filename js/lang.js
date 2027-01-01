@@ -32,7 +32,7 @@ const LANG = {
     return this.neat(s);
   },
   // 句読点をそろえ、文の始めを大きな文字にする
-  neat(s) { return s.replace(/[ 　]*・[ 　]*/g, ' · ').replace(/！+/g, '!').replace(/？/g, '?').replace(/、/g, ', ').replace(/。/g, '. ').replace(/「/g, '“').replace(/」/g, '”').replace(/（/g, ' (').replace(/）/g, ')').replace(/：/g, ': ').replace(/　/g, ' ').replace(/(^|<\/b>\s*|[.!?] )([a-z])(?=[a-z])/g, (_, a, b) => a + b.toUpperCase()); },
+  neat(s) { return s.replace(/([a-z,:”] |[a-z]“)The (?=old bath|old mill|temple st|dock w|[A-Z][a-z]+ F)/g, '$1the ').replace(/[ 　]*・[ 　]*/g, ' · ').replace(/！+/g, '!').replace(/？/g, '?').replace(/、/g, ', ').replace(/。/g, '. ').replace(/「/g, '“').replace(/」/g, '”').replace(/（/g, ' (').replace(/）/g, ')').replace(/：/g, ': ').replace(/　/g, ' ').replace(/(^|<\/b>\s*|[.!?] )([a-z])(?=[a-z])/g, (_, a, b) => a + b.toUpperCase()); },
   node(n) {
     if (n.nodeType === 3) { if (this.wide.test(n.data)) n.data = this.say(n.data); return; } if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
     for (const a of ['aria-label', 'title', 'placeholder', 'data-t', 'content']) if (n.hasAttribute(a)) n.setAttribute(a, n.getAttribute(a)); for (const c of [...n.childNodes]) this.node(c);

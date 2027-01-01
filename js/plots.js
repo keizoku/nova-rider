@@ -1,5 +1,5 @@
 'use strict';
-// 昼の聞き込みの筋書き（js/hearsay.js への追加）。町へ入るたびに、5つの中から選ぶ
+// 昼の聞き込みの筋書き（js/hearsay.js への追加）。町へ入るたびに選ぶ。js/yarns.js に、あと6つある
 //   moon   合言葉を知って酒場へ行けば、おやじが牢の場所と鍵を教えてくれる
 //   fake   おやじは、にせ者とすり替わっている。うその場所を教え、そこで兵が待ちぶせる。酔った客の話で気づけば、見やぶれる。本物は港にいる
 //   away   おやじは兵に連れていかれた。留守番の人が、連絡役の名前を教えてくれる
@@ -7,8 +7,7 @@
 //   song   合言葉はない。歌が聞こえる方角を2つ聞けば、牢が分かる
 //   合言葉を知っている人も、毎回変わる
 const PLOTS = ['moon', 'fake', 'away', 'errand', 'song'];
-const HOLDERS = { 4: '工場街の、帽子の人', 1: '下町の、洗濯をする人', 6: '寺町の、祈る人', 8: '港の、魚を運ぶ人' };
-const PLACES2 = { 2: '下町の荷かつぎ', 3: '工場街の工場の人', 5: '寺町の寺の庭番', 7: '港の船乗り', 9: '通りの屋台の人' };
+const HOLDERS = [4, 1, 6, 8];
 Object.assign(HINTS, {
   odd: ['おやじさん、けさから、ようすが変なんだ。いつもの酒をたのんでも、通じやしない。'],
   real: ['おやじさんにそっくりな人を、港で見たぜ。船乗りの格好をして、かくれているみたいだった。'],
@@ -18,7 +17,7 @@ const PlotOld = {}; for (const k of ['open', 'crowd', 'maybe', 'notes', 'probe',
 Object.assign(Quarter, {
   want: null,      // 試す時に、筋書きを決める
   open() {
-    PlotOld.open.call(this); const c = this.case, R = Math.random, one = (L) => L[R() * L.length | 0], id = c.plot = this.want || Deck.pick('plot', PLOTS), A = c.cast = {}; Deck.mark('plot', id); c.holder = +one(Object.keys(HOLDERS)); c.lie = (c.jail + 1 + (R() * 3 | 0)) % 4;
+    PlotOld.open.call(this); const c = this.case, R = Math.random, one = (L) => L[R() * L.length | 0], id = c.plot = this.want || Deck.pick('plot', PLOTS), A = c.cast = {}; Deck.mark('plot', id); c.holder = one(HOLDERS); c.lie = (c.jail + 1 + (R() * 3 | 0)) % 4;
     if (c.holder !== 4) { A[c.holder] = { ask: 'pass' }; A[4] = { ask: 'not' }; }
     if (id === 'fake') A[10] = { chat: 'odd', tells: 1, ask: 'real' };
     if (id === 'away') { A[11] = { name: '留守番の人', open: 'いらっしゃい。' }; c.to = one([2, 5, 9]); }
@@ -31,13 +30,13 @@ Object.assign(Quarter, {
   maybe() { const c = this.case, K = c && c.know, J = c && JAILS[c.jail]; return PlotOld.maybe.call(this).filter((j) => !(K.ew && j.ew !== J.ew) && !(K.ns && j.ns !== J.ns)); },
   notes() {
     const c = this.case, K = c.know, L = PlotOld.notes.call(this), J = JAILS[c.jail]; if (K.exact) return L; if (K.odd && !K.fake) L.push('おやじの様子が変'); if (K.said && !K.fake) L.push(`おやじの話：${JAILS[c.lie].name}`); if (K.fake) L.push('おやじは、にせ者'); if (K.real) L.push(K.fake ? '本物は、港の船乗り' : '港に、おやじに似た人');
-    if (K.to) L.push(`連絡役は、${PLACES2[c.to]}`); if (K.letter && !K.reply) L.push(`手紙を、${PLACES2[c.to]}へ`); if (K.reply) L.push('返事を、おやじへ'); if (K.ew && this.maybe().length > 1) L.push(`歌は、${J.ew}から`); if (K.ns && this.maybe().length > 1) L.push(`歌は、${J.ns}の方`); return L;
+    if (K.to) L.push(`連絡役は、${c.cast[c.to].w}`); if (K.letter && !K.reply) L.push(`手紙を、${c.cast[c.to].w}へ`); if (K.reply) L.push('返事を、おやじへ'); if (K.ew && this.maybe().length > 1) L.push(`歌は、${J.ew}から`); if (K.ns && this.maybe().length > 1) L.push(`歌は、${J.ns}の方`); return L;
   },
   probe(e) {
     const T = e.T, c = this.case, m = c.met[e.id], J = JAILS[c.jail]; if (T.timid && !m.chat) { PlotOld.probe.call(this, e); return; } m.ask = 1; const v = T.ask; let text;
     if (v === 'not') { const [j, n] = c.no[e.id]; text = HINTS.not[JAILS[j].id][n]; this.learn('no-' + JAILS[j].id); }
     else if (v === 'pass') { text = FACTS.passSay[c.pass]; this.learn('pass'); this.learn('tavern'); }
-    else if (v === 'tavern') { const w = HOLDERS[c.holder]; text = [`そういう話なら、酒場〈三日月〉のおやじさんだ。でも合言葉がいる。${w}が知っているよ。`, `看板に三日月のある酒場へ行ってごらん。合言葉は、${w}に聞くといい。`, `酒場〈三日月〉のおやじは、鍵を持ってるらしいぜ。合言葉なら、${w}だ。`][e.id % 3]; this.learn('tavern'); }
+    else if (v === 'tavern') { const w = c.cast[c.holder].w; text = [`そういう話なら、酒場〈三日月〉のおやじさんだ。でも合言葉がいる。${w}が知っているよ。`, `看板に三日月のある酒場へ行ってごらん。合言葉は、${w}に聞くといい。`, `酒場〈三日月〉のおやじは、鍵を持ってるらしいぜ。合言葉なら、${w}だ。`][e.id % 3]; this.learn('tavern'); }
     else if (v === 'ew') { text = `夜になると、${J.ew}の方から、かすかに歌が聞こえるんだ。きれいな声だよ。`; this.learn('ew'); }
     else if (v === 'ns') { text = J.ns === '南' ? '歌が聞こえるのは、駅に近い方だけさ。港や寺町では、聞こえないよ。' : '歌が聞こえるのは、北の門に近い方だけさ。駅のあたりでは、聞こえないよ。'; this.learn('ns'); }
     else { text = HINTS[v][e.id % HINTS[v].length]; this.learn(v === 'sing' ? 'tavern' : v); }
@@ -61,10 +60,10 @@ Object.assign(Quarter, {
       if (K.pass) { this.say(N, 'ご注文は？ ……ほう、何か言いたそうだな。', [...words(() => { this.learn('said'); this.say(N, `ああ、合言葉だね。よしよし。娘さんは「${X.name}」だ。日が暮れたら、一人で行きな。鍵は開けておくよ。`, [['礼を言って、立ち去る', () => {}]]); }), ...usual]); return; }
       this.say(N, 'いらっしゃい。ご注文は？', [ask, ...usual, bye]); return;
     }
-    if (id === 'away') { this.say(N, 'おやじさんなら、けさ、兵隊に連れていかれたよ。私は留守番さ。', [['おやじの伝言はないか、と聞く', () => { this.learn('tavern'); this.learn('to'); this.say(N, `「合言葉は、${PLACES2[c.to]}に言え」だってさ。何のことだろうね。`, [['礼を言って、立ち去る', () => {}]]); }], bye]); return; }
+    if (id === 'away') { this.say(N, 'おやじさんなら、けさ、兵隊に連れていかれたよ。私は留守番さ。', [['おやじの伝言はないか、と聞く', () => { this.learn('tavern'); this.learn('to'); this.say(N, `「合言葉は、${c.cast[c.to].w}に言え」だってさ。何のことだろうね。`, [['礼を言って、立ち去る', () => {}]]); }], bye]); return; }
     if (id === 'errand') {
-      if (K.reply) { this.truth(N, '船が出せるのか。ありがたい。'); return; } if (K.letter) { this.say(N, `手紙を、${PLACES2[c.to]}へたのむ。返事を聞いてきてくれ。`, [['分かった、と言う', () => {}]]); return; }
-      if (K.pass) { this.say(N, 'ご注文は？ ……ほう、何か言いたそうだな。', words(() => { this.learn('letter'); this.say(N, `待っていたよ。だが、わたしは見張られていて動けない。この手紙を、${PLACES2[c.to]}へ届けてくれ。返事が聞けたら、牢の場所を教えよう。`, [['手紙を受け取る', () => Game.sfx('手紙をあずかった', 1.2)]]); })); return; }
+      if (K.reply) { this.truth(N, '船が出せるのか。ありがたい。'); return; } if (K.letter) { this.say(N, `手紙を、${c.cast[c.to].w}へたのむ。返事を聞いてきてくれ。`, [['分かった、と言う', () => {}]]); return; }
+      if (K.pass) { this.say(N, 'ご注文は？ ……ほう、何か言いたそうだな。', words(() => { this.learn('letter'); this.say(N, `待っていたよ。だが、わたしは見張られていて動けない。この手紙を、${c.cast[c.to].w}へ届けてくれ。返事が聞けたら、牢の場所を教えよう。`, [['手紙を受け取る', () => Game.sfx('手紙をあずかった', 1.2)]]); })); return; }
       this.say(N, 'いらっしゃい。ご注文は？', [ask, bye]); return;
     }
     // song
@@ -82,7 +81,7 @@ Object.assign(Quarter, {
     const c = this.case, K = c.know; if (K.exact) return ''; if (c.plot === 'fake') {
       if (K.fake) return !K.real ? '<b>本物のおやじは、どこに？</b>酒場の酔った客が、何か見たらしい' : K.pass ? '<b>港の船乗りへ</b>その人が、本物のおやじだ。合言葉を言おう' : '<b>港の船乗りが、本物のおやじ</b>まず、合言葉を聞き出そう'; if (K.odd) return '<b>おやじの様子が変だ</b>酒場で、いつもの酒をたのんでみよう';
       if (K.said) return K['no-' + JAILS[c.lie].id] ? '<b>話が食いちがう</b>おやじの言った建物は、からだと聞いた。酒場の客にも聞いてみよう' : `<b>おやじの話では、${JAILS[c.lie].name}</b>日が暮れたら行ってみよう。でも、本当だろうか`; }
-    if (c.plot === 'away' && K.to) return K.pass ? `<b>${PLACES2[c.to]}へ</b>合言葉を言おう` : '<b>合言葉を聞き出そう</b>連絡役に伝えれば、牢の場所が分かる'; if (c.plot === 'errand') { if (K.reply) return '<b>酒場〈三日月〉へ</b>おやじに、返事を伝えよう'; if (K.letter) return `<b>${PLACES2[c.to]}へ</b>あずかった手紙を渡そう`; }
+    if (c.plot === 'away' && K.to) return K.pass ? `<b>${c.cast[c.to].w}へ</b>合言葉を言おう` : '<b>合言葉を聞き出そう</b>連絡役に伝えれば、牢の場所が分かる'; if (c.plot === 'errand') { if (K.reply) return '<b>酒場〈三日月〉へ</b>おやじに、返事を伝えよう'; if (K.letter) return `<b>${c.cast[c.to].w}へ</b>あずかった手紙を渡そう`; }
     if (c.plot === 'song' && K.ew !== K.ns) return '<b>歌の聞こえる方角</b>あと1人、くわしい人をさがそう'; return '';
   },
 });
