@@ -1443,6 +1443,7 @@ WebGL2 を使えません => WebGL2 is not available
 <b>地図の「?」</b>牢になりそうな建物は4つ。話を聞いて、しぼりこめ => <b>The ? marks on the map</b>Four buildings could hold the cell. Ask people to narrow it down
 <b>兵の前では、走るな</b>走る、登る、うろつくと怪しまれ、質問される => <b>Don't run near soldiers</b>Running, climbing or loitering looks suspicious, and they'll question you
 <b>聞いた話は、左上に残る</b>兵の質問には、町の話で答えられる => <b>What you hear stays at the top left</b>Use it to answer the soldiers' questions
+来てくれたのね。ありがとう！ => You came for me. Thank you!
 町の人になりすまして話を聞き、ニナのいる牢をさがせ => Pass as a local, ask around and find Nina's cell
 見回りが増えている。話を聞いて、ニナのいる牢をさがせ => More patrols now. Ask around and find Nina's cell
 ニナといっしょに、屋根づたいに町を脱出しろ => Escape over the rooftops with Nina

@@ -138,6 +138,8 @@
   #tl { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 6px; width: 190px; } #tl i { font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.35; padding: 3px 8px; background: rgb(7 13 24 / .72); border-left: 3px solid var(--amber); }
   #ask { position: fixed; inset: 0; } #aq { position: absolute; left: 0; right: 0; bottom: calc(26px + var(--b)); margin: 0 auto; width: min(680px, calc(100% - 28px - var(--l) - var(--r))); padding: 16px 18px; background: rgb(7 13 24 / .90); border: 1px solid var(--line); border-top: 3px solid var(--amber); }
   #an { font-size: 14px; font-weight: 800; color: var(--amber); } #at { margin: 6px 0 12px; font-size: 18px; line-height: 1.65; font-weight: 600; min-height: 3.3em; } #ap { display: grid; gap: 7px; } #ap button { display: flex; align-items: center; gap: 12px; text-align: left; margin: 0; width: 100%; min-height: 46px; padding: 8px 14px; font-size: 16px; font-weight: 700; background: rgb(28 40 58 / .9); border: 1px solid var(--line); color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; } #ap button small { opacity: .6; } #ap button.on { background: rgb(48 72 104 / .98); border-color: var(--amber); } #ap button.know { border-left: 4px solid var(--amber); } .touch #ap small { display: none; }
+  #ah { position: absolute; right: -1px; bottom: calc(100% + 3px); width: clamp(84px, 25vh, 168px); aspect-ratio: 1; border: 1px solid var(--line); border-bottom: 0; display: block; }
+  #nv { position: fixed; left: 0; right: 0; bottom: calc(15vh + var(--b)); margin: 0 auto; width: max-content; max-width: calc(100% - 28px); display: flex; align-items: center; gap: 16px; padding-right: 22px; background: rgb(7 13 24 / .88); border: 1px solid var(--line); border-left: 3px solid var(--amber); pointer-events: none; } #nv[hidden] { display: none; } #nh { width: clamp(84px, 24vh, 168px); aspect-ratio: 1; display: block; } #nv b { font-size: 14px; color: var(--amber); } #nl { margin: 4px 0 0; font-size: 19px; font-weight: 700; } body:has(#menu:not([hidden])) #nv { visibility: hidden; } #tf img { display: block; width: 100%; height: 100%; }
   #ab { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--alert); transform-origin: left; } #ask.foe #aq { border-top-color: var(--alert); } #ask.foe #an { color: var(--alert); } .asking #touch, .asking #guide, .asking #reticle, .asking #banner { visibility: hidden; } body:has(#menu:not([hidden])) #town, body:has(#menu:not([hidden])) #ask { visibility: hidden; }
   .touch #town { top: calc(88px + var(--t)); }
   @media (max-width: 700px) { #town, .touch #town { top: calc(172px + var(--t)); width: 96px; } #tc { font-size: 19px; } #at { font-size: 16px; } #tl i { font-size: 11px; } }
@@ -214,7 +216,8 @@
   </div>
 </div>
 <div id="town" hidden><div><b id="tc"></b><canvas id="tmap"></canvas></div><div id="tl"></div></div>
-<div id="ask" hidden><div id="aq"><div id="an"></div><p id="at"></p><div id="ap"></div><i id="ab"></i></div></div>
+<div id="ask" hidden><div id="aq"><img id="ah" alt=""><div id="an"></div><p id="at"></p><div id="ap"></div><i id="ab"></i></div></div>
+<div id="nv" hidden><img id="nh" alt=""><div><b>ニナ</b><p id="nl"></p></div></div>
 <div id="talk" hidden>
   <div id="tk"><button id="ts">会話をとばす</button><button id="tm">メニュー</button></div>
   <div id="tb"><div id="tf"></div><div id="tn"></div><p id="tt"></p><button id="tx"></button></div>
@@ -291,7 +294,7 @@
   <label class="opt"><input id="fx" type="checkbox">迫力の演出を出す</label>
 </div></div>
 <script src="js/lang.js?v=5411ddb6"></script>
-<script src="js/en.js?v=b36a9e2f"></script>
+<script src="js/en.js?v=025b76b1"></script>
 <script>LANG.page();</script>
 <script src="js/math.js?v=f2252527"></script>
 <script src="js/audio.js?v=db03d419"></script>
@@ -313,16 +316,16 @@
 <script src="js/pack.js?v=5a7f7793"></script>
 <script src="js/crag.js?v=5b8158df"></script>
 <script src="js/jungle.js?v=bf0e0a48"></script>
-<script src="js/vine.js?v=7ae89b45"></script>
+<script src="js/vine.js?v=2bcc7cc4"></script>
 <script src="js/gait.js?v=e6d0a66b"></script>
-<script src="js/depot.js?v=1735c52c"></script>
+<script src="js/depot.js?v=50051e5e"></script>
 <script src="js/spy.js?v=dd956917"></script>
 <script src="js/stealth.js?v=becccb18"></script>
 <script src="js/climb.js?v=32a688c9"></script>
 <script src="js/town.js?v=2ee2b9bd"></script>
 <script src="js/whistle.js?v=d004fcd1"></script>
 <script src="js/patrol.js?v=689e442e"></script>
-<script src="js/getaway.js?v=2e2b9140"></script><script src="js/market.js?v=bf9dd9d7"></script><script src="js/arrive.js?v=8ad398d0"></script><script src="js/spire.js?v=45c7f483"></script><script src="js/escape.js?v=88e8d1b9"></script>
+<script src="js/getaway.js?v=2e2b9140"></script><script src="js/market.js?v=2ca5bdc4"></script><script src="js/arrive.js?v=8ad398d0"></script><script src="js/spire.js?v=45c7f483"></script><script src="js/escape.js?v=88e8d1b9"></script>
 <script src="js/trips.js?v=426dff53"></script>
 <script src="js/roofs.js?v=48d50429"></script>
 <script src="js/rescue.js?v=1a09125e"></script>
@@ -373,21 +376,23 @@
 <script src="js/cliff.js?v=c99a5ad9"></script>
 <script src="js/flock.js?v=dd4b1800"></script>
 <script src="js/storm.js?v=1509f260"></script>
-<script src="js/cave.js?v=91530da8"></script>
+<script src="js/cave.js?v=aaa2bfb2"></script>
 <script src="js/mine.js?v=ef79fe6e"></script>
 <script src="js/shinto.js?v=ff360eb8"></script><script src="js/street.js?v=ec07f40d"></script>
 <script src="js/shopfront.js?v=522508b5"></script><script src="js/places.js?v=d06a70b5"></script><script src="js/ways.js?v=ad8f9624"></script>
 <script src="js/metro.js?v=5ffa70d9"></script>
 <script src="js/city.js?v=da945cbd"></script>
 <script src="js/people.js?v=10ab6f1c"></script>
-<script src="js/quarter.js?v=fd12ccc3"></script>
-<script src="js/hearsay.js?v=d10804e2"></script><script src="js/plots.js?v=73666c37"></script><script src="js/yarns.js?v=75e1a849"></script>
+<script src="js/downtown.js?v=2a8fd14a"></script>
+<script src="js/quarter.js?v=d6588455"></script>
+<script src="js/hearsay.js?v=76cfaf83"></script><script src="js/plots.js?v=73666c37"></script><script src="js/yarns.js?v=75e1a849"></script><script src="js/visage.js?v=40d707d6"></script>
+<script src="js/wear.js?v=4589f481"></script>
 <script src="js/op.js?v=bfdfeb35"></script>
 <script src="js/base.js?v=d4e02cb5"></script>
-<script src="js/tale.js?v=8a095d7a"></script>
+<script src="js/tale.js?v=d7da6344"></script>
 <script src="js/touch.js?v=a72aeeae"></script>
 <script src="js/revive.js?v=4597097f"></script>
-<script src="js/main.js?v=7bf43f6b"></script>
+<script src="js/main.js?v=7bf43f6b"></script><script src="js/cards.js?v=9521a3f7"></script>
 <script src="js/throttle.js?v=ea808714"></script>
 </body>
 </html>

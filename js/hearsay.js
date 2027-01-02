@@ -170,13 +170,12 @@ const Quarter = {
 
   // ---- 見せる ----
   drawTown(t, spots, eye) {
-    const D = Depot, X = Cosmos, P = Player, C = D.cage, N = this.nina, G = this.case; HostOld.drawTown.call(this, t, spots, eye); for (let i = 0; i < FOLK; i++) if (!X.mesh['folk' + i]) X.add('folk' + i, SHAPES['folk' + i]()); if (!X.mesh.folkLeg) X.add('folkLeg', SHAPES.folkLeg()); const F = Game.cam.fwd;
+    const D = Depot, X = Cosmos, P = Player, C = D.cage, N = this.nina, G = this.case; HostOld.drawTown.call(this, t, spots, eye); Downtown.warm(); const F = Game.cam.fwd;
     for (const e of this.folk) {
-      const w = minus(e.p, eye), l = Math.hypot(w[0], w[2]); if (l > 44 || w[0] * F[0] + w[2] * F[2] < -2) continue; const z = e.size, go = clamp((e.v || 0) / 1.2, 0, 1), run = e.scare > 0 ? 1 : 0, a = e.step, g = Q.yaw(e.yaw), bob = Math.abs(Math.sin(a)) * 0.035 * go; D.put('folk' + e.k, plus(e.p, [0, bob, 0]), Q.mul(g, Space.turnTo(0, -0.07 * run * go, Math.sin(t * 0.7 + e.s) * 0.01)), z);
-      for (const s of [-1, 1]) { const ph = a + (s > 0 ? Math.PI : 0), f = Math.sin(ph), up = Math.max(0, Math.cos(ph)), tilt = f * (0.42 + run * 0.35) * go; D.put('folkLeg', plus(e.p, Q.rot(g, [s * 0.085 * z, up * (0.07 + run * 0.10) * go, -f * (0.17 + run * 0.14) * go * z])), Space.turnTo(e.yaw, -tilt * 0.5, 0), z); }
-      if (e.T && l < 26 && !this.loud) { const m = G.met[e.id] || {}, done = e.T.keeper ? G.know.exact  : m.chat && m.ask && !this.extra(e).length, y = 2.12 * z + (e.k === 3 ? 0.25 : e.k === 0 ? 0.1 : 0) + Math.sin(t * 2 + e.s) * 0.03, r = Game.cam.right, c = done ? [0.25, 0.28, 0.3] : [3.4, 1.9, 0.35]; for (const q of [-1, 0, 1]) X.light(plus(plus(e.p, [0, y, 0]), r, q * 0.11), 0.048, c); }
+      const w = minus(e.p, eye), l = Math.hypot(w[0], w[2]); if (l > 44 || w[0] * F[0] + w[2] * F[2] < -2) continue; const z = e.size; Downtown.walker(e, t);
+      if (e.T && l < 26 && !this.loud) { const m = G.met[e.id] || {}, done = e.T.keeper ? G.know.exact  : m.chat && m.ask && !this.extra(e).length, y = 2.12 * z + (e.k === 4 ? 0.06 : 0) + Math.sin(t * 2 + e.s) * 0.03, r = Game.cam.right, c = done ? [0.25, 0.28, 0.3] : [3.4, 1.9, 0.35]; for (const q of [-1, 0, 1]) X.light(plus(plus(e.p, [0, y, 0]), r, q * 0.11), 0.048, c); }
     }
-    for (const l of D.lanterns) if (D.air.lamp > 0.05 && Math.hypot(l[0] - eye[0], l[2] - eye[2]) < 50) X.light(plus(l, [l[0] > 0 ? -0.34 : 0.34, 2.68, 0]), 0.9, [0.32, 0.10, 0.02].map((v) => v * D.air.lamp));
+    for (const l of D.lanterns) if (D.air.lamp > 0.05 && Math.hypot(l[0] - eye[0], l[2] - eye[2]) < 50) X.light(plus(l, [l[0] > 0 ? -1.15 : 1.15, 4.85, 0]), 0.9, [0.20, 0.16, 0.10].map((v) => v * D.air.lamp));
     if (this.found) { const g = D.gate, k = 0.6 + 0.4 * Math.sin(t * 4); X.light([g[0], 7, g[2] + 1.05], 0.12, [0.1, 1.2 * k, 0.5 * k], 0, [0, 7, 0]); }
     if (C && N) { const g = Q.yaw(C.yaw), side = Q.rot(g, [-0.92, 0, -0.92]); if (V.len(minus(C.p, eye)) < 26) { D.put('cageBox', C.p, g, 1); D.put('cageDoor', plus(C.p, side), Q.yaw(C.yaw + smooth(0, 1, C.open) * 2.0), 1); } if (V.len(minus(N.p, eye)) < 45) this.ninaFig(N, t); }
   },
